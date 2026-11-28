@@ -97,6 +97,25 @@ class HostRecordTest(unittest.TestCase):
                     for text, finding in zip(expected, evidence.findings):
                         self.assertIn(text, finding)
 
+    def test_the_times_of_the_cases_are_summed_by_phase(self) -> None:
+        # The cases suite saves the milliseconds of each phase of each case (#143); the
+        # run prints them summed by phase, with the slowest cases first.
+        text = ("case\tkeep_ms\trun_ms\ttotal_ms\r\n"
+                "first\t10\t20\t30\r\n"
+                "second\t5\t95\t100\r\n"
+                "broken\t1,5\t2\t3\r\n")
+        summary = check_excel_run.timing_summary(text)
+        self.assertEqual(summary, {"cases": 2, "skipped": 1,
+                                   "phases_ms": {"keep_ms": 15, "run_ms": 115,
+                                                 "total_ms": 130},
+                                   "slowest": ["second=100", "first=30"]})
+        self.assertEqual(excel_run.timing_line(text),
+                         "timing: 2 case(s); keep_ms=15; run_ms=115; total_ms=130; "
+                         "slowest: second=100, first=30")
+        self.assertEqual(check_excel_run.timing_summary("")["cases"], 0)
+        self.assertEqual(excel_run.timing_line("case\ttotal_ms\n"),
+                         "timing: 0 case(s); total_ms=0; slowest: none")
+
     def test_windows_is_described_as_winver_shows_it(self) -> None:
         values = {"ProductName": "Windows 10 Pro", "DisplayVersion": "24H2",
                   "CurrentBuild": "26100", "UBR": 4061}

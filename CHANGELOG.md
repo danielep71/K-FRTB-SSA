@@ -431,6 +431,15 @@ Use only the categories an entry needs.
   engine and the formula workbook agree on every output cell of the sample
   data and of a scenario of invalid rows; this is not Excel evidence (#17).
 
+- The `cases` suite times each phase of each case and saves the times as
+  `cases-timing.tsv` beside its log: keeping the inputs, typing those of the
+  case, the calculation, the checks, writing the inputs back, comparing them
+  and clearing the outputs, in whole milliseconds. The times are not evidence
+  and are not checked. `tools/devbuild/excel_run.py` prints them summed by
+  phase with the slowest cases, and `tools/devbuild/lo_smoke.py` adds them to
+  its summary, so that a run shows where it spends its time
+  ([#143](https://github.com/danielep71/K-FRTB-SSA/issues/143)).
+
 ### Changed
 
 - `python tools/devbuild/excel_run.py` runs unattended: in the Excel instance
@@ -589,6 +598,13 @@ Use only the categories an entry needs.
 
 ### Fixed
 
+- The `cases` suite no longer copies the whole table an input area held for
+  each cell it compares or writes back: `RestoreInputs` and
+  `InputDifferences` take that table once per area. In VBA a `Variant` array
+  passed `ByVal` is copied, so each case copied about 500 million array
+  elements, and the suite took about 20 s per case in Excel. What the suite
+  writes and compares does not change
+  ([#140](https://github.com/danielep71/K-FRTB-SSA/issues/140)).
 - `README.md` has *Status* as a second-level heading again, `## 📌 Status`,
   which the rewrite of the README had made first level: a tool that reads the
   section whose second-level heading ends with "Status" found none. The text

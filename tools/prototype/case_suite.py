@@ -592,7 +592,9 @@ def entry_points(cases: int, assertions: int) -> list[str]:
                          'TEST_Harness.CertifyRun "NORMAL", True, RunErrorNumber, '
                          "RunErrorDescription"]),
         ("SAVE RESULTS", ["'Save the results the cases recorded",
-                          f'TEST_Harness.SaveResults Folder & "\\{SUITE}-results.json"']),
+                          f'TEST_Harness.SaveResults Folder & "\\{SUITE}-results.json"',
+                          "'Save the times of the cases, which are not evidence",
+                          f'SaveTiming Folder & "\\{TIMING_FILE}"']),
         ("END CERTIFICATION", ["'Write the certification log, which raises when the certification failed",
                                f'TEST_Harness.EndCertification Folder & "\\{SUITE}-certification.log"'])])
     return lines
@@ -619,6 +621,8 @@ def runner(names: list[str]) -> list[str]:
                        "EXPECTED_ASSERTIONS"]),
         ("RUN CASES", ["'Keep an error that escapes a case, to report it at the end of the run",
                        "On Error GoTo RunFailed",
+                       "'Start the times of the run",
+                       "mTiming = vbNullString",
                        "'Let the suite write the sheets of the workbook",
                        "AllowWritingToSheets",
                        "'Run every case, in a fixed order",
@@ -801,6 +805,7 @@ def helpers() -> list[str]:
               "before it is written: an empty value written over a cell that holds "
               "something does not leave it empty in every host."),
         [("i", "Long", "Input area"), ("r", "Long", "Row"), ("c", "Long", "Column"),
+         ("Kept", "Variant", "What the area held, as a table"),
          ("Differences", "Long", "Input cells that differ"),
          ("Cleared", "String", "ClearOutputs_Silent result line")], [
         ("INITIALIZE", ["'Contain an error of the restoration and return it",
@@ -819,21 +824,26 @@ def helpers() -> list[str]:
             "        Next c",
             "    Next r",
             "    'A text the write above made a number, a date or a logical value is a text again",
+            "    'Take the kept table once: each AsTable call copies the whole array",
+            "    Kept = AsTable(mKept(i))",
             "    For r = 1 To UBound(mFormulas(i), 1)",
             "        For c = 1 To UBound(mFormulas(i), 2)",
-            "            If VarType(AsTable(mKept(i))(r, c)) = vbString Then",
+            "            If VarType(Kept(r, c)) = vbString Then",
             "                If Not IsFormula(mFormulas(i)(r, c)) Then",
-            "                    PutValue InputArea(i).Cells(r, c), AsTable(mKept(i))(r, c)",
+            "                    PutValue InputArea(i).Cells(r, c), Kept(r, c)",
             "                End If",
             "            End If",
             "        Next c",
             "    Next r",
-            "Next i"]),
+            "Next i",
+            "Lap PH_RESTORE_WRITE"]),
         ("CHECK AND CLEAR", [
             "'Count the input cells that do not hold what was kept",
             "Differences = InputDifferences()",
+            "Lap PH_RESTORE_COMPARE",
             "'Clear the output sheets, which show the results of the test case",
             "Cleared = ClearOutputs_Silent()",
+            "Lap PH_RESTORE_CLEAR",
             "'Report what failed first: the inputs, then the outputs",
             "If Differences <> 0 Then",
             '    RestoreInputs = CStr(Differences) & " input cell(s) do not hold what they held"',
@@ -857,6 +867,7 @@ def helpers() -> list[str]:
         deps="InputArea; AsTable; SameValue; IsFormula; mKept and mFormulas"),
         [("Current", "Variant", "What an area holds now: values"),
          ("CurrentFormulas", "Variant", "What an area holds now: formulas"),
+         ("Kept", "Variant", "What the area held: values, as a table"),
          ("i", "Long", "Input area"), ("r", "Long", "Row"), ("c", "Long", "Column"),
          ("Count", "Long", "Cells that differ")], [
         ("COMPARE AREAS", [
@@ -864,10 +875,12 @@ def helpers() -> list[str]:
             "For i = 1 To INPUT_AREAS",
             "    Current = AsTable(InputArea(i).Value)",
             "    CurrentFormulas = AsTable(InputArea(i).Formula)",
+            "    'Take the kept table once: each AsTable call copies the whole array",
+            "    Kept = AsTable(mKept(i))",
             "    For r = 1 To UBound(Current, 1)",
             "        For c = 1 To UBound(Current, 2)",
             "            'Count a differing value, a gained or lost formula, or a differing formula",
-            "            If Not SameValue(Current(r, c), AsTable(mKept(i))(r, c)) Then",
+            "            If Not SameValue(Current(r, c), Kept(r, c)) Then",
             "                Count = Count + 1",
             "            ElseIf IsFormula(CurrentFormulas(r, c)) <> IsFormula(mFormulas(i)(r, c)) Then",
             "                Count = Count + 1",
@@ -1218,6 +1231,105 @@ def helpers() -> list[str]:
                               '    Err.Raise 13, "TEST_Cases.NumberOf", "The result is not a number."',
                               "End If",
                               "NumberOf = CDbl(Value)"])])
+    lines += timing_helpers()
+    return lines
+
+
+# The phases of a case that the suite times, in the order of their columns in
+# <suite>-timing.tsv: the constant that names each and its column.
+PHASES = (("PH_KEEP", "keep_ms"), ("PH_INPUTS", "inputs_ms"), ("PH_RUN", "run_ms"),
+          ("PH_CHECK", "check_ms"), ("PH_RESTORE_WRITE", "restore_write_ms"),
+          ("PH_RESTORE_COMPARE", "restore_compare_ms"),
+          ("PH_RESTORE_CLEAR", "restore_clear_ms"))
+TIMING_FILE = f"{SUITE}-timing.tsv"
+
+
+def timing_helpers() -> list[str]:
+    """The procedures that time the phases of each case and save the times."""
+    columns = " ".join(["case", *(column for _, column in PHASES), "total_ms"])
+    lines = group("TIMING")
+    lines += procedure(["Private Sub StartTiming( _", "    ByVal CaseId As String)"],
+                       "START TIMING", fields(
+        "Start timing a case: no phase has taken any time yet.",
+        "The time of the certification run is spent in the cases; timing each phase of "
+        "each case shows where.",
+        "Keeps the case id, sets every phase to zero and takes the time of the start.",
+        inputs=arguments(("CaseId", "String: the id of the case, as BeginCase takes it.")),
+        deps="mTimedCase, mPhase and mLap",
+        notes="Reads Timer only; changes nothing in the workbook."), [], [
+        ("START", ["'Keep the case and set every phase to zero",
+                   "mTimedCase = CaseId",
+                   "Erase mPhase",
+                   "'Take the time of the start",
+                   "mLap = Timer"])])
+    lines += procedure(["Private Sub Lap( _", "    ByVal Phase As Long)"], "END PHASE", fields(
+        "Add the time since the last lap to a phase of the case.",
+        "Each phase of a case ends with a lap, so that its time is the time since the "
+        "previous one.",
+        "Adds the seconds since the last lap to the phase and takes the time again. Past "
+        "midnight, when Timer starts again from zero, it adds a day.",
+        inputs=arguments(("Phase", "Long: one of the PH_ constants.")),
+        deps="mPhase and mLap",
+        notes="Reads Timer only; changes nothing in the workbook."),
+        [("Clock", "Double", "Seconds since midnight"),
+         ("Elapsed", "Double", "Seconds since the last lap")], [
+        ("ADD TIME", ["'Take the seconds since the last lap, across midnight",
+                      "Clock = Timer",
+                      "Elapsed = Clock - mLap",
+                      "If Elapsed < 0 Then Elapsed = Elapsed + 86400#",
+                      "'Add them to the phase and start the next one",
+                      "mPhase(Phase) = mPhase(Phase) + Elapsed",
+                      "mLap = Clock"])])
+    lines += procedure(["Private Sub EndTiming()"], "END TIMING", fields(
+        "Add the line of the case to the times of the run.",
+        f"SaveTiming writes the times of the run as {TIMING_FILE}.",
+        "Appends a line with the case id, the milliseconds of each phase and their total, "
+        "separated by tabs. Milliseconds are whole numbers, so that the line does not "
+        "depend on the decimal separator of the host.",
+        deps="mTiming, mTimedCase and mPhase; PHASES",
+        notes="Changes nothing in the workbook."),
+        [("Record", "String", "Line of the case"),
+         ("Total", "Double", "Seconds of the case"),
+         ("i", "Long", "Phase")], [
+        ("WRITE LINE", ["'The case, then the milliseconds of each phase",
+                        "Record = mTimedCase",
+                        "For i = 1 To PHASES",
+                        "    Record = Record & vbTab & CStr(CLng(mPhase(i) * 1000#))",
+                        "    Total = Total + mPhase(i)",
+                        "Next i",
+                        "'Then their total, and the line ends",
+                        "mTiming = mTiming & Record & vbTab & CStr(CLng(Total * 1000#)) & vbCrLf"])])
+    lines += procedure(["Private Sub SaveTiming( _", "    ByVal Path As String)"],
+                       "SAVE TIMING", fields(
+        f"Write the times of the cases of the run as a table: {TIMING_FILE}.",
+        "The times show where a run spends its time. They are not evidence and are not "
+        "checked, so a failure to write them must not change the certification.",
+        "Writes a header line and the line of each case that ended, separated by tabs, "
+        "and echoes where the file is.",
+        inputs=arguments(("Path", "String: the full path of the file.")),
+        error="Contains its own error: echoes that the times were not saved and returns.",
+        deps="mTiming; TEST_Harness (Echo); VBA file statements: FreeFile, Open, Print # "
+             "and Close",
+        notes="Replaces the file."),
+        [("FileNumber", "Integer", "File handle"),
+         ("Opened", "Boolean", "True while the file is open")], [
+        ("INITIALIZE", ["'Contain an error of the write: the times are not evidence",
+                        "On Error GoTo Failed"]),
+        ("WRITE FILE", ["'Write the header, then the line of each case",
+                        "FileNumber = FreeFile",
+                        "Open Path For Output As #FileNumber",
+                        "Opened = True",
+                        *wrapped(f'Print #FileNumber, Replace("{columns}", " ", vbTab)'),
+                        "Print #FileNumber, mTiming;",
+                        "Close #FileNumber",
+                        "Opened = False",
+                        "'Say where the times are",
+                        'TEST_Harness.Echo "SAVED=" & Path & "; times of the cases"']),
+        ("EXIT PROCEDURE", ["'Leave before the error handler", "Exit Sub"]),
+        ("ERROR HANDLER", ["Failed:",
+                           "'Close the file if it is open and say that the times were not saved",
+                           "If Opened Then Close #FileNumber",
+                           'TEST_Harness.Echo "TIMING=NOT SAVED; " & Path & "; " & Err.Description'])])
     return lines
 
 
@@ -1245,12 +1357,16 @@ def input_notes(fixture: dict[str, Any], sections: list[tuple[str, list[str]]]) 
 CLEAN_UP = [("CLEAN UP", ["CleanUp:",
                           "'Stop catching errors, so that an error of the cleanup cannot come back here",
                           "On Error GoTo 0",
+                          "'The checks, or the error that ended them, end here",
+                          "Lap PH_CHECK",
                           "'Put the sheets back as they were, on the success and the error path",
                           "If RestoreDue Then",
                           "    Detail = RestoreInputs()",
                           "End If",
                           "'Assert once that the sheets are restored, whichever path came here",
-                          'TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail']),
+                          'TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail',
+                          "'Keep the times of the case",
+                          "EndTiming"]),
             ("EXIT PROCEDURE", ["'Leave before the error handler", "Exit Sub"]),
             ("ERROR HANDLER", ["'Record the error as a failure of the case, then clean up",
                                "CaseFailed:",
@@ -1296,14 +1412,19 @@ def case_procedures(fixture: dict[str, Any], expected: dict[str, Any], numeric: 
               "the inputs back and clears the output sheets."), dims, [
         ("INITIALIZE", ["'Record an error of the case as its failure and go on with the cleanup",
                         "On Error GoTo CaseFailed",
-                        f'TEST_Harness.BeginCase "{fixture["id"]}"']),
+                        f'TEST_Harness.BeginCase "{fixture["id"]}"',
+                        "'Time each phase of the case",
+                        f'StartTiming "{fixture["id"]}"']),
         ("KEEP INPUTS", ["'Keep what the input areas hold, to put it back at the end",
                          "KeepInputs",
+                         "Lap PH_KEEP",
                          "'From here the inputs are put back, whichever path ends the case",
                          "RestoreDue = True"]),
         ("RUN CALCULATION", ["'Type the inputs of the test case", f"Inputs{name}",
+                             "Lap PH_INPUTS",
                              "'Run the calculation; its result line is not compared",
-                             "ResultText = RunSSA_Silent()"]),
+                             "ResultText = RunSSA_Silent()",
+                             "Lap PH_RUN"]),
         ("CHECK OUTPUTS", checks), *CLEAN_UP], date)
     return lines
 
@@ -1344,12 +1465,21 @@ def module() -> str:
                       ("Private Const FX_BLOCK_NET",
                        f"As Long = {run_cases.FX_BLOCK_NET - FIRST_COLUMN}",
                        "Buckets FX block: net position")]),
+            "", "    'The phases of a case that the suite times (Lap)",
+            *aligned([(f"Private Const {name}", f"As Long = {index}", column)
+                      for index, (name, column) in enumerate(PHASES, 1)]
+                     + [("Private Const PHASES", f"As Long = {len(PHASES)}", "Phases timed")]),
             "", *section("PRIVATE STATE"),
             *aligned([("Private mRows(1 To 4)", "As Long", "Rows of each position sheet kept"),
                       ("Private mKept(1 To 14)", "As Variant",
                        "What each input area held: values"),
                       ("Private mFormulas(1 To 14)", "As Variant",
-                       "What each input area held: formulas")]),
+                       "What each input area held: formulas"),
+                      ("Private mTiming", "As String", "Times of the cases that ended"),
+                      ("Private mTimedCase", "As String", "Case being timed"),
+                      (f"Private mPhase(1 To {len(PHASES)})", "As Double",
+                       "Seconds of each phase of the case"),
+                      ("Private mLap", "As Double", "Timer at the last lap")]),
             "", ""]
     text += entry_points(len(pairs), assertions)
     text += runner(names)

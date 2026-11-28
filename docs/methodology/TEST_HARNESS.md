@@ -171,6 +171,16 @@ Each suite has three entry points:
   The `cases` suite also saves the results it
   recorded, as `cases-results.json`; the others record none. The path of
   `tests/fixtures/` is not read: the inputs of every suite are in its module.
+  The `cases` suite also saves the times of its cases, as `cases-timing.tsv`:
+  one line per case, its id and the whole milliseconds of each phase, separated
+  by tabs: keeping the inputs (`keep_ms`), typing those of the case
+  (`inputs_ms`), the calculation (`run_ms`), the checks (`check_ms`), writing
+  the inputs back (`restore_write_ms`), comparing them with those kept
+  (`restore_compare_ms`) and clearing the outputs (`restore_clear_ms`), then
+  their total. The times are not evidence and are not checked; a file that
+  cannot be written is echoed and changes nothing in the certification.
+  `tools/devbuild/excel_run.py` prints them summed by phase, with the slowest
+  cases, and `tools/devbuild/lo_smoke.py` adds the same summary to its own.
 
 In the `core` and the `workbook` suite the expected values are written in
 the cases: hand calculations, each stated in the header of its case; the

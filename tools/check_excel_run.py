@@ -1247,6 +1247,37 @@ def results_files(policy: Policy) -> list[str]:
             *(item.results for item in policy.project_suites if item.results is not None)]
 
 
+# The times of the cases that a suite may save beside its logs: a table separated
+# by tabs, a header, then one line per case with its id and whole milliseconds.
+# They are not evidence and are not checked; they show where a run spends its time.
+TIMING_FILE = "cases-timing.tsv"
+
+
+def timing_summary(text: str, slowest: int = 5) -> dict[str, object]:
+    """The milliseconds of each phase over all the cases of a times table, the number
+    of cases, and the ``slowest`` cases with their totals. Lines that are not a case
+    id followed by one whole number per column are skipped and counted."""
+    lines = text.splitlines()
+    if not lines:
+        return {"cases": 0, "phases_ms": {}, "slowest": [], "skipped": 0}
+    columns = lines[0].split("\t")[1:]
+    totals = dict.fromkeys(columns, 0)
+    cases: list[tuple[str, int]] = []
+    skipped = 0
+    for line in lines[1:]:
+        cells = line.split("\t")
+        if len(cells) != len(columns) + 1 or not all(cell.isdigit() for cell in cells[1:]):
+            skipped += 1
+            continue
+        for column, cell in zip(columns, cells[1:], strict=True):
+            totals[column] += int(cell)
+        cases.append((cells[0], int(cells[-1])))
+    cases.sort(key=lambda item: -item[1])
+    return {"cases": len(cases), "phases_ms": totals,
+            "slowest": [f"{name}={milliseconds}" for name, milliseconds in cases[:slowest]],
+            "skipped": skipped}
+
+
 def check_overridden_results(commit: str, folder: Path, evidence: Evidence,
                              policy: Policy) -> None:
     """A results file whose commit is the stamp of a build with --override names it,
