@@ -598,6 +598,16 @@ Use only the categories an entry needs.
 
 ### Fixed
 
+- A run of `tools/devbuild/excel_run.py` that reaches its `--timeout` no longer
+  leaves its Excel running. The timeout ends PowerShell before the block that
+  quits Excel, so the instance stayed open, *Not responding*, with the workbook
+  loaded. The script now prints the process of the instance it started, by id
+  and start time, as soon as it has them, and after a timeout the command ends
+  that process, only while its name is `EXCEL` and its start time is the
+  recorded one, and prints `excel-quit: TIMEDOUT`. When it cannot, it says
+  `SURVIVED` or `UNKNOWN`. The 600 s default of the full run does not change,
+  because the run now takes about a minute
+  ([#141](https://github.com/danielep71/K-FRTB-SSA/issues/141)).
 - The `cases` suite no longer copies the whole table an input area held for
   each cell it compares or writes back: `RestoreInputs` and
   `InputDifferences` take that table once per area. In VBA a `Variant` array

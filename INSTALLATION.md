@@ -414,9 +414,11 @@ It prints the report and saves it as `test-results\excel-run-report.txt`.
 It must end with `Binding: VERIFIED` and `excel-run: PASS`; record it as
 step 10 says. The command also prints an `excel-quit:` line, which the
 saved report holds after its outcome, to say how Excel ended: `EXITED`;
-`STOPPED` when the command ended its process; `SURVIVED` when it could
-not, so close that Excel yourself; or `UNKNOWN` when it could not tell,
-so close any Excel window the run left open.
+`STOPPED` when the command ended its process; `TIMEDOUT` when the run
+reached `--timeout` and the command ended the process of the Excel it
+started; `SURVIVED` when it could not, so close that Excel yourself; or
+`UNKNOWN` when it could not tell, so close any Excel window the run left
+open.
 
 There is no export: the check proves identity by rebuilding the commit in a
 temporary worktree. The workbook Excel ran must hold the same parts as that
@@ -436,7 +438,10 @@ access, and records `compile=PASS`.
 
 Excel opens visibly while the run lasts. Leave it alone: a dialog it shows
 stops the run until you close it, and the command gives up after
-`--timeout` seconds (600 by default). A run that stops early still writes
+`--timeout` seconds (600 by default; the full run takes about a minute).
+It then ends the process of the Excel it started, found by its id, and
+only while its name is `EXCEL` and its start time is the one recorded, so
+that no other Excel is touched. A run that stops early still writes
 `host.txt`, with the outcome `NOT_ENABLED` when the macros were
 not enabled in time, `EXECUTION_TIMEOUT` after `--timeout`, `UNAVAILABLE`
 when Excel could not be started or `INCOMPLETE` when the run stopped before
@@ -445,8 +450,9 @@ run the command again.
 
 ### Smoke run, while you develop
 
-The full run takes about 8 minutes, and one suite, `cases`, is almost all of it.
-To check a change without that wait, add `--smoke`:
+The full run takes about a minute in Excel (51 s on 2026-11-28), and a smoke run
+about 20 s. To check a change without running the 47 cases of the `cases`
+suite, add `--smoke`:
 
 ```sh
 python tools/devbuild/excel_run.py --smoke

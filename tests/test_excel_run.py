@@ -367,7 +367,49 @@ class PowerShellTest(unittest.TestCase):
         tail = self.script[self.script.index('$quit = "UNKNOWN"'):]
         printed = set(re.findall(r'\$quit = "([A-Z]+)"', tail)) | set(
             re.findall(r'\{ "([A-Z]+)" \}', tail))
+        # The script that ends the instance after a timeout prints the others.
+        ending = excel_run.end_script(1, 2)
+        printed |= set(re.findall(r'"EXCEL-QUIT=([A-Z]+)"', ending)) | set(
+            re.findall(r'\{ "([A-Z]+)" \}', ending))
         self.assertEqual(printed, set(excel_run.QUIT_RESULTS))
+
+    def test_the_script_prints_the_process_it_may_have_to_end(self) -> None:
+        # Printed once the id and the start time are known, before anything can stop the
+        # run, so that a timeout, which ends PowerShell, leaves them in its output.
+        printed = self.script.index(
+            'Write-Output ("EXCEL-PROCESS=" + $excelId + ";" + '
+            '$excelStart.ToUniversalTime().Ticks)')
+        self.assertLess(self.script.index("$excelStart = (Get-Process"), printed)
+        self.assertLess(printed, self.script.index('Write-Output ("EXCEL-VERSION="'))
+        self.assertLess(printed, self.script.index("$excel.Workbooks.Open"))
+        self.assertIn("if ($null -ne $excelId -and $null -ne $excelStart) {\n        "
+                      'Write-Output ("EXCEL-PROCESS="', self.script)
+
+    def test_the_process_of_the_run_is_read_from_what_the_script_prints(self) -> None:
+        output = EXCEL_OUTPUT + "EXCEL-PROCESS=15880;639000000000000000\r\n"
+        self.assertEqual(excel_run.excel_process(output), (15880, 639000000000000000))
+        self.assertIsNone(excel_run.excel_process(EXCEL_OUTPUT))
+        for line in ("EXCEL-PROCESS=;1", "EXCEL-PROCESS=1;", "EXCEL-PROCESS=1", "EXCEL-PROCESS=a;1",
+                     "EXCEL-PROCESS=-1;1", "EXCEL-PROCESS=1;2;3"):
+            with self.subTest(line=line):
+                self.assertIsNone(excel_run.excel_process(line))
+        # The process is not a field of the host record.
+        self.assertNotIn("PROCESS", excel_run.excel_host("EXCEL-PROCESS=1;2"))
+
+    def test_after_a_timeout_only_the_recorded_process_is_ended(self) -> None:
+        script = excel_run.end_script(15880, 639000000000000000)
+        guard = script.index("$process.ProcessName -ne 'EXCEL'")
+        ticks = script.index("$process.StartTime.ToUniversalTime().Ticks -ne 639000000000000000")
+        stop = script.index("Stop-Process -InputObject $process -Force")
+        self.assertIn("Get-Process -Id 15880 -ErrorAction SilentlyContinue", script)
+        self.assertLess(guard, stop)
+        self.assertLess(ticks, stop)
+        self.assertIn(f"$process.WaitForExit({excel_run.STOP_WAIT * 1000})", script)
+        # One process, by its id and its start time: never by a name, never every Excel.
+        self.assertEqual(script.count("Stop-Process"), 1)
+        for call in ("-Name", "taskkill", "Get-Process EXCEL", "Get-Process -ProcessName",
+                     ".Kill("):
+            self.assertNotIn(call, script)
 
     def test_progress_records_do_not_reach_the_output(self) -> None:
         self.assertIn("$ProgressPreference = 'SilentlyContinue'", self.script)
@@ -469,6 +511,56 @@ class CommandTest(unittest.TestCase):
         run = mock.Mock(side_effect=subprocess.TimeoutExpired([], 600, output=EXCEL_OUTPUT))
         host = self.stopped(run, "did not finish within 600 s", "EXECUTION_TIMEOUT")
         self.assertEqual(host["automation_security"], "ByUI")
+
+    def timed_out(self, answer: object) -> tuple[mock.Mock, str]:
+        """A run that reaches its timeout after printing its process, then the answer of
+        the second PowerShell, which ends that process: the calls made, and the quit line."""
+        printed = EXCEL_OUTPUT + "EXCEL-PROCESS=15880;639000000000000000\n"
+        run = mock.Mock(side_effect=[subprocess.TimeoutExpired([], 600, output=printed),
+                                     answer])
+        self.stopped(run, "did not finish within 600 s", "EXECUTION_TIMEOUT",
+                     quit="TIMEDOUT")
+        return run, printed
+
+    def test_a_timeout_ends_the_excel_the_run_started_and_says_so(self) -> None:
+        run, _ = self.timed_out(subprocess.CompletedProcess(
+            [], 0, "EXCEL-QUIT=TIMEDOUT\n", ""))
+        self.assertEqual(run.call_count, 2)
+        command = run.call_args.args[0]
+        ending = base64.b64decode(command[-1]).decode("utf-16-le")
+        self.assertEqual(ending, excel_run.end_script(15880, 639000000000000000))
+        self.assertIn("ended the process of the instance it started, and no other",
+                      excel_run.quit_line("TIMEDOUT"))
+
+    def test_a_timeout_says_when_excel_could_not_be_ended_or_was_not_found(self) -> None:
+        for answer, quit in (("EXCEL-QUIT=SURVIVED", "SURVIVED"),
+                             ("EXCEL-QUIT=EXITED", "EXITED"), ("", "UNKNOWN")):
+            with self.subTest(quit=quit):
+                printed = EXCEL_OUTPUT + "EXCEL-PROCESS=15880;639000000000000000\n"
+                run = mock.Mock(side_effect=[subprocess.TimeoutExpired([], 600, output=printed),
+                                             subprocess.CompletedProcess([], 0, answer, "")])
+                self.stopped(run, "did not finish within 600 s", "EXECUTION_TIMEOUT",
+                             quit=quit)
+        # The second PowerShell may not start or may not answer: nothing is claimed.
+        for error in (FileNotFoundError("powershell.exe"),
+                      subprocess.TimeoutExpired([], 60)):
+            with self.subTest(error=type(error).__name__):
+                run = mock.Mock(side_effect=[subprocess.TimeoutExpired(
+                    [], 600, output=EXCEL_OUTPUT + "EXCEL-PROCESS=1;2\n"), error])
+                self.stopped(run, "did not finish within 600 s", "EXECUTION_TIMEOUT",
+                             quit="UNKNOWN")
+
+    def test_a_timeout_before_the_process_is_known_ends_nothing(self) -> None:
+        run = mock.Mock(side_effect=subprocess.TimeoutExpired([], 600, output=EXCEL_OUTPUT))
+        self.stopped(run, "did not finish within 600 s", "EXECUTION_TIMEOUT")
+        self.assertEqual(run.call_count, 1)
+
+    def test_a_run_that_ends_without_a_timeout_ends_no_process_itself(self) -> None:
+        run = mock.Mock(return_value=subprocess.CompletedProcess(
+            [], excel_run.NOT_ENABLED,
+            EXCEL_OUTPUT + "EXCEL-PROCESS=1;2\nEXCEL-QUIT=EXITED\nEXCEL-RUN=NOT-ENABLED", ""))
+        self.stopped(run, "not enabled within 300 s", "NOT_ENABLED", "EXITED")
+        self.assertEqual(run.call_count, 1)
 
     def test_excel_or_powershell_unavailable_leaves_a_record(self) -> None:
         missing = mock.Mock(side_effect=FileNotFoundError("powershell.exe"))

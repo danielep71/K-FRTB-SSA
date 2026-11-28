@@ -71,6 +71,7 @@ import argparse
 import base64
 import getpass
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -106,6 +107,8 @@ QUIT_RESULTS = {
     "EXITED": "Excel exited after Quit",
     "STOPPED": (f"Excel was still running {QUIT_WAIT} s after Quit, so the run ended the "
                 "process of the instance it started, and no other"),
+    "TIMEDOUT": ("the run reached its timeout, so it ended the process of the instance it "
+                 "started, and no other"),
     "SURVIVED": ("the Excel instance this run started is still running and could not be "
                  "ended: close it yourself"),
     "UNKNOWN": ("whether the Excel instance this run started has exited is not known: if "
@@ -278,6 +281,51 @@ def quit_line(result: str) -> str:
     return f"excel-quit: {result} ({QUIT_RESULTS[result]})"
 
 
+def excel_process(output: str) -> tuple[int, int] | None:
+    """The id and the start time, in UTC ticks, of the Excel instance the run started,
+    from the EXCEL-PROCESS= line the script prints once it has them; None when the
+    line is absent (Excel did not start, or its window gave no process)."""
+    found = None
+    for line in output.splitlines():
+        match = re.fullmatch(r"EXCEL-PROCESS=(\d+);(\d+)", line.strip())
+        if match:
+            found = (int(match.group(1)), int(match.group(2)))
+    return found
+
+
+def end_script(process_id: int, start_ticks: int) -> str:
+    """PowerShell that ends one process: the one with this id, only while its name is
+    EXCEL and its start time is the recorded one, so that a process that reuses the id
+    is never touched. It prints EXCEL-QUIT= with the result (QUIT_RESULTS)."""
+    return f"""$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+$process = Get-Process -Id {process_id} -ErrorAction SilentlyContinue
+if ($null -eq $process -or $process.ProcessName -ne 'EXCEL' -or
+        $process.StartTime.ToUniversalTime().Ticks -ne {start_ticks}) {{
+    # Gone, or another process has the id now: the instance of the run exited.
+    Write-Output "EXCEL-QUIT=EXITED"
+    exit 0
+}}
+try {{ Stop-Process -InputObject $process -Force }} catch {{ }}
+$ended = $process.WaitForExit({STOP_WAIT * 1000})
+Write-Output ("EXCEL-QUIT=" + $(if ($ended) {{ "TIMEDOUT" }} else {{ "SURVIVED" }}))
+"""
+
+
+def end_instance(output: str) -> str:
+    """After a timeout: end the Excel instance the run started, from the process the
+    script printed, and say how it ended: a key of QUIT_RESULTS. UNKNOWN when the
+    process was not printed or could not be asked."""
+    process = excel_process(output)
+    if process is None:
+        return check_excel_run.UNKNOWN
+    try:
+        _, printed = run_excel(end_script(*process), QUIT_WAIT + STOP_WAIT + 20)
+    except ExcelStopped:
+        return check_excel_run.UNKNOWN
+    return excel_quit(printed)
+
+
 def with_quit(report: str, result: str) -> str:
     """The report, with how Excel ended after its Outcome line."""
     lines = report.splitlines()
@@ -323,7 +371,8 @@ def powershell_script(workbook: Path, folder: Path, fixtures: Path,
     does not save, so that the workbook opens with its macros enabled (HB-18), and prints
     the value the run has. Where they are still disabled (HB-02), a person enables them
     with Enable Content, without reopening the workbook (HB-04). It records the process id of that instance, from
-    its window, and the process start time. After Quit it waits up to ``quit_wait``
+    its window, and the process start time, and prints them (EXCEL-PROCESS=) for a run
+    that reaches its timeout. After Quit it waits up to ``quit_wait``
     seconds for that process to exit, then ends it, but only while its name is EXCEL
     and its start time is the one recorded, so that a process that reuses the id is
     never touched; it prints EXCEL-QUIT= with the result (QUIT_RESULTS). Its exit
@@ -371,6 +420,11 @@ public static class ExcelRunWindow {{
     }} catch {{
         $excelId = $null
         $excelStart = $null
+    }}
+    # The process of this instance, so that a run that reaches its timeout, which
+    # ends PowerShell before the block below, can end this instance and no other.
+    if ($null -ne $excelId -and $null -ne $excelStart) {{
+        Write-Output ("EXCEL-PROCESS=" + $excelId + ";" + $excelStart.ToUniversalTime().Ticks)
     }}
     # For the host record: the macro policy as found.
     Write-Output ("EXCEL-VERSION=" + $excel.Version)
@@ -557,8 +611,9 @@ def run_excel(script: str, timeout: int) -> tuple[int, str]:
                                    check=False)
     except subprocess.TimeoutExpired as error:
         printed = error.stdout or ""
-        raise ExcelStopped(f"Excel did not finish within {timeout} s; close it, check for a "
-                           "dialog, then run TEST_Harness.ResetTests if it reports recovery",
+        raise ExcelStopped(f"Excel did not finish within {timeout} s; check whether it was "
+                           "showing a dialog, then run TEST_Harness.ResetTests if it reports "
+                           "recovery",
                            "EXECUTION_TIMEOUT",
                            printed.decode(errors="replace") if isinstance(printed, bytes)
                            else printed) from error
@@ -615,6 +670,9 @@ def record(root: Path, folder: Path, timeout: int, enable_timeout: int = 300,
     (folder / policy.host).write_text(host_record(host), encoding="utf-8")
     print(f"{policy.host}: outcome={host['outcome']}")
     quit_result = excel_quit(output)
+    if stopped and stopped.outcome == "EXECUTION_TIMEOUT":
+        # PowerShell was ended before it could end Excel: end that instance, and only it.
+        quit_result = end_instance(output)
     print(quit_line(quit_result))
     timing = folder / check_excel_run.TIMING_FILE
     if timing.is_file():
