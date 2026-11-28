@@ -98,12 +98,26 @@ Option Private Module
     Private Const FX_BLOCK_CODE As Long = 1     'Buckets FX block: currency
     Private Const FX_BLOCK_NET  As Long = 5     'Buckets FX block: net position
 
+    'The phases of a case that the suite times (Lap)
+    Private Const PH_KEEP               As Long = 1 'keep_ms
+    Private Const PH_INPUTS             As Long = 2 'inputs_ms
+    Private Const PH_RUN                As Long = 3 'run_ms
+    Private Const PH_CHECK              As Long = 4 'check_ms
+    Private Const PH_RESTORE_WRITE      As Long = 5 'restore_write_ms
+    Private Const PH_RESTORE_COMPARE    As Long = 6 'restore_compare_ms
+    Private Const PH_RESTORE_CLEAR      As Long = 7 'restore_clear_ms
+    Private Const PHASES                As Long = 7 'Phases timed
+
 '------------------------------------------------------------------------------
 ' PRIVATE STATE
 '------------------------------------------------------------------------------
     Private mRows(1 To 4)       As Long     'Rows of each position sheet kept
     Private mKept(1 To 14)      As Variant  'What each input area held: values
     Private mFormulas(1 To 14)  As Variant  'What each input area held: formulas
+    Private mTiming             As String   'Times of the cases that ended
+    Private mTimedCase          As String   'Case being timed
+    Private mPhase(1 To 7)      As Double   'Seconds of each phase of the case
+    Private mLap                As Double   'Timer at the last lap
 
 
 '
@@ -306,6 +320,8 @@ Public Sub CertifyCases( _
 '------------------------------------------------------------------------------
     'Save the results the cases recorded
         TEST_Harness.SaveResults Folder & "\cases-results.json"
+    'Save the times of the cases, which are not evidence
+        SaveTiming Folder & "\cases-timing.tsv"
 
 '------------------------------------------------------------------------------
 ' END CERTIFICATION
@@ -381,6 +397,8 @@ Private Sub RunSuite()
 '------------------------------------------------------------------------------
     'Keep an error that escapes a case, to report it at the end of the run
         On Error GoTo RunFailed
+    'Start the times of the run
+        mTiming = vbNullString
     'Let the suite write the sheets of the workbook
         AllowWritingToSheets
     'Run every case, in a fixed order
@@ -612,12 +630,15 @@ Private Sub CaseBcbs119C2MaturityMethod()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "bcbs119-c2-maturity-method"
+    'Time each phase of the case
+        StartTiming "bcbs119-c2-maturity-method"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -626,8 +647,10 @@ Private Sub CaseBcbs119C2MaturityMethod()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsBcbs119C2MaturityMethod
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -750,12 +773,16 @@ Private Sub CaseBcbs119C2MaturityMethod()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -908,12 +935,15 @@ Private Sub CaseIllustrativeCoBook()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-co-book"
+    'Time each phase of the case
+        StartTiming "illustrative-co-book"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -922,8 +952,10 @@ Private Sub CaseIllustrativeCoBook()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeCoBook
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -954,12 +986,16 @@ Private Sub CaseIllustrativeCoBook()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -1114,12 +1150,15 @@ Private Sub CaseIllustrativeCoMatchedPositions()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-co-matched-positions"
+    'Time each phase of the case
+        StartTiming "illustrative-co-matched-positions"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -1128,8 +1167,10 @@ Private Sub CaseIllustrativeCoMatchedPositions()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeCoMatchedPositions
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -1163,12 +1204,16 @@ Private Sub CaseIllustrativeCoMatchedPositions()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -1332,12 +1377,15 @@ Private Sub CaseIllustrativeCrrAfterTransitionalEndDate()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-crr-after-transitional-end-date"
+    'Time each phase of the case
+        StartTiming "illustrative-crr-after-transitional-end-date"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -1346,8 +1394,10 @@ Private Sub CaseIllustrativeCrrAfterTransitionalEndDate()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeCrrAfterTransitionalEndDate
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -1422,12 +1472,16 @@ Private Sub CaseIllustrativeCrrAfterTransitionalEndDate()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -1589,12 +1643,15 @@ Private Sub CaseIllustrativeCrrFxAboveDeMinimis()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-crr-fx-above-de-minimis"
+    'Time each phase of the case
+        StartTiming "illustrative-crr-fx-above-de-minimis"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -1603,8 +1660,10 @@ Private Sub CaseIllustrativeCrrFxAboveDeMinimis()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeCrrFxAboveDeMinimis
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -1675,12 +1734,16 @@ Private Sub CaseIllustrativeCrrFxAboveDeMinimis()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -1841,12 +1904,15 @@ Private Sub CaseIllustrativeCrrFxDeMinimisLimit()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-crr-fx-de-minimis-limit"
+    'Time each phase of the case
+        StartTiming "illustrative-crr-fx-de-minimis-limit"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -1855,8 +1921,10 @@ Private Sub CaseIllustrativeCrrFxDeMinimisLimit()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeCrrFxDeMinimisLimit
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -1927,12 +1995,16 @@ Private Sub CaseIllustrativeCrrFxDeMinimisLimit()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -2113,12 +2185,15 @@ Private Sub CaseIllustrativeCrrIrSpecificRisk()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-crr-ir-specific-risk"
+    'Time each phase of the case
+        StartTiming "illustrative-crr-ir-specific-risk"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -2127,8 +2202,10 @@ Private Sub CaseIllustrativeCrrIrSpecificRisk()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeCrrIrSpecificRisk
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -2199,12 +2276,16 @@ Private Sub CaseIllustrativeCrrIrSpecificRisk()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -2366,12 +2447,15 @@ Private Sub CaseIllustrativeCrrMaturityMethodC2()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-crr-maturity-method-c2"
+    'Time each phase of the case
+        StartTiming "illustrative-crr-maturity-method-c2"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -2380,8 +2464,10 @@ Private Sub CaseIllustrativeCrrMaturityMethodC2()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeCrrMaturityMethodC2
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -2513,12 +2599,16 @@ Private Sub CaseIllustrativeCrrMaturityMethodC2()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -2679,12 +2769,15 @@ Private Sub CaseIllustrativeCrrRegimeInLowerCase()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-crr-regime-in-lower-case"
+    'Time each phase of the case
+        StartTiming "illustrative-crr-regime-in-lower-case"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -2693,8 +2786,10 @@ Private Sub CaseIllustrativeCrrRegimeInLowerCase()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeCrrRegimeInLowerCase
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -2765,12 +2860,16 @@ Private Sub CaseIllustrativeCrrRegimeInLowerCase()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -2953,12 +3052,15 @@ Private Sub CaseIllustrativeCrrSampleEquity()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-crr-sample-equity"
+    'Time each phase of the case
+        StartTiming "illustrative-crr-sample-equity"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -2967,8 +3069,10 @@ Private Sub CaseIllustrativeCrrSampleEquity()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeCrrSampleEquity
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -3096,12 +3200,16 @@ Private Sub CaseIllustrativeCrrSampleEquity()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -3365,12 +3473,15 @@ Private Sub CaseIllustrativeCrrSampleRequirement()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-crr-sample-requirement"
+    'Time each phase of the case
+        StartTiming "illustrative-crr-sample-requirement"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -3379,8 +3490,10 @@ Private Sub CaseIllustrativeCrrSampleRequirement()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeCrrSampleRequirement
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -3457,12 +3570,16 @@ Private Sub CaseIllustrativeCrrSampleRequirement()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -3624,12 +3741,15 @@ Private Sub CaseIllustrativeCrrTransitionalEndDate()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-crr-transitional-end-date"
+    'Time each phase of the case
+        StartTiming "illustrative-crr-transitional-end-date"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -3638,8 +3758,10 @@ Private Sub CaseIllustrativeCrrTransitionalEndDate()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeCrrTransitionalEndDate
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -3714,12 +3836,16 @@ Private Sub CaseIllustrativeCrrTransitionalEndDate()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -3879,12 +4005,15 @@ Private Sub CaseIllustrativeCrrZeroOwnFunds()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-crr-zero-own-funds"
+    'Time each phase of the case
+        StartTiming "illustrative-crr-zero-own-funds"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -3893,8 +4022,10 @@ Private Sub CaseIllustrativeCrrZeroOwnFunds()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeCrrZeroOwnFunds
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -3910,12 +4041,16 @@ Private Sub CaseIllustrativeCrrZeroOwnFunds()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -4066,12 +4201,15 @@ Private Sub CaseIllustrativeEligibilityBaselRegime()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-eligibility-basel-regime"
+    'Time each phase of the case
+        StartTiming "illustrative-eligibility-basel-regime"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -4080,8 +4218,10 @@ Private Sub CaseIllustrativeEligibilityBaselRegime()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeEligibilityBaselRegime
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -4099,12 +4239,16 @@ Private Sub CaseIllustrativeEligibilityBaselRegime()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -4278,12 +4422,15 @@ Private Sub CaseIllustrativeEligibilityEvents()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-eligibility-events"
+    'Time each phase of the case
+        StartTiming "illustrative-eligibility-events"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -4292,8 +4439,10 @@ Private Sub CaseIllustrativeEligibilityEvents()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeEligibilityEvents
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -4700,12 +4849,16 @@ Private Sub CaseIllustrativeEligibilityEvents()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -4866,12 +5019,15 @@ Private Sub CaseIllustrativeEligibilityLimits()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-eligibility-limits"
+    'Time each phase of the case
+        StartTiming "illustrative-eligibility-limits"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -4880,8 +5036,10 @@ Private Sub CaseIllustrativeEligibilityLimits()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeEligibilityLimits
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -5258,12 +5416,16 @@ Private Sub CaseIllustrativeEligibilityLimits()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -5462,12 +5624,15 @@ Private Sub CaseIllustrativeEligibilitySampleMonths()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-eligibility-sample-months"
+    'Time each phase of the case
+        StartTiming "illustrative-eligibility-sample-months"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -5476,8 +5641,10 @@ Private Sub CaseIllustrativeEligibilitySampleMonths()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeEligibilitySampleMonths
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -5627,12 +5794,16 @@ Private Sub CaseIllustrativeEligibilitySampleMonths()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -5786,12 +5957,15 @@ Private Sub CaseIllustrativeEqBook()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-eq-book"
+    'Time each phase of the case
+        StartTiming "illustrative-eq-book"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -5800,8 +5974,10 @@ Private Sub CaseIllustrativeEqBook()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeEqBook
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -5853,12 +6029,16 @@ Private Sub CaseIllustrativeEqBook()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -6016,12 +6196,15 @@ Private Sub CaseIllustrativeEqMatchedPositions()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-eq-matched-positions"
+    'Time each phase of the case
+        StartTiming "illustrative-eq-matched-positions"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -6030,8 +6213,10 @@ Private Sub CaseIllustrativeEqMatchedPositions()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeEqMatchedPositions
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -6109,12 +6294,16 @@ Private Sub CaseIllustrativeEqMatchedPositions()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -6266,12 +6455,15 @@ Private Sub CaseIllustrativeFxBook()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-fx-book"
+    'Time each phase of the case
+        StartTiming "illustrative-fx-book"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -6280,8 +6472,10 @@ Private Sub CaseIllustrativeFxBook()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeFxBook
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -6322,12 +6516,16 @@ Private Sub CaseIllustrativeFxBook()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -6485,12 +6683,15 @@ Private Sub CaseIllustrativeFxOneSidedPositions()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-fx-one-sided-positions"
+    'Time each phase of the case
+        StartTiming "illustrative-fx-one-sided-positions"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -6499,8 +6700,10 @@ Private Sub CaseIllustrativeFxOneSidedPositions()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeFxOneSidedPositions
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -6565,12 +6768,16 @@ Private Sub CaseIllustrativeFxOneSidedPositions()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -6746,12 +6953,15 @@ Private Sub CaseIllustrativeInvalidCoPositions()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-invalid-co-positions"
+    'Time each phase of the case
+        StartTiming "illustrative-invalid-co-positions"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -6760,8 +6970,10 @@ Private Sub CaseIllustrativeInvalidCoPositions()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeInvalidCoPositions
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -6816,12 +7028,16 @@ Private Sub CaseIllustrativeInvalidCoPositions()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -6988,12 +7204,15 @@ Private Sub CaseIllustrativeInvalidCrrIrPositions()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-invalid-crr-ir-positions"
+    'Time each phase of the case
+        StartTiming "illustrative-invalid-crr-ir-positions"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -7002,8 +7221,10 @@ Private Sub CaseIllustrativeInvalidCrrIrPositions()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeInvalidCrrIrPositions
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -7106,12 +7327,16 @@ Private Sub CaseIllustrativeInvalidCrrIrPositions()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -7268,12 +7493,15 @@ Private Sub CaseIllustrativeInvalidCrrOwnFunds()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-invalid-crr-own-funds"
+    'Time each phase of the case
+        StartTiming "illustrative-invalid-crr-own-funds"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -7282,8 +7510,10 @@ Private Sub CaseIllustrativeInvalidCrrOwnFunds()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeInvalidCrrOwnFunds
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -7299,12 +7529,16 @@ Private Sub CaseIllustrativeInvalidCrrOwnFunds()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -7472,12 +7706,15 @@ Private Sub CaseIllustrativeInvalidEligibilityMonths()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-invalid-eligibility-months"
+    'Time each phase of the case
+        StartTiming "illustrative-invalid-eligibility-months"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -7486,8 +7723,10 @@ Private Sub CaseIllustrativeInvalidEligibilityMonths()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeInvalidEligibilityMonths
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -7590,12 +7829,16 @@ Private Sub CaseIllustrativeInvalidEligibilityMonths()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -7779,12 +8022,15 @@ Private Sub CaseIllustrativeInvalidEqPositions()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-invalid-eq-positions"
+    'Time each phase of the case
+        StartTiming "illustrative-invalid-eq-positions"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -7793,8 +8039,10 @@ Private Sub CaseIllustrativeInvalidEqPositions()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeInvalidEqPositions
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -7852,12 +8100,16 @@ Private Sub CaseIllustrativeInvalidEqPositions()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -8017,12 +8269,15 @@ Private Sub CaseIllustrativeInvalidFxCurrencyListedTwice()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-invalid-fx-currency-listed-twice"
+    'Time each phase of the case
+        StartTiming "illustrative-invalid-fx-currency-listed-twice"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -8031,8 +8286,10 @@ Private Sub CaseIllustrativeInvalidFxCurrencyListedTwice()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeInvalidFxCurrencyListedTwice
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -8048,12 +8305,16 @@ Private Sub CaseIllustrativeInvalidFxCurrencyListedTwice()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -8222,12 +8483,15 @@ Private Sub CaseIllustrativeInvalidFxPositions()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-invalid-fx-positions"
+    'Time each phase of the case
+        StartTiming "illustrative-invalid-fx-positions"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -8236,8 +8500,10 @@ Private Sub CaseIllustrativeInvalidFxPositions()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeInvalidFxPositions
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -8286,12 +8552,16 @@ Private Sub CaseIllustrativeInvalidFxPositions()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -8449,12 +8719,15 @@ Private Sub CaseIllustrativeInvalidFxRateNotANumber()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-invalid-fx-rate-not-a-number"
+    'Time each phase of the case
+        StartTiming "illustrative-invalid-fx-rate-not-a-number"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -8463,8 +8736,10 @@ Private Sub CaseIllustrativeInvalidFxRateNotANumber()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeInvalidFxRateNotANumber
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -8480,12 +8755,16 @@ Private Sub CaseIllustrativeInvalidFxRateNotANumber()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -8644,12 +8923,15 @@ Private Sub CaseIllustrativeInvalidFxRateNotPositive()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-invalid-fx-rate-not-positive"
+    'Time each phase of the case
+        StartTiming "illustrative-invalid-fx-rate-not-positive"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -8658,8 +8940,10 @@ Private Sub CaseIllustrativeInvalidFxRateNotPositive()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeInvalidFxRateNotPositive
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -8675,12 +8959,16 @@ Private Sub CaseIllustrativeInvalidFxRateNotPositive()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -8839,12 +9127,15 @@ Private Sub CaseIllustrativeInvalidFxReportingCurrencyMissing()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-invalid-fx-reporting-currency-missing"
+    'Time each phase of the case
+        StartTiming "illustrative-invalid-fx-reporting-currency-missing"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -8853,8 +9144,10 @@ Private Sub CaseIllustrativeInvalidFxReportingCurrencyMissing()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeInvalidFxReportingCurrencyMissing
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -8870,12 +9163,16 @@ Private Sub CaseIllustrativeInvalidFxReportingCurrencyMissing()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -9035,12 +9332,15 @@ Private Sub CaseIllustrativeInvalidFxReportingCurrencyRate()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-invalid-fx-reporting-currency-rate"
+    'Time each phase of the case
+        StartTiming "illustrative-invalid-fx-reporting-currency-rate"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -9049,8 +9349,10 @@ Private Sub CaseIllustrativeInvalidFxReportingCurrencyRate()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeInvalidFxReportingCurrencyRate
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -9066,12 +9368,16 @@ Private Sub CaseIllustrativeInvalidFxReportingCurrencyRate()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -9276,12 +9582,15 @@ Private Sub CaseIllustrativeInvalidIrPositions()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-invalid-ir-positions"
+    'Time each phase of the case
+        StartTiming "illustrative-invalid-ir-positions"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -9290,8 +9599,10 @@ Private Sub CaseIllustrativeInvalidIrPositions()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeInvalidIrPositions
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -9390,12 +9701,16 @@ Private Sub CaseIllustrativeInvalidIrPositions()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -9554,12 +9869,15 @@ Private Sub CaseIllustrativeInvalidRegime()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-invalid-regime"
+    'Time each phase of the case
+        StartTiming "illustrative-invalid-regime"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -9568,8 +9886,10 @@ Private Sub CaseIllustrativeInvalidRegime()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeInvalidRegime
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -9585,12 +9905,16 @@ Private Sub CaseIllustrativeInvalidRegime()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -9745,12 +10069,15 @@ Private Sub CaseIllustrativeIrBook()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-ir-book"
+    'Time each phase of the case
+        StartTiming "illustrative-ir-book"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -9759,8 +10086,10 @@ Private Sub CaseIllustrativeIrBook()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeIrBook
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -9844,12 +10173,16 @@ Private Sub CaseIllustrativeIrBook()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -10014,12 +10347,15 @@ Private Sub CaseIllustrativeIrSpecificRiskMaturityLimits()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-ir-specific-risk-maturity-limits"
+    'Time each phase of the case
+        StartTiming "illustrative-ir-specific-risk-maturity-limits"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -10028,8 +10364,10 @@ Private Sub CaseIllustrativeIrSpecificRiskMaturityLimits()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeIrSpecificRiskMaturityLimits
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -10052,12 +10390,16 @@ Private Sub CaseIllustrativeIrSpecificRiskMaturityLimits()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -10233,12 +10575,15 @@ Private Sub CaseIllustrativeIrTimeBandLimits()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-ir-time-band-limits"
+    'Time each phase of the case
+        StartTiming "illustrative-ir-time-band-limits"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -10247,8 +10592,10 @@ Private Sub CaseIllustrativeIrTimeBandLimits()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeIrTimeBandLimits
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -10492,12 +10839,16 @@ Private Sub CaseIllustrativeIrTimeBandLimits()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -10646,12 +10997,15 @@ Private Sub CaseIllustrativeOptionCharges()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-option-charges"
+    'Time each phase of the case
+        StartTiming "illustrative-option-charges"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -10660,8 +11014,10 @@ Private Sub CaseIllustrativeOptionCharges()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeOptionCharges
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -10693,12 +11049,16 @@ Private Sub CaseIllustrativeOptionCharges()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -10859,12 +11219,15 @@ Private Sub CaseIllustrativeRequirementFxAndOptionsOnly()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-requirement-fx-and-options-only"
+    'Time each phase of the case
+        StartTiming "illustrative-requirement-fx-and-options-only"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -10873,8 +11236,10 @@ Private Sub CaseIllustrativeRequirementFxAndOptionsOnly()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeRequirementFxAndOptionsOnly
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -10949,12 +11314,16 @@ Private Sub CaseIllustrativeRequirementFxAndOptionsOnly()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -11125,12 +11494,15 @@ Private Sub CaseIllustrativeSampleCommodities()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-sample-commodities"
+    'Time each phase of the case
+        StartTiming "illustrative-sample-commodities"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -11139,8 +11511,10 @@ Private Sub CaseIllustrativeSampleCommodities()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeSampleCommodities
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -11180,12 +11554,16 @@ Private Sub CaseIllustrativeSampleCommodities()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -11366,12 +11744,15 @@ Private Sub CaseIllustrativeSampleEquity()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-sample-equity"
+    'Time each phase of the case
+        StartTiming "illustrative-sample-equity"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -11380,8 +11761,10 @@ Private Sub CaseIllustrativeSampleEquity()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeSampleEquity
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -11509,12 +11892,16 @@ Private Sub CaseIllustrativeSampleEquity()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -11679,12 +12066,15 @@ Private Sub CaseIllustrativeSampleFx()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-sample-fx"
+    'Time each phase of the case
+        StartTiming "illustrative-sample-fx"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -11693,8 +12083,10 @@ Private Sub CaseIllustrativeSampleFx()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeSampleFx
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -11771,12 +12163,16 @@ Private Sub CaseIllustrativeSampleFx()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -11973,12 +12369,15 @@ Private Sub CaseIllustrativeSampleIrGeneralMarketRisk()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-sample-ir-general-market-risk"
+    'Time each phase of the case
+        StartTiming "illustrative-sample-ir-general-market-risk"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -11987,8 +12386,10 @@ Private Sub CaseIllustrativeSampleIrGeneralMarketRisk()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeSampleIrGeneralMarketRisk
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -12534,12 +12935,16 @@ Private Sub CaseIllustrativeSampleIrGeneralMarketRisk()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -12733,12 +13138,15 @@ Private Sub CaseIllustrativeSampleIrSpecificRisk()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-sample-ir-specific-risk"
+    'Time each phase of the case
+        StartTiming "illustrative-sample-ir-specific-risk"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -12747,8 +13155,10 @@ Private Sub CaseIllustrativeSampleIrSpecificRisk()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeSampleIrSpecificRisk
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -12837,12 +13247,16 @@ Private Sub CaseIllustrativeSampleIrSpecificRisk()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -13105,12 +13519,15 @@ Private Sub CaseIllustrativeSampleRequirement()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "illustrative-sample-requirement"
+    'Time each phase of the case
+        StartTiming "illustrative-sample-requirement"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -13119,8 +13536,10 @@ Private Sub CaseIllustrativeSampleRequirement()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsIllustrativeSampleRequirement
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -13196,12 +13615,16 @@ Private Sub CaseIllustrativeSampleRequirement()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -13354,12 +13777,15 @@ Private Sub CaseMar4027VerticalDisallowance()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "mar40-27-vertical-disallowance"
+    'Time each phase of the case
+        StartTiming "mar40-27-vertical-disallowance"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -13368,8 +13794,10 @@ Private Sub CaseMar4027VerticalDisallowance()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsMar4027VerticalDisallowance
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -13442,12 +13870,16 @@ Private Sub CaseMar4027VerticalDisallowance()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -13606,12 +14038,15 @@ Private Sub CaseMar4061Table9()
     'Record an error of the case as its failure and go on with the cleanup
         On Error GoTo CaseFailed
         TEST_Harness.BeginCase "mar40-61-table-9"
+    'Time each phase of the case
+        StartTiming "mar40-61-table-9"
 
 '------------------------------------------------------------------------------
 ' KEEP INPUTS
 '------------------------------------------------------------------------------
     'Keep what the input areas hold, to put it back at the end
         KeepInputs
+        Lap PH_KEEP
     'From here the inputs are put back, whichever path ends the case
         RestoreDue = True
 
@@ -13620,8 +14055,10 @@ Private Sub CaseMar4061Table9()
 '------------------------------------------------------------------------------
     'Type the inputs of the test case
         InputsMar4061Table9
+        Lap PH_INPUTS
     'Run the calculation; its result line is not compared
         ResultText = RunSSA_Silent()
+        Lap PH_RUN
 
 '------------------------------------------------------------------------------
 ' CHECK OUTPUTS
@@ -13691,12 +14128,16 @@ Private Sub CaseMar4061Table9()
 CleanUp:
     'Stop catching errors, so that an error of the cleanup cannot come back here
         On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
     'Put the sheets back as they were, on the success and the error path
         If RestoreDue Then
             Detail = RestoreInputs()
         End If
     'Assert once that the sheets are restored, whichever path came here
         TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -14179,14 +14620,17 @@ Private Function RestoreInputs() As String
                 Next c
             Next r
         Next i
+        Lap PH_RESTORE_WRITE
 
 '------------------------------------------------------------------------------
 ' CHECK AND CLEAR
 '------------------------------------------------------------------------------
     'Count the input cells that do not hold what was kept
         Differences = InputDifferences()
+        Lap PH_RESTORE_COMPARE
     'Clear the output sheets, which show the results of the test case
         Cleared = ClearOutputs_Silent()
+        Lap PH_RESTORE_CLEAR
     'Report what failed first: the inputs, then the outputs
         If Differences <> 0 Then
             RestoreInputs = CStr(Differences) & " input cell(s) do not hold what they held"
@@ -15356,3 +15800,256 @@ Private Function NumberOf( _
         NumberOf = CDbl(Value)
 
 End Function
+
+'
+'------------------------------------------------------------------------------
+'
+'                                    TIMING
+'
+'------------------------------------------------------------------------------
+'
+
+Private Sub StartTiming( _
+    ByVal CaseId As String)
+'
+'------------------------------------------------------------------------------
+'                                 START TIMING
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Start timing a case: no phase has taken any time yet.
+'
+' WHY THIS EXISTS
+'   The time of the certification run is spent in the cases; timing each
+'   phase of each case shows where.
+'
+' INPUTS
+'   CaseId
+'     String: the id of the case, as BeginCase takes it.
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Keeps the case id, sets every phase to zero and takes the time of the
+'   start.
+'
+' ERROR POLICY
+'   None
+'
+' DEPENDENCIES
+'   mTimedCase, mPhase and mLap
+'
+' NOTES
+'   Reads Timer only; changes nothing in the workbook.
+'
+' UPDATED
+'   2026-11-19
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' START
+'------------------------------------------------------------------------------
+    'Keep the case and set every phase to zero
+        mTimedCase = CaseId
+        Erase mPhase
+    'Take the time of the start
+        mLap = Timer
+
+End Sub
+
+Private Sub Lap( _
+    ByVal Phase As Long)
+'
+'------------------------------------------------------------------------------
+'                                   END PHASE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Add the time since the last lap to a phase of the case.
+'
+' WHY THIS EXISTS
+'   Each phase of a case ends with a lap, so that its time is the time since
+'   the previous one.
+'
+' INPUTS
+'   Phase
+'     Long: one of the PH_ constants.
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Adds the seconds since the last lap to the phase and takes the time
+'   again. Past midnight, when Timer starts again from zero, it adds a day.
+'
+' ERROR POLICY
+'   None
+'
+' DEPENDENCIES
+'   mPhase and mLap
+'
+' NOTES
+'   Reads Timer only; changes nothing in the workbook.
+'
+' UPDATED
+'   2026-11-19
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Clock   As Double   'Seconds since midnight
+    Dim Elapsed As Double   'Seconds since the last lap
+
+'------------------------------------------------------------------------------
+' ADD TIME
+'------------------------------------------------------------------------------
+    'Take the seconds since the last lap, across midnight
+        Clock = Timer
+        Elapsed = Clock - mLap
+        If Elapsed < 0 Then Elapsed = Elapsed + 86400#
+    'Add them to the phase and start the next one
+        mPhase(Phase) = mPhase(Phase) + Elapsed
+        mLap = Clock
+
+End Sub
+
+Private Sub EndTiming()
+
+'
+'------------------------------------------------------------------------------
+'                                  END TIMING
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Add the line of the case to the times of the run.
+'
+' WHY THIS EXISTS
+'   SaveTiming writes the times of the run as cases-timing.tsv.
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Appends a line with the case id, the milliseconds of each phase and
+'   their total, separated by tabs. Milliseconds are whole numbers, so that
+'   the line does not depend on the decimal separator of the host.
+'
+' ERROR POLICY
+'   None
+'
+' DEPENDENCIES
+'   mTiming, mTimedCase and mPhase; PHASES
+'
+' NOTES
+'   Changes nothing in the workbook.
+'
+' UPDATED
+'   2026-11-19
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Line    As String   'Line of the case
+    Dim Total   As Double   'Seconds of the case
+    Dim i       As Long     'Phase
+
+'------------------------------------------------------------------------------
+' WRITE LINE
+'------------------------------------------------------------------------------
+    'The case, then the milliseconds of each phase
+        Line = mTimedCase
+        For i = 1 To PHASES
+            Line = Line & vbTab & CStr(CLng(mPhase(i) * 1000#))
+            Total = Total + mPhase(i)
+        Next i
+    'Then their total, and the line ends
+        mTiming = mTiming & Line & vbTab & CStr(CLng(Total * 1000#)) & vbCrLf
+
+End Sub
+
+Private Sub SaveTiming( _
+    ByVal Path As String)
+'
+'------------------------------------------------------------------------------
+'                                  SAVE TIMING
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Write the times of the cases of the run as a table: cases-timing.tsv.
+'
+' WHY THIS EXISTS
+'   The times show where a run spends its time. They are not evidence and
+'   are not checked, so a failure to write them must not change the
+'   certification.
+'
+' INPUTS
+'   Path
+'     String: the full path of the file.
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Writes a header line and the line of each case that ended, separated by
+'   tabs, and echoes where the file is.
+'
+' ERROR POLICY
+'   Contains its own error: echoes that the times were not saved and
+'   returns.
+'
+' DEPENDENCIES
+'   mTiming; TEST_Harness (Echo); VBA file statements: FreeFile, Open, Print
+'   # and Close
+'
+' NOTES
+'   Replaces the file.
+'
+' UPDATED
+'   2026-11-19
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim FileNumber  As Integer  'File handle
+    Dim Opened      As Boolean  'True while the file is open
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Contain an error of the write: the times are not evidence
+        On Error GoTo Failed
+
+'------------------------------------------------------------------------------
+' WRITE FILE
+'------------------------------------------------------------------------------
+    'Write the header, then the line of each case
+        FileNumber = FreeFile
+        Open Path For Output As #FileNumber
+        Opened = True
+        Print #FileNumber, _
+            Replace("case keep_ms inputs_ms run_ms check_ms restore_write_ms " & _
+            "restore_compare_ms restore_clear_ms total_ms", " ", vbTab)
+        Print #FileNumber, mTiming;
+        Close #FileNumber
+        Opened = False
+    'Say where the times are
+        TEST_Harness.Echo "SAVED=" & Path & "; times of the cases"
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Leave before the error handler
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+Failed:
+    'Close the file if it is open and say that the times were not saved
+        If Opened Then Close #FileNumber
+        TEST_Harness.Echo "TIMING=NOT SAVED; " & Path & "; " & Err.Description
+
+End Sub

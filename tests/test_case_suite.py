@@ -318,6 +318,44 @@ class CaseSuite(unittest.TestCase):
                 self.assertGreater(loop, body.index("For i = 1 To INPUT_AREAS"))
                 self.assertNotIn("AsTable(", body[loop:])
 
+    def test_each_phase_of_each_case_is_timed_and_the_times_are_saved(self) -> None:
+        # The times show where a run spends its time (#143): each case ends every phase
+        # with a lap, in order, and CertifyCases saves them without raising.
+        phases = [name for name, _ in self.case_suite.PHASES]
+        laps = ["PH_KEEP", "PH_INPUTS", "PH_RUN", "PH_CHECK"]
+        for name, body in self.bodies.items():
+            if not name.startswith("Case"):
+                continue
+            with self.subTest(case=name):
+                case = re.search(r'TEST_Harness\.BeginCase "([^"]+)"', body)
+                assert case is not None
+                self.assertIn(f'StartTiming "{case.group(1)}"', body)
+                found = re.findall(r"^\s+Lap (PH_\w+)$", body, re.M)
+                self.assertEqual(found, laps)
+                self.assertLess(body.index("KeepInputs"), body.index("Lap PH_KEEP"))
+                self.assertLess(body.index("RunSSA_Silent()"), body.index("Lap PH_RUN"))
+                self.assertLess(body.index("CleanUp:"), body.index("Lap PH_CHECK"))
+                self.assertLess(body.index("Lap PH_CHECK"), body.index("RestoreInputs()"))
+                self.assertLess(body.index('"inputs-restored"'), body.index("EndTiming"))
+        restore = re.search(r"^Private Function RestoreInputs\(.*?^End Function$", self.text,
+                            re.M | re.S)
+        assert restore is not None
+        self.assertEqual(re.findall(r"^\s+Lap (PH_\w+)$", restore.group(0), re.M),
+                         ["PH_RESTORE_WRITE", "PH_RESTORE_COMPARE", "PH_RESTORE_CLEAR"])
+        self.assertEqual(phases, laps + ["PH_RESTORE_WRITE", "PH_RESTORE_COMPARE",
+                                         "PH_RESTORE_CLEAR"])
+        certify = re.search(r"^Public Sub CertifyCases\(.*?^End Sub$", self.text, re.M | re.S)
+        assert certify is not None
+        body = certify.group(0)
+        saved = body.index('SaveTiming Folder & "\\cases-timing.tsv"')
+        self.assertLess(body.index("TEST_Harness.SaveResults Folder"), saved)
+        self.assertLess(saved, body.index("TEST_Harness.EndCertification Folder"))
+        save = re.search(r"^Private Sub SaveTiming\(.*?^End Sub$", self.text, re.M | re.S)
+        assert save is not None
+        self.assertIn("On Error GoTo Failed", save.group(0))
+        self.assertIn("If Opened Then Close #FileNumber", save.group(0))
+        self.assertNotIn("Err.Raise", save.group(0))
+
     def test_the_cells_read_are_those_the_template_labels(self) -> None:
         assert openpyxl is not None
         book = openpyxl.load_workbook(ROOT / "src" / "workbook" / "Template.xlsx")

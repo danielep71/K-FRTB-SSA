@@ -533,6 +533,17 @@ def smoke_report(findings: Sequence[str], skipped: Sequence[str], seconds: float
     return "\n".join(lines)
 
 
+def timing_line(text: str) -> str:
+    """One line with the milliseconds of each phase of the cases and the slowest
+    cases, from the times table the cases suite saves (check_excel_run.TIMING_FILE)."""
+    summary = check_excel_run.timing_summary(text)
+    phases = summary["phases_ms"]
+    assert isinstance(phases, dict)
+    parts = "; ".join(f"{name}={value}" for name, value in phases.items())
+    slowest = ", ".join(summary["slowest"])  # type: ignore[arg-type]
+    return f"timing: {summary['cases']} case(s); {parts}; slowest: {slowest or 'none'}"
+
+
 def encoded(script: str) -> str:
     """The script as -EncodedCommand takes it: Base64 of UTF-16LE."""
     return base64.b64encode(script.encode("utf-16-le")).decode("ascii")
@@ -605,6 +616,9 @@ def record(root: Path, folder: Path, timeout: int, enable_timeout: int = 300,
     print(f"{policy.host}: outcome={host['outcome']}")
     quit_result = excel_quit(output)
     print(quit_line(quit_result))
+    timing = folder / check_excel_run.TIMING_FILE
+    if timing.is_file():
+        print(timing_line(timing.read_text(encoding="utf-8", errors="replace")))
     if stopped:
         raise stopped
     if code == NOT_ENABLED:
