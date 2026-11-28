@@ -589,6 +589,13 @@ Use only the categories an entry needs.
 
 ### Fixed
 
+- The `cases` suite no longer copies the whole table an input area held for
+  each cell it compares or writes back: `RestoreInputs` and
+  `InputDifferences` take that table once per area. In VBA a `Variant` array
+  passed `ByVal` is copied, so each case copied about 500 million array
+  elements, and the suite took about 20 s per case in Excel. What the suite
+  writes and compares does not change
+  ([#140](https://github.com/danielep71/K-FRTB-SSA/issues/140)).
 - `README.md` has *Status* as a second-level heading again, `## 📌 Status`,
   which the rewrite of the README had made first level: a tool that reads the
   section whose second-level heading ends with "Status" found none. The text

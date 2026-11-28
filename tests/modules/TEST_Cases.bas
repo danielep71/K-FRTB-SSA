@@ -14141,6 +14141,7 @@ Private Function RestoreInputs() As String
     Dim i           As Long     'Input area
     Dim r           As Long     'Row
     Dim c           As Long     'Column
+    Dim Kept        As Variant  'What the area held, as a table
     Dim Differences As Long     'Input cells that differ
     Dim Cleared     As String   'ClearOutputs_Silent result line
 
@@ -14166,11 +14167,13 @@ Private Function RestoreInputs() As String
                 Next c
             Next r
             'A text the write above made a number, a date or a logical value is a text again
+            'Take the kept table once: each AsTable call copies the whole array
+            Kept = AsTable(mKept(i))
             For r = 1 To UBound(mFormulas(i), 1)
                 For c = 1 To UBound(mFormulas(i), 2)
-                    If VarType(AsTable(mKept(i))(r, c)) = vbString Then
+                    If VarType(Kept(r, c)) = vbString Then
                         If Not IsFormula(mFormulas(i)(r, c)) Then
-                            PutValue InputArea(i).Cells(r, c), AsTable(mKept(i))(r, c)
+                            PutValue InputArea(i).Cells(r, c), Kept(r, c)
                         End If
                     End If
                 Next c
@@ -14249,6 +14252,7 @@ Private Function InputDifferences() As Long
 '------------------------------------------------------------------------------
     Dim Current         As Variant  'What an area holds now: values
     Dim CurrentFormulas As Variant  'What an area holds now: formulas
+    Dim Kept            As Variant  'What the area held: values, as a table
     Dim i               As Long     'Input area
     Dim r               As Long     'Row
     Dim c               As Long     'Column
@@ -14261,10 +14265,12 @@ Private Function InputDifferences() As Long
         For i = 1 To INPUT_AREAS
             Current = AsTable(InputArea(i).Value)
             CurrentFormulas = AsTable(InputArea(i).Formula)
+            'Take the kept table once: each AsTable call copies the whole array
+            Kept = AsTable(mKept(i))
             For r = 1 To UBound(Current, 1)
                 For c = 1 To UBound(Current, 2)
                     'Count a differing value, a gained or lost formula, or a differing formula
-                    If Not SameValue(Current(r, c), AsTable(mKept(i))(r, c)) Then
+                    If Not SameValue(Current(r, c), Kept(r, c)) Then
                         Count = Count + 1
                     ElseIf IsFormula(CurrentFormulas(r, c)) <> IsFormula(mFormulas(i)(r, c)) Then
                         Count = Count + 1

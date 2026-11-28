@@ -281,9 +281,9 @@ class CaseSuite(unittest.TestCase):
                             re.M | re.S)
         assert restore is not None
         # After the values, a kept text that is not a formula is written again as a text.
-        self.assertRegex(restore.group(0), r"If VarType\(AsTable\(mKept\(i\)\)\(r, c\)\) = vbString "
+        self.assertRegex(restore.group(0), r"If VarType\(Kept\(r, c\)\) = vbString "
                          r"Then\n\s+If Not IsFormula\(mFormulas\(i\)\(r, c\)\) Then\n\s+"
-                         r"PutValue InputArea\(i\)\.Cells\(r, c\), AsTable\(mKept\(i\)\)\(r, c\)")
+                         r"PutValue InputArea\(i\)\.Cells\(r, c\), Kept\(r, c\)")
         # A position sheet is kept, cleared and restored through the rows of its table,
         # as M_Main reads it, and not through a fixed number of rows.
         keep = re.search(r"^Private Sub KeepInputs\(.*?^End Sub$", self.text, re.M | re.S)
@@ -302,6 +302,21 @@ class CaseSuite(unittest.TestCase):
         # The same rule as M_Main.TableValues: the last row that holds a PositionID.
         main = (ROOT / "src" / "workbook" / "M_Main.bas").read_bytes().decode("cp1252")
         self.assertIn("LastRow = Sheet.Cells(Sheet.Rows.Count, Header.Column).End(xlUp).Row", main)
+
+    def test_the_kept_table_is_copied_once_per_area_not_once_per_cell(self) -> None:
+        # AsTable takes its Variant ByVal, so in VBA each call copies the whole array:
+        # called per cell, it copied about 500 million elements per case (#140).
+        for name in ("RestoreInputs", "InputDifferences"):
+            with self.subTest(name=name):
+                found = re.search(rf"^Private Function {name}\(.*?^End Function$", self.text,
+                                  re.M | re.S)
+                assert found is not None
+                body = found.group(0)
+                self.assertEqual(body.count("Kept = AsTable(mKept(i))"), 1)
+                self.assertNotIn("AsTable(mKept(i))(", body)
+                loop = body.index("For r = 1 To UBound(", body.index("Kept = AsTable(mKept(i))"))
+                self.assertGreater(loop, body.index("For i = 1 To INPUT_AREAS"))
+                self.assertNotIn("AsTable(", body[loop:])
 
     def test_the_cells_read_are_those_the_template_labels(self) -> None:
         assert openpyxl is not None
