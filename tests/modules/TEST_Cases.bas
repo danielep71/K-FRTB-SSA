@@ -15952,7 +15952,7 @@ Private Sub EndTiming()
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Dim Line    As String   'Line of the case
+    Dim Record  As String   'Line of the case
     Dim Total   As Double   'Seconds of the case
     Dim i       As Long     'Phase
 
@@ -15960,13 +15960,13 @@ Private Sub EndTiming()
 ' WRITE LINE
 '------------------------------------------------------------------------------
     'The case, then the milliseconds of each phase
-        Line = mTimedCase
+        Record = mTimedCase
         For i = 1 To PHASES
-            Line = Line & vbTab & CStr(CLng(mPhase(i) * 1000#))
+            Record = Record & vbTab & CStr(CLng(mPhase(i) * 1000#))
             Total = Total + mPhase(i)
         Next i
     'Then their total, and the line ends
-        mTiming = mTiming & Line & vbTab & CStr(CLng(Total * 1000#)) & vbCrLf
+        mTiming = mTiming & Record & vbTab & CStr(CLng(Total * 1000#)) & vbCrLf
 
 End Sub
 

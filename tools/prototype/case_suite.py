@@ -1288,17 +1288,17 @@ def timing_helpers() -> list[str]:
         "depend on the decimal separator of the host.",
         deps="mTiming, mTimedCase and mPhase; PHASES",
         notes="Changes nothing in the workbook."),
-        [("Line", "String", "Line of the case"),
+        [("Record", "String", "Line of the case"),
          ("Total", "Double", "Seconds of the case"),
          ("i", "Long", "Phase")], [
         ("WRITE LINE", ["'The case, then the milliseconds of each phase",
-                        "Line = mTimedCase",
+                        "Record = mTimedCase",
                         "For i = 1 To PHASES",
-                        "    Line = Line & vbTab & CStr(CLng(mPhase(i) * 1000#))",
+                        "    Record = Record & vbTab & CStr(CLng(mPhase(i) * 1000#))",
                         "    Total = Total + mPhase(i)",
                         "Next i",
                         "'Then their total, and the line ends",
-                        "mTiming = mTiming & Line & vbTab & CStr(CLng(Total * 1000#)) & vbCrLf"])])
+                        "mTiming = mTiming & Record & vbTab & CStr(CLng(Total * 1000#)) & vbCrLf"])])
     lines += procedure(["Private Sub SaveTiming( _", "    ByVal Path As String)"],
                        "SAVE TIMING", fields(
         f"Write the times of the cases of the run as a table: {TIMING_FILE}.",
