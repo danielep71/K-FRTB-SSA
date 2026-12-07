@@ -442,6 +442,20 @@ Use only the categories an entry needs.
 
 ### Changed
 
+- The example dataset, calculation, test cases and accuracy contract that
+  only illustrated the formats are gone: `DS-01`, the contract-template
+  example `CALC-01`, the source `SRC-01`, the cases
+  `illustrative-format-example` and `illustrative-file-import-example` with
+  their derivation scripts, and `ACC-01`. The project's own entries replace
+  them; the contract template of `CALCULATION_CONTRACTS.md` is now a
+  placeholder. The example suite no longer reads the fixtures folder: it has
+  13 cases and 31 assertions, and its `results.json` holds an empty list. The
+  relation tests now run on `CORE_ForeignExchange.NetOpenPositionCharge`
+  instead of a stand-in total: zero input, homogeneity, symmetry of the long
+  and short sums and monotonicity, each with its corruption check. Not yet run
+  in Excel: the run of [#22](https://github.com/danielep71/K-FRTB-SSA/issues/22)
+  is redone on this change
+  ([#149](https://github.com/danielep71/K-FRTB-SSA/issues/149)).
 - `python tools/devbuild/excel_run.py` runs unattended: in the Excel instance
   it starts, and only there, it sets `AutomationSecurity` to
   `msoAutomationSecurityLow` before it opens the workbook, so its macros run
