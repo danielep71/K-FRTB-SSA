@@ -69,10 +69,12 @@ calculation contracts. Two runners compare the workbook with them: the
 `tests/modules/TEST_Cases.bas`, which `tools/prototype/case_suite.py` writes
 from the cases and which runs in Excel; and
 `python3 tools/prototype/run_cases.py`, which runs the cases on the engine in
-LibreOffice and looks each expected value up in the workbook. Nothing of this
-validates a rule: the derivation is the project's own, LibreOffice is not a
-supported host, and the suite has not run in Excel
-([issue 22](https://github.com/danielep71/K-FRTB-SSA/issues/22)).
+LibreOffice and looks each expected value up in the workbook. The `cases`
+suite passed in Excel 16.0 build 20527, 64-bit, on the workbook built from
+`2a195ee` ([tested environments](../../INSTALLATION.md#%EF%B8%8F-host-policy)).
+Nothing of this validates a rule: the derivation of the `illustrative` values
+is the project's own, LibreOffice is not a supported host, and `2a195ee` is
+not a release candidate.
 
 Three [accuracy contracts](#accuracy-contracts) cover a calculation of the
 project. `ACC-02` is on the overall net open position and the requirement of

@@ -55,8 +55,10 @@
 
 > [!IMPORTANT]
 > **No version has been released, and the workbook is a prototype.** I have
-> run it only in LibreOffice's VBA mode: it has not been compiled or run in
-> Excel, and no evidence of an Excel run is recorded here. The Basel rules
+> compiled and run it in Excel on one host, Excel 16.0 build 20527, 64-bit, on
+> Windows 11, at commit `2a195ee`; the
+> [tested environments](INSTALLATION.md#%EF%B8%8F-host-policy) list it with its
+> evidence. No release has been run in Excel yet. The Basel rules
 > are checked against the values MAR40 and the Basel Committee publish; the
 > **CRR regime is implemented but not validated**, because I found no
 > published worked example and no independent implementation to compare it
@@ -271,10 +273,15 @@ delta already deducted.
   implementation, recorded in [`SOURCES.md`](docs/methodology/SOURCES.md), found
   none. The draft accuracy contract `ACC-04` cannot be frozen until three
   holdout cases hold `published` or `independent` values.
-- **Excel is untested.** Nothing has been compiled or run in Excel; the suites
-  passed in LibreOffice only. The [host behaviour](docs/methodology/VALIDATION_PLAN.md#host-behaviour)
-  table lists what the code relies on Excel to do, and which of it has been
-  measured.
+- **Excel is tested on one host only.** The workbook built from `2a195ee`
+  compiled in Excel 16.0 build 20527, 64-bit, on Windows 11, and the five
+  certifications of the harness passed there, the `cases` suite included
+  ([tested environments](INSTALLATION.md#%EF%B8%8F-host-policy)). That commit
+  is not a release, so no rule is *Validated* by it, and no other
+  Excel build, channel or bitness has been run. The
+  [host behaviour](docs/methodology/VALIDATION_PLAN.md#host-behaviour) table
+  lists what the code relies on Excel to do, which of it was measured on that
+  host, and which is still assumed.
 
 The [validation plan](docs/methodology/VALIDATION_PLAN.md) gives the status of
 each rule, and the [test cases guide](docs/methodology/TEST_CASES.md) says how
@@ -380,10 +387,12 @@ repository tooling. LibreOffice is an early warning, not a supported host.
 
 # ⚠️ Known limitations
 
-- **Prototype.** No version is released, nothing has run in Excel, and no
+- **Prototype.** No version is released, Excel has run one commit on one
+  host ([tested environments](INSTALLATION.md#%EF%B8%8F-host-policy)), and no
   rule is validated for regulatory reporting.
-- **The CRR regime is not validated.** Its values are `illustrative`, no Excel
-  evidence exists for it, and some of its rules rest on my reading of the text:
+- **The CRR regime is not validated.** Its values are `illustrative`, so their
+  passing in Excel validates nothing, and some of its rules rest on my reading
+  of the text:
   the treatment of gold in the de minimis, the weight of 75% charged as 100%,
   and the value of a non-trading book position, because the technical
   standards of Article 325(9) cover the alternative approaches only.

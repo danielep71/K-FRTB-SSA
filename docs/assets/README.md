@@ -34,6 +34,6 @@ After rendering, update the image's SHA-256 in
 **Repository integrity** fails while they differ.
 
 Update the image when the status it states changes, such as *Prototype* or
-the statement that the workbook has not been run in Excel. Show a result figure
+the statement of the Excel hosts it has run on. Show a result figure
 only if it is an expected value that a [test case](../methodology/TEST_CASES.md)
 registers, with its class.

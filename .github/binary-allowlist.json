@@ -2,7 +2,7 @@
   "schema_version": 1,
   "files": {
     "docs/assets/social-preview.png": {
-      "sha256": "fd7349309c89d377f0361232566fbb141e3540cccc5e28dc788a977e0ff48cf4",
+      "sha256": "a256af081a7e670ddd27b6c2503a30c9f8de10d89b299ee238511f239bdcaa51",
       "reason": "The repository's social preview and README banner, rendered from docs/assets/social-preview.html"
     }
   }

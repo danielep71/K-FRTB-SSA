@@ -241,23 +241,29 @@ leaves out.
 
 - **MAR40.** Every parameter of the engine equals the text of the Basel
   Framework chapter in force from 2023-01-01, compared on 2026-11-16.
-- **Test cases.** 44 [test cases](methodology/TEST_CASES.md) cover the
-  calculations, the limits, the invalid inputs and the CRR rules; 42 run on
-  the engine in LibreOffice and agree with their expected values. The 43
-  cases with a JSON fixture hold 823 expected values. 16 are published: two of
+- **Test cases.** 49 [test cases](methodology/TEST_CASES.md) cover the
+  calculations, the limits, the invalid inputs and the CRR rules. The 47 with
+  a JSON fixture run in the workbook's `cases` suite, which passed in Excel on
+  `2a195ee`, and hold 827 expected values. 16 are published: two of
   the example of table 9 of MAR40.61, the overall net open position and the
   requirement; three of the example of MAR40.27, the vertical disallowance of
   one band; and eleven of the worked example of the maturity method in the
-  2005 update of the 1996 Amendment. The other 807 are `illustrative`: I
+  2005 update of the 1996 Amendment. The other 811 are `illustrative`: I
   derived them from the contracts, as I wrote the engine from them, so their
   agreement validates no rule, and every value of the `CRR` regime is among
   them.
-- **Tests of the code.** Four VBA suites run under the
-  [test harness](methodology/TEST_HARNESS.md), in LibreOffice only.
-- **Excel.** The workbook has not been compiled or run in Excel, so no
-  evidence of a run exists. The [Host behaviour](methodology/VALIDATION_PLAN.md#host-behaviour)
-  table lists what the code relies on Excel to do, and which of it has been
-  measured.
+- **Tests of the code.** The suites of the
+  [test harness](methodology/TEST_HARNESS.md) run in LibreOffice and passed in
+  Excel on one host.
+- **Excel.** The workbook built from `2a195ee` compiled and ran in Excel 16.0
+  build 20527, 64-bit, on Windows 11 on 2026-12-07: the five certifications of
+  the harness passed, and the sample data match the formula workbook. The
+  [tested environments](../INSTALLATION.md#%EF%B8%8F-host-policy) give the
+  evidence. That commit is not a release candidate, so no rule is *Validated*
+  by it, and no other host has been run. The
+  [Host behaviour](methodology/VALIDATION_PLAN.md#host-behaviour) table lists
+  what the code relies on Excel to do, which of it was measured on that host,
+  and which is still assumed.
 
 The [validation plan](methodology/VALIDATION_PLAN.md) gives each rule's status.
 Do not use a result of this workbook for regulatory reporting, and do not read
