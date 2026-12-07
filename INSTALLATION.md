@@ -286,13 +286,13 @@ TEST_Examples.RunExampleTests "C:\path\to\checkout\tests\fixtures"
 ```
 
 It runs the example suite through `TEST_Harness` and writes one record per
-line. One case reads the illustrative test cases from that folder and
-records their totals as results. The two entry points below take the same
+line. No case reads that folder: every certification entry point takes it,
+so the example suite does too. The two entry points below take the same
 argument. A passing run ends with:
 
 <!-- BEGIN generated: example-suite-results -->
 ```text
-RESULT=PASS; suite=examples; operation=PASS; completeness=COMPLETE; cases=14; assertions=34; failures=0; cleanup=PASS; recovery=NONE
+RESULT=PASS; suite=examples; operation=PASS; completeness=COMPLETE; cases=13; assertions=31; failures=0; cleanup=PASS; recovery=NONE
 ```
 
 Anything else, or the error *Suite examples did not pass*, is a failure.
@@ -301,7 +301,7 @@ Two more entry points show the failure paths and are expected to fail:
 | Entry point | Expected end |
 | --- | --- |
 | `TEST_Examples.RunExampleTestsWithInjectedFailure` | `RESULT=FAIL`, `operation=FAIL`, `completeness=COMPLETE`, `failures=1`, then *Suite examples did not pass* |
-| `TEST_Examples.RunExampleTestsWithSkippedCase` | `RESULT=FAIL`, `operation=PASS`, `completeness=INCOMPLETE`, `cases=13`, `assertions=32`, `failures=1`, then *Suite examples did not pass* |
+| `TEST_Examples.RunExampleTestsWithSkippedCase` | `RESULT=FAIL`, `operation=PASS`, `completeness=INCOMPLETE`, `cases=12`, `assertions=29`, `failures=1`, then *Suite examples did not pass* |
 <!-- END generated: example-suite-results -->
 
 - **Complete log.** The Immediate window keeps only its last 200 lines
@@ -509,8 +509,8 @@ accuracy contracts, as step 3 says.
    suite normally, with the injected failure and with the skipped case, and
    saves each complete log as `examples.log`, `injected.log` and
    `skipped.log`. After the normal run it saves `results.json`: the
-   results that run recorded, with the commit of the workbook's
-   `build_commit` stamp. Then it writes `certification.log`. Each run prints a
+   results that run recorded, none for this suite, with the commit of the
+   workbook's `build_commit` stamp. Then it writes `certification.log`. Each run prints a
    `SAVED=` line: the normal run with `error=0`, the two failure runs with
    the error *Suite examples did not pass*. Those errors are recorded, not
    raised, so that every log is written. The certification ends with
@@ -624,8 +624,8 @@ also rebuilds the commit in a temporary Git worktree:
 It cannot see Excel: the host record, from the operator to the outcome, is
 the runner's own record. A PASS says the evidence is consistent
 with the commit. It validates a calculation only as far as its accuracy
-contracts and their reference values do; the illustrative contract `ACC-01`
-validates none.
+contracts and their reference values do, and every contract is still a
+draft.
 
 ### Host checks by hand
 

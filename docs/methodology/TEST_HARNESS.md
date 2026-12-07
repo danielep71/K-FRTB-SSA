@@ -13,7 +13,7 @@ records.
 | Module | Holds |
 | --- | --- |
 | `tests/modules/TEST_Harness.bas` | The run lifecycle (`BeginRun`, `BeginCase`, `RecordCaseError`, `EndRun`), the assertions (`AssertEqualDouble`, `AssertNear`, `AssertEqualText`, `AssertTrue`, `AssertErrorValue`, `AssertRaised`, with `WithinTolerance` as the comparison rule), the log (`Say`, `Echo`, `SaveLog`, `LastResult`), the [results](#results) (`RecordResult`, `SaveResults`), recovery (`ResetTests`) and certification (`BeginCertification`, `CertifyRun`, `EndCertification`) |
-| `tests/modules/TEST_Examples.bas` | The example suite: one case per kind of assertion, one case that reads the illustrative [test cases](TEST_CASES.md) and records their totals, and the reference implementation of the [cleanup pattern](../VBA_HOUSE_STYLE.md#operation-and-cleanup-outcomes) with its failure paths. It holds no calculation of the workbook |
+| `tests/modules/TEST_Examples.bas` | The example suite: one case per kind of assertion, and the reference implementation of the [cleanup pattern](../VBA_HOUSE_STYLE.md#operation-and-cleanup-outcomes) with its failure paths. It holds no calculation of the workbook |
 | `tests/modules/TEST_Relations.bas` | The illustrative [relation tests](#relation-tests), `RunRelationTests`: four relations of a stand-in total, each with its corruption check. It is not certified, and holds no calculation of the workbook |
 | `tests/modules/TEST_Suite.bas` | The `core` suite, one of [the project's suites](#the-projects-suites): the engine's procedures and the worksheet functions on inputs written in each case. It reads and writes no sheet |
 | `tests/modules/TEST_Workbook.bas` | The `workbook` suite: the whole calculation through the workbook's entry points, on the sample data of the template. It rewrites the output sheets |
@@ -48,8 +48,8 @@ that computes an output of an accuracy contract also records it with
 results in the suite's own results file.
 
 The example suite's entry points take the full path of `tests/fixtures/` in
-the checkout, from which its results case reads the illustrative test cases:
-`RunExampleTests "<fixtures>"`, and so on.
+the checkout, as every certification entry point does, although none of its
+cases reads it: `RunExampleTests "<fixtures>"`, and so on.
 
 ## Run outcomes
 
@@ -98,7 +98,9 @@ entry point:
    active, or while recovery is required.
 2. Each mode runs. Its error is recorded, not raised, and its log is saved,
    so that every log is written whatever the run did. After the normal run,
-   `SaveResults` saves its results as `results.json`.
+   `SaveResults` saves its results as `results.json`. The example suite
+   records none, so the file holds an empty list: the evidence policy still
+   names it.
 3. `CertifyRun` records how the run reached its caller. The normal run must
    pass and be complete. Each deliberate failure must reach its caller as
    `ERR_TEST_FAILED` with a description. This is the self-test that a failed
@@ -125,8 +127,8 @@ the names of its two logs and, when it records results, of its results file.
 Each suite saves its results in a file of its own: `BeginRun` clears the
 results, so `SaveResults` writes only those of its own suite's run, and a
 project suite writing `results.json` would replace the example suite's file.
-A suite that records no result calls no `SaveResults` and names no results
-file. Each suite declares its counts for the Office bitness the policy
+A project suite that records no result calls no `SaveResults` and names no
+results file. Each suite declares its counts for the Office bitness the policy
 supports: a case or assertion inside `#If Win64` counts only where that
 branch is compiled, and the check reads the suite the same way.
 
@@ -137,8 +139,7 @@ branch is compiled, and the check reads the suite the same way.
 The example suite tests the harness: its two failure modes show that a
 failing assertion and a skipped case are reported, and it holds no
 calculation of the workbook. I keep it beside the project's suites for that
-reason, with the illustrative test cases it reads and the illustrative
-entries of the guides that those cases cite. The workbook's own tests are
+reason. The workbook's own tests are
 four suites, so that the tests of the core need no workbook:
 
 | Suite | Module | What it runs | What it needs and changes |

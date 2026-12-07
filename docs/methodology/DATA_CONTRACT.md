@@ -18,7 +18,6 @@ This table and the field tables are rendered from the
 <!-- BEGIN generated: data-contract-datasets -->
 | ID | Description | Provider | Frequency | Granularity | File or sheet | Encoding |
 | --- | --- | --- | --- | --- | --- | --- |
-| *Illustrative:* `DS-01` | Example positions | Upstream system or manual input | Per reporting date | One row per position | `positions.csv` | `UTF-8` |
 | `DS-02` | Parameters | Typed by the user | Per reporting date for the first two fields; the others are the reference values of SRC-02 unless a what-if changes them | One record: the Value column of the parameter list, one field per row | `Params` |  |
 | `DS-03` | Specific-risk charges | Typed by the user | Fixed: the reference values of SRC-02 unless a what-if changes them; the rows of the category CRR are those of SRC-04 | One row per category, rating grade and range of residual maturity; 31 rows | `Params` |  |
 | `DS-04` | Maturity ladder | Typed by the user | Fixed: the reference values of SRC-02 unless a what-if changes them | One row per time band; 15 rows | `Params` |  |
@@ -43,8 +42,8 @@ Outside an `invalid` case, each decodes in its dataset's encoding; an
 ## File format
 
 No dataset of this workbook is a file, so this section and the
-[reference validator](#reference-validator) apply only to the illustrative
-`DS-01`, until a dataset is read from a file.
+[reference validator](#reference-validator) apply to none until a dataset is
+read from a file.
 
 State, for each delimited text file the workbook imports, its encoding,
 delimiter and decimal separator in `data-contract.json`. The rest of the
@@ -69,16 +68,6 @@ workbook, and the conversion is recorded as a *Decision* below.
 One table per dataset, after the file or sheet it is read from:
 
 <!-- BEGIN generated: data-contract-fields -->
-### *Illustrative:* `DS-01` Example positions
-
-Read from `positions.csv`, delimited text in `UTF-8`, with `,` between cells and `.` as the decimal separator.
-
-| Field | Type | Unit or currency | Required | Allowed values or range | Notes |
-| --- | --- | --- | --- | --- | --- |
-| *Illustrative:* `position_id` | Text | — | Yes | Any | Identifies the position |
-| *Illustrative:* `currency` | Currency code, ISO 4217 | — | Yes | Any | Currency of the position's amounts |
-| *Illustrative:* `notional` | Decimal | Currency in field `currency` | Yes | ≥ 0 | Absolute amount, never negative |
-
 ### `DS-02` Parameters
 
 Read from the sheet `Params`.
@@ -327,7 +316,7 @@ as records of these datasets, and some parameters:
   `DS-11`.
 
 A dataset's identifier field is its required `text` field whose name ends in
-`_id`, such as the illustrative `position_id`. A dataset whose records a
+`_id`, such as `position_id` of `DS-06`. A dataset whose records a
 [JSON fixture](TEST_CASES.md#fixture-format) lists has exactly one, and its
 value is the record's `id`, except `DS-11`, whose rows are read in their
 order.
@@ -532,3 +521,4 @@ no portfolio.
 | 2026-11-19 | A position table of more than 500 rows is reported under rule `C14`, which stops the run, and the rows of a table are counted from the row below its header to its last row with a PositionID | `C14` already stops the run on an input it cannot use, so no rule and no row of `Checks` is added. The span is what the engine reads and what the template formats, validates and colours: a PositionID below row 504 has no format and no check, whatever number of rows are filled | [45](https://github.com/danielep71/K-FRTB-SSA/issues/45) |
 | 2026-11-21 | `DS-06` to `DS-09` have a field `book`, `Trading` or `Non-trading`, before the comment, and a blank book is the trading book. A non-trading book FX or commodity position is calculated as a trading book one, under both regimes; a non-trading book interest rate or equity position is excluded and reported by `C17`, a warning | Article 325(1) of the CRR and MAR12.6 put the foreign exchange and commodity risk of the non-trading book in the scope, and only that risk. The technical standards of Article 325(9), `SRC-09` and `SRC-10`, value those positions for the alternative approaches only, so under the simplified standardised approach the treatment as trading book positions, at the value entered, is an assumption ([`CALC-05`](CALCULATION_CONTRACTS.md), [`CALC-06`](CALCULATION_CONTRACTS.md)). A blank book keeps the existing sheets and cases as they were. An excluded row is out of the scope, not wrong: it is reported, and the run is not `INCOMPLETE` | [85](https://github.com/danielep71/K-FRTB-SSA/issues/85) |
 | 2026-11-21 | A fixture may set the regime and the total own funds under `parameters`, and gives the rows of `DS-11` in their order, without an identifier field | The cases of `CALC-09` run under the `CRR` regime, which needs total own funds; the regime and the own funds describe the institution, not a what-if on a reference value. A row of `DS-11` is a month, and its place on the sheet is what the engine reads: an invalid case needs a month end that is no date | [84](https://github.com/danielep71/K-FRTB-SSA/issues/84) |
+| 2026-12-07 | The illustrative dataset `DS-01` is removed, with the illustrative calculation `CALC-01`, its two test cases and the accuracy contract `ACC-01` | The project's datasets `DS-02` to `DS-11` replace it, and no case uses it any more. Its ID is not reused | [149](https://github.com/danielep71/K-FRTB-SSA/issues/149) |
