@@ -612,6 +612,16 @@ Use only the categories an entry needs.
 
 ### Fixed
 
+- The generated test module `tests/modules/TEST_Cases.bas` now writes every
+  number as the VBE keeps it (`HB-19`). The VBE gives a `Double` literal with
+  more than 15 digits after the decimal point an exponent, and writes a whole
+  number given as `105000.0` as `105000#`, so the module exported after a
+  compile in Excel differed from its source in four lines and the round trip
+  of the host checks failed. `number_literal` of `tools/prototype/case_suite.py`
+  now rounds to 15 significant digits first and writes those forms; the values
+  are unchanged. Measured in Excel 16.0 build 20527 on `355f459`; the Excel run
+  of [#22](https://github.com/danielep71/K-FRTB-SSA/issues/22) is redone on
+  this change ([#151](https://github.com/danielep71/K-FRTB-SSA/issues/151)).
 - A run of `tools/devbuild/excel_run.py` that reaches its `--timeout` no longer
   leaves its Excel running. The timeout ends PowerShell before the block that
   quits Excel, so the instance stayed open, *Not responding*, with the workbook
