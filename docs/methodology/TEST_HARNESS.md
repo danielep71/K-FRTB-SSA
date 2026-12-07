@@ -14,7 +14,7 @@ records.
 | --- | --- |
 | `tests/modules/TEST_Harness.bas` | The run lifecycle (`BeginRun`, `BeginCase`, `RecordCaseError`, `EndRun`), the assertions (`AssertEqualDouble`, `AssertNear`, `AssertEqualText`, `AssertTrue`, `AssertErrorValue`, `AssertRaised`, with `WithinTolerance` as the comparison rule), the log (`Say`, `Echo`, `SaveLog`, `LastResult`), the [results](#results) (`RecordResult`, `SaveResults`), recovery (`ResetTests`) and certification (`BeginCertification`, `CertifyRun`, `EndCertification`) |
 | `tests/modules/TEST_Examples.bas` | The example suite: one case per kind of assertion, and the reference implementation of the [cleanup pattern](../VBA_HOUSE_STYLE.md#operation-and-cleanup-outcomes) with its failure paths. It holds no calculation of the workbook |
-| `tests/modules/TEST_Relations.bas` | The illustrative [relation tests](#relation-tests), `RunRelationTests`: four relations of a stand-in total, each with its corruption check. It is not certified, and holds no calculation of the workbook |
+| `tests/modules/TEST_Relations.bas` | The [relation tests](#relation-tests), `RunRelationTests`: four relations of the FX requirement of `CALC-06`, run on `CORE_ForeignExchange.NetOpenPositionCharge`, each with its corruption check. It is not certified |
 | `tests/modules/TEST_Suite.bas` | The `core` suite, one of [the project's suites](#the-projects-suites): the engine's procedures and the worksheet functions on inputs written in each case. It reads and writes no sheet |
 | `tests/modules/TEST_Workbook.bas` | The `workbook` suite: the whole calculation through the workbook's entry points, on the sample data of the template. It rewrites the output sheets |
 | `tests/modules/TEST_Probes.bas` | The `probes` suite: what the workbook relies on Excel to do, one case for each behaviour of the [Host behaviour](VALIDATION_PLAN.md#host-behaviour) table that a procedure can observe. It tests no calculation |
@@ -278,7 +278,7 @@ A relation test checks a property of the calculation that needs no external
 expected value: additivity, symmetry under a reordering of the inputs,
 monotonicity, or a zero input giving zero. It complements the
 [test cases](TEST_CASES.md), whose expected values come from a reference.
-`TEST_Relations.bas` shows the pattern on a stand-in total:
+`TEST_Relations.bas` holds four relations of the FX requirement of `CALC-06`:
 
 - **One case per relation.** The case computes the outputs the relation
   links, such as the total of two lists together and the totals of each, and
@@ -293,10 +293,14 @@ monotonicity, or a zero input giving zero. It complements the
 - **Fixed inputs.** The inputs are written in the case, so each run computes
   the same values and the expected counts hold.
 
-To test a calculation of the workbook, replace `IllustrativeTotal` with a
-call to its core procedure and the relations with those its
-[calculation contract](CALCULATION_CONTRACTS.md) implies, derived from the
-contract and never from the code under test. Run the suite
+Its cases call the core procedure of the shorthand method,
+`CORE_ForeignExchange.NetOpenPositionCharge`, through `FxCharge`: no position
+gives a zero charge, doubling every position doubles it, swapping the net
+long and net short sums leaves it unchanged, and raising the net long sum
+never lowers it. Each relation is derived from the
+[calculation contract](CALCULATION_CONTRACTS.md), never from the code under
+test. To test another calculation, add a case with a relation its contract
+implies. Run the suite
 with `TEST_Relations.RunRelationTests`. It is not listed in the evidence
 policy, so an Excel run does not certify it; to certify it, give it a
 certification entry point and a `suites` entry as above, with
