@@ -3,7 +3,7 @@
 Notable changes to this repository, from a user's point of view. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). It is
-neither a commit log nor release evidence. **No version has been released.**
+neither a commit log nor release evidence.
 
 ## 🧭 Maintenance policy
 
@@ -63,8 +63,14 @@ Use only the categories an entry needs.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-07
+
 ### Added
 
+- `VERSION`, which names 0.3.0, the first release. *Current status* in
+  `RELEASING.md`, the README and the website say that it is prepared and not
+  yet published: its tag and GitHub Release do not exist
+  ([#157](https://github.com/danielep71/K-FRTB-SSA/issues/157)).
 - The first tested environment in the host policy of `INSTALLATION.md`:
   `2a195ee`, built from source and run in Microsoft 365 Excel 16.0 build 20527,
   64-bit, on Windows 11 Enterprise 25H2, on 2026-12-07. The one-command run, the
@@ -454,8 +460,8 @@ Use only the categories an entry needs.
   calculation contracts, the test cases guide, the validation matrix and the
   social preview, no longer say that nothing has run in Excel: they name the
   commit `2a195ee` and the host it compiled and passed on, or link the tested
-  environments of `INSTALLATION.md`. The limits that still hold stay: no
-  version is released; `2a195ee` is not a release candidate, so no rule is
+  environments of `INSTALLATION.md`. The limits that still hold stay:
+  `2a195ee` is not a release candidate, so no rule is
   *Validated*; the `CRR` regime is not validated; and `HB-01`, `HB-06`,
   `HB-07`, `HB-14` and `HB-16` are still assumed
   ([#154](https://github.com/danielep71/K-FRTB-SSA/issues/154)).
@@ -754,4 +760,5 @@ Use only the categories an entry needs.
 - The pull request guide no longer says that Codex needs an environment to
   review: it reviews this repository's pull requests without one (#10).
 
-[Unreleased]: https://github.com/danielep71/K-FRTB-SSA/commits/main
+[Unreleased]: https://github.com/danielep71/K-FRTB-SSA/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/danielep71/K-FRTB-SSA/releases/tag/v0.3.0

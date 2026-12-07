@@ -54,11 +54,12 @@
 </div>
 
 > [!IMPORTANT]
-> **No version has been released, and the workbook is a prototype.** I have
+> **Version 0.3.0 is prepared but not published, and the workbook is a
+> prototype.** Its tag and GitHub Release do not exist yet. I have
 > compiled and run it in Excel on one host, Excel 16.0 build 20527, 64-bit, on
 > Windows 11, at commit `2a195ee`; the
 > [tested environments](INSTALLATION.md#%EF%B8%8F-host-policy) list it with its
-> evidence. No release has been run in Excel yet. The Basel rules
+> evidence. No release has been certified in Excel yet. The Basel rules
 > are checked against the values MAR40 and the Basel Committee publish; the
 > **CRR regime is implemented but not validated**, because I found no
 > published worked example and no independent implementation to compare it
@@ -387,9 +388,9 @@ repository tooling. LibreOffice is an early warning, not a supported host.
 
 # ⚠️ Known limitations
 
-- **Prototype.** No version is released, Excel has run one commit on one
-  host ([tested environments](INSTALLATION.md#%EF%B8%8F-host-policy)), and no
-  rule is validated for regulatory reporting.
+- **Prototype.** Version 0.3.0 is not published, Excel has run one commit on
+  one host ([tested environments](INSTALLATION.md#%EF%B8%8F-host-policy)), and
+  no rule is validated for regulatory reporting.
 - **The CRR regime is not validated.** Its values are `illustrative`, so their
   passing in Excel validates nothing, and some of its rules rest on my reading
   of the text:
@@ -415,12 +416,14 @@ The full list is in the
 
 ## 📌 Status
 
-No version has been released. The release state is recorded in one place: the
-[*Current status*](RELEASING.md#current-status) of `RELEASING.md`, which
-**Repository integrity** checks against [`CHANGELOG.md`](CHANGELOG.md). The
-current work is the milestone *v0.3.0 - CRR regime*, on the release branch
-`release/0.3.0`; changes reach `main` through task branches and pull requests,
-and only a release is versioned and tagged.
+Version 0.3.0, the milestone *v0.3.0 - CRR regime*, is prepared: its
+changelog section is dated and `VERSION` names it. It is not published: its
+tag and GitHub Release do not exist until its candidate passes the release
+gates of [`RELEASING.md`](RELEASING.md). The release state is recorded in one
+place: the [*Current status*](RELEASING.md#current-status) of `RELEASING.md`,
+which **Repository integrity** checks against [`CHANGELOG.md`](CHANGELOG.md).
+Changes reach `main` through task branches and pull requests, and only a
+release is versioned and tagged.
 
 <a id="-documentation"></a>
 
