@@ -36,8 +36,7 @@ Record each host on which a commit has been compiled and run:
 
 | Tested environment | Commit | Evidence |
 | --- | --- | --- |
-
-No commit of this repository has been compiled and run in Excel yet.
+| Microsoft 365 Excel 16.0 build 20527, channel not recorded, 64-bit, VBA7; Windows 11 Enterprise 25H2, OS build 26200.9974; the four default references; macro setting `ByUI`, run with `AutomationSecurity` set to `Low` in Excel's own instance; tested 2026-12-07 | `2a195ee` | `tools/devbuild/excel_run.py`: `excel-run: PASS`, `Binding: VERIFIED`. **Debug → Compile VBAProject**: `PASS`. The five certifications on the compiled workbook: `PASS`. The round trip with `tools/check_excel_run.py`: `PASS`. The [host checks](#host-checks-by-hand), steps 1 to 7: as expected; `compare_outputs.py` found 0 differences in 5782 cells. Report: [issue 22](https://github.com/danielep71/K-FRTB-SSA/issues/22#issuecomment-7494221690) |
 
 ## 🔖 Start from an exact revision
 
