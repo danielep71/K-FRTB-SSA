@@ -147,7 +147,7 @@ four suites, so that the tests of the core need no workbook:
 | `core` | `TEST_Suite.bas` | The core procedures and the worksheet functions, on inputs written in each case: time bands, ladders, the four risk classes, the validation of rows and parameters, the netting of issues, the eligibility of the CRR approaches, alone and in the whole calculation, and the fingerprint | The VBA project only. It reads and writes no sheet |
 | `workbook` | `TEST_Workbook.bas` | `RunSSA_Silent`, `CheckStatus_Silent` and `ClearOutputs_Silent` on the template's sample data: the totals of the sample portfolio, a run that fails while it writes or while it reads, a position sheet over its capacity, the months of `Eligibility` under each regime and with an invalid month, and a parameter and a position changed after a run | The workbook with the template's sheets and sample data. It rewrites the output sheets and leaves them cleared. The cell and the name it changes for one operation are put back before it asserts; the regime, the total own funds and the last month end it changes for the eligibility are put back, and it asserts that as `inputs-restored` |
 | `probes` | `TEST_Probes.bas` | Eight probes of Excel's behaviour: an error value typed in an input cell and read as `#ERROR`, a text written into a cell that is not formatted as text, a range taken as a table, a date typed as a number in a cell formatted as a date and read with `Value2`, the protection of the sheets and of the cells, the status line on the other output sheets, and the save state after the status check | The workbook with the template's sheets and sample data. It appends rows under the four position tables and removes them, changes `ScalingIR` and `ThisWorkbook.Saved` for one check and puts both back, unprotects `Results` and protects it again for one write and applies `UserInterfaceOnly` to it again, rewrites the output sheets and leaves them cleared |
-| `cases` | `TEST_Cases.bas` | The 42 registered test cases of the calculations `CALC-02` to `CALC-09`: each case types the test case's inputs on the input sheets, runs `RunSSA_Silent` and compares every expected output with the cell that holds it | The workbook with the template's sheets. Each case replaces the reporting date and currency, the regime and the total own funds, the FX table, the option charges, the four position sheets and the month ends of `Eligibility`, then puts back what they held, values and formulas, and clears the output sheets, and asserts that as `inputs-restored` |
+| `cases` | `TEST_Cases.bas` | The 47 registered test cases of the calculations `CALC-02` to `CALC-09`: each case types the test case's inputs on the input sheets, runs `RunSSA_Silent` and compares every expected output with the cell that holds it | The workbook with the template's sheets. Each case replaces the reporting date and currency, the regime and the total own funds, the FX table, the option charges, the four position sheets and the month ends of `Eligibility`, then puts back what they held, values and formulas, and clears the output sheets, and asserts that as `inputs-restored` |
 
 Each suite has three entry points:
 
@@ -316,10 +316,10 @@ point, compares the outputs with the case's expected values within the case's
 tolerance, and restores the sheets. The project's runner is the `cases` suite,
 `TEST_Cases.bas` ([the project's suites](#the-projects-suites)), whose cases
 have this shape. The suite's runner calls one case procedure per test case,
-`Case<Name>`, which follows this skeleton; it uses the workbook contract's
-illustrative `Inputs_Settings` area and `M_Run.RunCalculation` entry point,
-and the constant `SETTING_ROWS`, the number of rows the contract fixes for
-that area (one):
+`Case<Name>`, which follows this skeleton. The skeleton is generic: its
+`Inputs_Settings` area and `M_Run.RunCalculation` entry point are not names
+of this workbook, and `SETTING_ROWS` is the number of rows the contract fixes
+for that area (one):
 
 ```vb
 Private Sub CaseExample()
@@ -410,7 +410,7 @@ End Sub
 A volume benchmark times the calculation on a large synthetic input. Its
 timing depends on the host and its load, so it is never evidence that a
 figure is right, and it stays outside the certification. A benchmark module
-follows these conventions; the template ships none:
+follows these conventions; this repository has none yet:
 
 - **Name.** `TEST_Benchmark` plus a subject, such as
   `TEST_BenchmarkTotals`, in `tests/modules/`, so that a development build
@@ -600,15 +600,15 @@ project differ from the policy.
 
 The example suite exercises the harness itself: assertions, tolerances, error
 values, raised errors, completeness, cleanup, certification and the results
-file. Its results case reads the illustrative test cases, whose contract is
-illustrative, so a passing run validates no calculation of the workbook.
+file. It holds no calculation of the workbook, so a passing run validates
+none.
 Without Excel, `tests/test_vba_harness.py` checks what the source can show:
 - the example suite's counts equal its cases and assertions;
 - every case runs once with a unique identifier;
 - every record in this guide is written;
 - `EndCertification` writes the log before it raises;
-- the results case records exactly the outputs of the contracts' cases, from
-  files that exist;
+- the suites record exactly the outputs of the contracts' cases between
+  them: the `cases` suite records them all, and the example suite none;
 - the harness reads the stamp name the build writes;
 - the relation suite's counts equal its cases and assertions, and every
   relation case asserts both `holds` and `detects-corruption`;

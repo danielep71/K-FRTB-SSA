@@ -493,7 +493,7 @@ accuracy contracts, as step 3 says.
    checked, not the binding of steps 7 and 9. Such a workbook has no
    `build_commit` stamp, so `SaveResults` writes an empty commit, which the
    [accuracy check](docs/methodology/TEST_HARNESS.md#results) rejects: while
-   the commit holds `tests/accuracy/contracts.json`, as the template does, the
+   the commit holds `tests/accuracy/contracts.json`, as this repository's does, the
    run of a workbook imported by hand ends `excel-run: FAIL` with *commit is
    not a full lower-case commit SHA*, whatever else it shows.
 4. **Compile** with **Debug → Compile VBAProject**.

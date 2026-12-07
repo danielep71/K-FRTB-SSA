@@ -387,7 +387,7 @@ problem. Use synthetic data in examples and screenshots; an image needs an
 entry in `.github/binary-allowlist.json`.
 
 The PDF is built with the certification (step 4), attached to the release
-in step 7, and never committed. The template installs no PDF tool: choose one and record it, with its version, in
+in step 7, and never committed. This repository installs no PDF tool: choose one and record it, with its version, in
 the certification record. With [Pandoc](https://pandoc.org/) and a PDF engine
 it uses, such as a LaTeX distribution, from a clean checkout of the
 candidate:
