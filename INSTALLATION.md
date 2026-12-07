@@ -671,7 +671,10 @@ calculation sheets.
    [By hand](#by-hand) that export every component and run
    `tools/check_excel_run.py` on the export, for the same commit, and record
    the `Note:` lines: each is a re-cased identifier (`HB-01`) or a
-   difference.
+   difference. A number that the VBE writes in another form, such as
+   `5.00000016666667E-02` for `0.0500000016666667` (`HB-19`), is reported
+   as a difference, not a note: write the literal in the form the VBE keeps,
+   in the generator when the module is generated.
 6. **Protection, before and after a run (`HB-15`).** Open a fresh copy of the
    workbook, and before you run anything: type in a cell of `Results` that
    holds a label, which Excel must refuse, and in a yellow cell of
