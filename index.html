@@ -57,7 +57,7 @@
 
 <div class="wrap">
   <aside class="status" aria-label="Prototype status">
-    <p><strong>Prototype — not yet run in Excel.</strong> The VBA engine and a macro-free template are in the repository. I have run them only in LibreOffice's VBA mode: the source is not compiled or run in Excel, no evidence of a run is recorded, and the workbook is not validated for regulatory reporting. <a href="https://github.com/danielep71/K-FRTB-SSA/blob/main/README.md#-status">Read the status ↗</a></p>
+    <p><strong>Prototype — run in Excel on one host.</strong> The VBA engine and a macro-free template are in the repository. The workbook built from commit <code>2a195ee</code> compiled and passed its test suites in Excel 16.0 build 20527, 64-bit, on Windows 11 (<a href="https://github.com/danielep71/K-FRTB-SSA/blob/main/INSTALLATION.md#%EF%B8%8F-host-policy">tested environments ↗</a>). No version is released, no other host has been run, and the workbook is not validated for regulatory reporting. <a href="https://github.com/danielep71/K-FRTB-SSA/blob/main/README.md#-status">Read the status ↗</a></p>
   </aside>
 
   <section id="method">
@@ -91,7 +91,7 @@
         <p>That is the larger of the net long and the net short currency positions, plus the net gold position. Positions in the reporting currency are excluded.</p>
       </article>
     </div>
-    <p class="note">Non-delta option charges are calculated outside the workbook, entered per risk class and added before scaling. Not implemented: the duration method, the commodity maturity ladder, the delta-plus and scenario methods for options and securitisation specific risk. The <code>CRR</code> regime multiplies the requirement by 0.9 up to 2029-12-31 (Article 495s(2)), charges the specific risk of debt by Article 336, with its own category and risk-weight grade in place of the Basel ones, charges the offset between zones 1 and 3 at 150% (Article 339), charges no index (Article 344), applies the FX de minimis of Article 351 and reports the size conditions of Articles 325a and 94; its other rules are those of MAR40. Every value of the <code>CRR</code> regime is illustrative: it is not validated, and nothing has been run in Excel for it. The <code>README</code> sheet of the <a href="https://github.com/danielep71/K-FRTB-SSA/blob/main/src/workbook/Template.xlsx">template ↗</a> lists every limitation.</p>
+    <p class="note">Non-delta option charges are calculated outside the workbook, entered per risk class and added before scaling. Not implemented: the duration method, the commodity maturity ladder, the delta-plus and scenario methods for options and securitisation specific risk. The <code>CRR</code> regime multiplies the requirement by 0.9 up to 2029-12-31 (Article 495s(2)), charges the specific risk of debt by Article 336, with its own category and risk-weight grade in place of the Basel ones, charges the offset between zones 1 and 3 at 150% (Article 339), charges no index (Article 344), applies the FX de minimis of Article 351 and reports the size conditions of Articles 325a and 94; its other rules are those of MAR40. Every value of the <code>CRR</code> regime is illustrative: it is not validated, and its passing in Excel validates nothing. The <code>README</code> sheet of the <a href="https://github.com/danielep71/K-FRTB-SSA/blob/main/src/workbook/Template.xlsx">template ↗</a> lists every limitation.</p>
   </section>
 </div>
 
@@ -133,7 +133,7 @@ cd K-FRTB-SSA</code>
         <h3>2. Build the workbook</h3>
         <p>The build needs Python 3.11 or later and no Excel. It writes a macro-enabled workbook under <code>test-results/build/</code>, stamped with its commit.</p>
         <code class="code">python tools/devbuild/build_workbook.py --configuration production</code>
-        <p>Opening and running that workbook in Excel is the project's next step; no such run is recorded yet.</p>
+        <p>Open that workbook in Excel and run it. One host is recorded so far, with the evidence of its run.</p>
         <a href="https://github.com/danielep71/K-FRTB-SSA/blob/main/INSTALLATION.md#building-a-workbook-from-source">Open the installation guide ↗</a>
       </div>
       <div>
@@ -154,12 +154,12 @@ cd K-FRTB-SSA</code>
     <div class="split">
       <div>
         <h3>Evidence available</h3>
-        <p>Every change passes static checks of the exported VBA source, a reproducible build from one commit and the repository's own tests, in a pull request with a recorded review. The numerical cases hold three published values; the other 46 are my own derivations, and every value of the CRR regime is among them. I have run the prototype in LibreOffice's VBA mode only. None of this is an Excel run or regulatory validation, or a statement of compliance with the CRR.</p>
+        <p>Every change passes static checks of the exported VBA source, a reproducible build from one commit and the repository's own tests, in a pull request with a recorded review. The numerical cases hold three published values; the other 46 are my own derivations, and every value of the CRR regime is among them. The workbook built from one commit compiled and passed its test suites in Excel on one host; that commit is not a release candidate. None of this is regulatory validation, or a statement of compliance with the CRR.</p>
         <a href="https://github.com/danielep71/K-FRTB-SSA/blob/main/README.md#-quality-gates">Read the quality gates ↗</a>
       </div>
       <div>
         <h3>Work still outstanding</h3>
-        <p>Compiling and running the workbook in Excel, reference values that can validate each rule, and fixing the defects found in review are tracked as issues. Consult the issue tracker for current progress.</p>
+        <p>An Excel run of a release, reference values that can validate each rule, and fixing the defects found in review are tracked as issues. Consult the issue tracker for current progress.</p>
         <a href="https://github.com/danielep71/K-FRTB-SSA/issues">View open work ↗</a>
       </div>
     </div>
