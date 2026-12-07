@@ -65,6 +65,14 @@ Use only the categories an entry needs.
 
 ### Added
 
+- The first tested environment in the host policy of `INSTALLATION.md`:
+  `2a195ee`, built from source and run in Microsoft 365 Excel 16.0 build 20527,
+  64-bit, on Windows 11 Enterprise 25H2, on 2026-12-07. The one-command run, the
+  **Debug → Compile VBAProject**, the five certifications, the round trip and
+  the host checks passed, and the engine matched the formula workbook in all
+  5782 cells compared. The *Host behaviour* table of the validation plan now
+  records `HB-05`, `HB-08` to `HB-13`, `HB-15` and `HB-17` as `measured` on that
+  host ([#22](https://github.com/danielep71/K-FRTB-SSA/issues/22)).
 - `python tools/devbuild/excel_run.py --smoke` runs the example suite and every
   project suite that `.github/excel-evidence-policy.json` does not mark
   `"smoke": false`, which today leaves out the `cases` suite only. In
