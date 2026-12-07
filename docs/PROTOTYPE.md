@@ -241,14 +241,14 @@ leaves out.
 
 - **MAR40.** Every parameter of the engine equals the text of the Basel
   Framework chapter in force from 2023-01-01, compared on 2026-11-16.
-- **Test cases.** 44 [test cases](methodology/TEST_CASES.md) cover the
-  calculations, the limits, the invalid inputs and the CRR rules; 42 run on
-  the engine in LibreOffice and agree with their expected values. The 43
-  cases with a JSON fixture hold 823 expected values. 16 are published: two of
+- **Test cases.** 49 [test cases](methodology/TEST_CASES.md) cover the
+  calculations, the limits, the invalid inputs and the CRR rules. The 47 with
+  a JSON fixture run in the workbook's `cases` suite, which passed in Excel on
+  `2a195ee`, and hold 827 expected values. 16 are published: two of
   the example of table 9 of MAR40.61, the overall net open position and the
   requirement; three of the example of MAR40.27, the vertical disallowance of
   one band; and eleven of the worked example of the maturity method in the
-  2005 update of the 1996 Amendment. The other 807 are `illustrative`: I
+  2005 update of the 1996 Amendment. The other 811 are `illustrative`: I
   derived them from the contracts, as I wrote the engine from them, so their
   agreement validates no rule, and every value of the `CRR` regime is among
   them.

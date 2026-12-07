@@ -459,6 +459,10 @@ Use only the categories an entry needs.
   *Validated*; the `CRR` regime is not validated; and `HB-01`, `HB-06`,
   `HB-07`, `HB-14` and `HB-16` are still assumed
   ([#154](https://github.com/danielep71/K-FRTB-SSA/issues/154)).
+- `docs/PROTOTYPE.md` gives the counts of the registered cases: 49 cases, 47
+  with a JSON fixture and 827 expected values, of which 811 are
+  `illustrative`, in place of 44, 43, 823 and 807
+  ([#156](https://github.com/danielep71/K-FRTB-SSA/issues/156)).
 - The example dataset, calculation, test cases and accuracy contract that
   only illustrated the formats are gone: `DS-01`, the contract-template
   example `CALC-01`, the source `SRC-01`, the cases
