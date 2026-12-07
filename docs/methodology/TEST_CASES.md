@@ -38,14 +38,10 @@ two forms:
 - JSON files are UTF-8, stored with LF. All data is **synthetic**: never real
   positions, counterparties, clients, amounts or market data.
 
-`illustrative-format-example` and `illustrative-file-import-example` show the
-two forms and hold no regulatory value. They use the illustrative entries of
-the methodology guides; remove them when you replace those. Here they stay:
-the example suite of the test harness reads them, and I keep that suite as
-the test of the harness itself
-([the project's suites](TEST_HARNESS.md#the-projects-suites)).
+Every case of this repository is a JSON fixture: no dataset is read from a
+file yet, so no case has the file-based form.
 
-The project's cases are 42 JSON fixtures, on the calculations `CALC-02` to
+The project's cases are 47 JSON fixtures, on the calculations `CALC-02` to
 `CALC-09`:
 
 | Cases | Category | Expected values |
@@ -111,17 +107,20 @@ results are those the `cases` suite records in an Excel run, in
 {
   "schema_version": 1,
   "kind": "test-fixture",
-  "id": "illustrative-format-example",
+  "id": "mar40-61-table-9",
   "synthetic": true,
   "description": "What the case exercises, in one sentence",
   "category": "nominal",
-  "calculation": "CALC-01",
-  "reporting_date": "2026-01-02",
-  "reporting_currency_code": "EUR",
+  "calculation": "CALC-06",
+  "reporting_date": "2026-09-30",
+  "reporting_currency_code": "CHF",
   "datasets": {
-    "DS-01": [
-      {"id": "P1", "inputs": {"currency_code": "EUR", "notional_amount": 600000}},
-      {"id": "P2", "inputs": {"currency_code": "EUR", "notional_amount": 400000}}
+    "DS-05": [
+      {"id": "CHF", "inputs": {"fx_rate": 1.0}},
+      {"id": "JPY", "inputs": {"fx_rate": 1.0}}
+    ],
+    "DS-09": [
+      {"id": "T9-JPY", "inputs": {"currency_code": "JPY", "direction_code": "Long", "net_position_amount": 50}}
     ]
   }
 }
@@ -133,8 +132,8 @@ results are those the `cases` suite records in an Excel run, in
 | Parameters | A non-empty object of the parameters the case sets, keyed as `inputs` are; an `_amount` is in `reporting_currency_code`. The data contract says which parameters a fixture may set ([in a test fixture](DATA_CONTRACT.md#in-a-test-fixture)); every other has its reference value |
 | Calculation | A `CALC-` ID declared by a heading of the [calculation contracts](CALCULATION_CONTRACTS.md) |
 | Datasets | A non-empty object whose keys are `DS-` IDs declared in the *Datasets* table of the [data contract](DATA_CONTRACT.md); each holds a non-empty list of records |
-| Records | Each record has an `id`, unique in the fixture, and an `inputs` object. The `id` is the value of the dataset's identifier field, its required `text` field whose name ends in `_id`, such as the illustrative `position_id` ([fields](DATA_CONTRACT.md#fields)), so `inputs` leaves that field out; it holds every other field the case needs. A dataset without an identifier field, whose rows are read in their order, takes its records in that order, and its `id` names the row ([in a test fixture](DATA_CONTRACT.md#in-a-test-fixture)) |
-| Inputs | Keys are lower snake case and end in a unit suffix (below). The field tables of the data contract decide which fields exist; a key is the field's name with the suffix of its unit, unless the name already ends in one, so the illustrative `notional` and `currency` are `notional_amount` and `currency_code`. Input files of a [file-based case](#file-based-cases) keep the field names of the data contract |
+| Records | Each record has an `id`, unique in the fixture, and an `inputs` object. The `id` is the value of the dataset's identifier field, its required `text` field whose name ends in `_id`, such as `position_id` of `DS-09` ([fields](DATA_CONTRACT.md#fields)), so `inputs` leaves that field out; it holds every other field the case needs. A dataset without an identifier field, whose rows are read in their order, takes its records in that order, and its `id` names the row ([in a test fixture](DATA_CONTRACT.md#in-a-test-fixture)) |
+| Inputs | Keys are lower snake case and end in a unit suffix (below). The field tables of the data contract decide which fields exist; a key is the field's name with the suffix of its unit, unless the name already ends in one, so `net_position` and `currency` of `DS-09` are `net_position_amount` and `currency_code`. Input files of a [file-based case](#file-based-cases) keep the field names of the data contract |
 | Currencies | `reporting_currency_code` is the currency of results. A record whose `inputs` hold an `_amount` key also holds `currency_code`, the currency of all its amounts, so a currency mismatch is always visible |
 | Illustrative entries | A `CALC-` or `DS-` ID marked *Illustrative* in its guide may be used only by an `illustrative-` case |
 
@@ -161,7 +160,7 @@ in a VBA test module instead.
 ## File-based cases
 
 ```text
-tests/fixtures/illustrative-file-import-example/
+tests/fixtures/<case-id>/
 ├── case.json
 ├── crlf-line-endings/
 │   └── positions.csv
@@ -199,10 +198,10 @@ tests/fixtures/illustrative-file-import-example/
 {
   "schema_version": 1,
   "kind": "test-expected",
-  "fixture": "illustrative-file-import-example",
+  "fixture": "<case-id>",
   "variants": {
-    "crlf-line-endings": [{"quantity": "illustrative_total_notional_amount", "...": "..."}],
-    "lf-line-endings": [{"quantity": "illustrative_total_notional_amount", "...": "..."}]
+    "crlf-line-endings": [{"quantity": "<quantity>", "...": "..."}],
+    "lf-line-endings": [{"quantity": "<quantity>", "...": "..."}]
   }
 }
 ```
@@ -218,19 +217,19 @@ variant, so an `invalid` case needs a `_status` text output in each variant.
 {
   "schema_version": 1,
   "kind": "test-expected",
-  "fixture": "illustrative-format-example",
+  "fixture": "mar40-61-table-9",
   "outputs": [
     {
-      "quantity": "illustrative_total_notional_amount",
+      "quantity": "fx_charge",
       "scope": null,
-      "rule": "CALC-01.1",
-      "value": 1000000,
-      "unit": "EUR",
-      "tolerance": {"absolute": 0.000001, "relative": 0.000000001},
+      "rule": "CALC-06.3",
+      "value": 26.8,
+      "unit": "CHF",
+      "tolerance": {"absolute": 0.05, "relative": 0},
       "reference": {
-        "class": "illustrative",
-        "source": null,
-        "locator": null,
+        "class": "published",
+        "source": "SRC-02",
+        "locator": "MAR40.61, table 9",
         "derivation": "Why the value exists and how it was obtained",
         "script": null,
         "derived_by": "Name",
@@ -249,7 +248,7 @@ variant, so an `invalid` case needs a `_status` text output in each variant.
 | Quantity | Lower snake case, the *Quantity* of one of the calculation contract's *Outputs*, or a `_status` quantity that its *Failure behaviour* lists. Only an `illustrative-` case may use a name starting with `illustrative_` |
 | Number | `value`, `unit` and `tolerance`. `unit` is a currency code for an amount, `1` for a rate, weight or factor, or `years` |
 | Text | `text`, compared exactly, with no `unit` or `tolerance`. A rejection is a text output whose quantity ends in `_status`, with one of the texts the contract's *Failure behaviour* lists for it |
-| Rule | A step of the case's calculation, `CALC-NN.<step>`, such as `CALC-01.2` for step 2 of its *Rules* table. It may be `null` only for an `illustrative` value |
+| Rule | A step of the case's calculation, `CALC-NN.<step>`, such as `CALC-06.2` for step 2 of its *Rules* table. It may be `null` only for an `illustrative` value |
 | Reference | One per output; see [reference classes](#reference-classes) |
 
 <a id="reference-classes"></a>
@@ -303,8 +302,8 @@ A failing script, output that is not JSON, a missing quantity or a mismatch
 fails the check. A match shows only that the script and the expected file
 agree: the value stays `illustrative`, because the project derived it. The
 scripts use the Python standard library only and are never a runtime
-dependency of the workbook. `tests/derivations/illustrative_total.py` and
-`illustrative_file_total.py` show the format for the two example cases.
+dependency of the workbook. `tests/derivations/ssa.py` derives the values of
+every case of this repository.
 
 <a id="independent-implementations"></a>
 
@@ -411,17 +410,17 @@ release may publish as the calculation's accuracy.
   "min_holdout_cases": 3,
   "contracts": [
     {
-      "id": "ACC-01",
-      "calculation": "CALC-01",
-      "regime": "illustrative",
-      "quantities": ["illustrative_total_notional_amount"],
+      "id": "ACC-02",
+      "calculation": "CALC-06",
+      "regime": "The regulation or its version",
+      "quantities": ["fx_overall_net_open_position", "fx_charge"],
       "metric": "absolute",
       "threshold": 0.000001,
       "provenance": "Why the threshold is what it is",
       "status": "draft",
       "decision": null,
-      "calibration_cases": ["illustrative-format-example"],
-      "holdout_cases": ["illustrative-file-import-example"]
+      "calibration_cases": ["illustrative-sample-fx"],
+      "holdout_cases": ["mar40-61-table-9"]
     }
   ]
 }
@@ -442,7 +441,7 @@ release may publish as the calculation's accuracy.
 - **Frozen.** A contract may be frozen only with at least `min_holdout_cases`
   holdout cases, and only when every expected value of its quantities in
   them is `published` or `independent`. A contract on an illustrative
-  calculation stays `draft`, as the illustrative `ACC-01` does.
+  calculation stays `draft`.
 - **Frozen is kept.** Once a release tag holds a frozen contract, it is never
   removed or returned to `draft`, even by deleting the registry. With the
   same `decision`, it may only get stricter: a lower threshold, or added
@@ -469,8 +468,8 @@ release may publish as the calculation's accuracy.
   "kind": "test-results",
   "commit": "<full commit SHA of the workbook's source>",
   "results": [
-    {"case": "illustrative-format-example", "variant": null,
-     "quantity": "illustrative_total_notional_amount", "scope": null, "value": 1000000}
+    {"case": "mar40-61-table-9", "variant": null,
+     "quantity": "fx_charge", "scope": null, "value": 26.8}
   ]
 }
 ```
@@ -574,9 +573,8 @@ the `fx_rate` field with the other fields.
 - A property validates no value. The values stay `illustrative`, and a generated
   case never counts for a rule in the [completeness policy](#completeness-policy).
 - The inputs are the registered fixtures with the values above, not a search guided
-  by coverage. `CALC-09` is out because it reads its months in order, `CALC-01`
-  because it is an illustrative stand-in, and `DS-10` because the workbook checks
-  no option charge.
+  by coverage. `CALC-09` is out because it reads its months in order, and `DS-10`
+  because the workbook checks no option charge.
 
 **Fuzzers.** I did not add a fuzzer. A coverage-guided fuzzer for Python, Atheris,
 needs a native libFuzzer build and a third-party dependency that this repository

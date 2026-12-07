@@ -42,7 +42,6 @@ its derivation and its tolerance
 
 | Calculation | Reference values | Evidence | Status |
 | --- | --- | --- | --- |
-| *Illustrative:* `CALC-01` | `illustrative` cross-checks only: two `nominal` cases, a JSON fixture and a file-based case, whose total of two synthetic notional amounts a derivation script computes; empty input and invalid input rejected are still to cover; no `published` or `independent` value yet | Evidence record per release candidate | Not implemented |
 | `CALC-02` | `illustrative` values that `tests/derivations/ssa.py` computes from the contract: a `nominal` case on the sample portfolio and a `boundary` case on the limits of table 1; under the `CRR` regime, a `nominal` case at each risk weight of Article 336, `illustrative-crr-ir-specific-risk`. No `published` or `independent` value. The rows are those of `CALC-03`, whose `invalid` cases cover them, one under each regime | None: nothing was run in Excel ([issue 22](https://github.com/danielep71/K-FRTB-SSA/issues/22)). In LibreOffice, which is not a supported host, `tools/prototype/run_cases.py` finds every expected value in the workbook | Exercised |
 | `CALC-03` | Published values in two `nominal` cases: the weighted positions, the vertical and within-zone disallowances, the net position charge and the charge of the worked example C.2 of `SRC-03` (`bcbs119-c2-maturity-method`), and the weighted positions and the vertical disallowance of the example of MAR40.27 of `SRC-02` (`mar40-27-vertical-disallowance`). `illustrative` values that `tests/derivations/ssa.py` computes from the contract in a `nominal` case on the sample portfolio, a `boundary` case on the limits of the time bands, a `boundary` case on the book and an `invalid` case with a row for each input rule; under the `CRR` regime, the positions of C.2 (`illustrative-crr-maturity-method-c2`), which offset 1,000,000 between zones 1 and 3, and an `invalid` case on the category and the risk weight. The draft accuracy contract `ACC-03` covers the published quantities. No `independent` value | None: nothing was run in Excel ([issue 22](https://github.com/danielep71/K-FRTB-SSA/issues/22)). In LibreOffice, which is not a supported host, `tools/prototype/run_cases.py` finds every expected value in the workbook | Exercised |
 | `CALC-04` | `illustrative` values that `tests/derivations/ssa.py` computes from the contract: a `nominal` case, two `boundary` cases, one on the book, and an `invalid` case; under the `CRR` regime, the sample positions, whose indices carry no charge (`illustrative-crr-sample-equity`). No `published` or `independent` value | None: nothing was run in Excel ([issue 22](https://github.com/danielep71/K-FRTB-SSA/issues/22)). In LibreOffice, which is not a supported host, `tools/prototype/run_cases.py` finds every expected value in the workbook | Exercised |
@@ -81,7 +80,6 @@ and to the test cases that test it, with its validation status:
 
 | Source | Paragraph | Calculation step | VBA procedure | Test cases | Status |
 | --- | --- | --- | --- | --- | --- |
-| *Illustrative:* `SRC-01` | Article 1(1) | `CALC-01.1` | — | `illustrative-format-example`, `illustrative-file-import-example` | Not implemented |
 | `SRC-02` | MAR40.38 | `CALC-02.1` | `CORE_InterestRate.CalculateInterestRate` | `illustrative-crr-ir-specific-risk`, `illustrative-ir-specific-risk-maturity-limits`, `illustrative-sample-ir-specific-risk` | Exercised |
 | `SRC-02` | MAR40.5 | `CALC-02.2` | `CORE_InterestRate.CalculateInterestRate` | `illustrative-crr-ir-specific-risk`, `illustrative-ir-specific-risk-maturity-limits`, `illustrative-sample-ir-specific-risk` | Exercised |
 | `SRC-02` | MAR40.6, table 1 | `CALC-02.3` | `CORE_InterestRate.SpecificRiskBand`, `CORE_InterestRate.SpecificRiskKey`, `CORE_Parameters.BuildSpecificRiskTable` | `illustrative-ir-specific-risk-maturity-limits`, `illustrative-sample-ir-specific-risk` | Exercised |
@@ -233,11 +231,8 @@ measured.
 
 ## Open decisions
 
-| Decision | Options | Issue |
-| --- | --- | --- |
-| *Illustrative:* where the reference values that validate `CALC-01` come from | A worked example of a registered source (`published`); an external implementation by another author (`independent`, `IMPL-`) | Link |
-
-None is open for the project's calculations: the choices are recorded below.
+None is open: the choices are recorded below. An open decision is listed
+here with its options and its issue until it is taken.
 
 ## Decisions
 
