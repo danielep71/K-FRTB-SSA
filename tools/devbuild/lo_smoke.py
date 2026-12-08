@@ -11,7 +11,8 @@ folder of the test cases. The entry points, the run logs, the certification
 logs and the results files are the names that
 .github/excel-evidence-policy.json gives. Then it prints a JSON summary: the
 modules LibreOffice loaded, the error each certification raised, each run
-log's RESULT and failures, the certification logs, the results files, and the
+log's RESULT and failures, the certification logs, the results files, the
+times of the cases when the cases suite saved them, and the
 failures that LibreOffice is not known to cause, and what the RESULT line of a
 run says that no failure line does: a run that was refused, a host state that
 was not restored, a recovery that is required, and, in a project suite, a run
@@ -290,6 +291,9 @@ def main(argv: list[str] | None = None) -> int:
         summary["logs"] = read_logs(folder, policy)
         results = {name: read_results(folder, name)
                    for name in check_excel_run.results_files(policy)}
+        timing = written(folder, check_excel_run.TIMING_FILE)
+        summary["timing"] = (check_excel_run.timing_summary(
+            timing.read_text(encoding="utf-8", errors="replace")) if timing else None)
     summary["results"] = results[policy.results]
     summary["project_results"] = {name: content for name, content in results.items()
                                   if name != policy.results}

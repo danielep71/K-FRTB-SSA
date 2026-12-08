@@ -17,8 +17,8 @@ the version and changelog rules are in
 
 | Item | State |
 | --- | --- |
-| Released versions | None |
-| `VERSION` | Does not exist yet; it is created when the first release is prepared |
+| Released versions | `0.3.0`, dated 2026-12-07 in `CHANGELOG.md`; not published yet: its tag `v0.3.0` and its GitHub Release do not exist |
+| `VERSION` | `0.3.0` |
 | Active release branch | The branch `.github/dependabot.yml` names in `target-branch`, if any |
 
 A version is released from the preparation pull request that dates its
@@ -112,8 +112,8 @@ and record it as a deviation.
 
 In a task pull request into the release branch:
 
-- move the `[Unreleased]` entries into `## [X.Y.Z] - YYYY-MM-DD`, and add its
-  link reference, `[X.Y.Z]: https://github.com/OWNER/REPOSITORY/releases/tag/vX.Y.Z`;
+- move the `[Unreleased]` entries into `## [X.Y.Z] - YYYY-MM-DD`, dated the
+  day in UTC on which this pull request is merged, and add its link reference, `[X.Y.Z]: https://github.com/OWNER/REPOSITORY/releases/tag/vX.Y.Z`;
 - keep an empty `## [Unreleased]` section, with its link reference changed to
   `https://github.com/OWNER/REPOSITORY/compare/vX.Y.Z...HEAD`;
 - create `VERSION`, or update it, to `X.Y.Z`;
@@ -387,7 +387,7 @@ problem. Use synthetic data in examples and screenshots; an image needs an
 entry in `.github/binary-allowlist.json`.
 
 The PDF is built with the certification (step 4), attached to the release
-in step 7, and never committed. The template installs no PDF tool: choose one and record it, with its version, in
+in step 7, and never committed. This repository installs no PDF tool: choose one and record it, with its version, in
 the certification record. With [Pandoc](https://pandoc.org/) and a PDF engine
 it uses, such as a LaTeX distribution, from a clean checkout of the
 candidate:

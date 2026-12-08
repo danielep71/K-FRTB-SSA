@@ -37,7 +37,7 @@ POLICY = check_excel_run.working_policy(ROOT)
 # What the PowerShell script prints once Excel has started.
 EXCEL_OUTPUT = ("EXCEL-VERSION=16.0\nEXCEL-BUILD=17928\n"
                 "EXCEL-PATH=C:\\Program Files\\Microsoft Office\\root\\Office16\n"
-                "EXCEL-AUTOMATION-SECURITY=2\n")
+                "EXCEL-AUTOMATION-SECURITY=2\nEXCEL-AUTOMATION-SECURITY-RUN=1\n")
 TIME = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$")
 
 
@@ -79,12 +79,13 @@ class HostRecordTest(unittest.TestCase):
             "finished": "2026-11-03T14:07:41+01:00",
             "windows": "Windows 11 Pro, version 24H2, OS build 26100.4061",
             "excel": "16.0 build 17928", "bitness": "64-bit", "automation_security": "ByUI",
-            "vba_project_access": "NOT_TRUSTED",
+            "automation_security_run": "Low", "vba_project_access": "NOT_TRUSTED",
             "references": "; ".join(excel_run.built_references()),
             "compile": check_excel_run.COMPILE_ON_DEMAND, "outcome": "PASS"})
         self.assertIn("compile=ON_DEMAND", record)
+        self.assertIn("automation_security=ByUI\nautomation_security_run=Low\n", record)
         self.assertEqual([line.split("=")[0] for line in record.splitlines()],
-                         list(check_excel_run.HOST_FIELDS))
+                         list(excel_run.RECORD_FIELDS))
         with tempfile.TemporaryDirectory() as temporary:
             folder = Path(temporary)
             (folder / POLICY.host).write_text(record, encoding="utf-8")
@@ -95,6 +96,25 @@ class HostRecordTest(unittest.TestCase):
                     self.assertEqual(len(evidence.findings), len(expected), evidence.findings)
                     for text, finding in zip(expected, evidence.findings):
                         self.assertIn(text, finding)
+
+    def test_the_times_of_the_cases_are_summed_by_phase(self) -> None:
+        # The cases suite saves the milliseconds of each phase of each case (#143); the
+        # run prints them summed by phase, with the slowest cases first.
+        text = ("case\tkeep_ms\trun_ms\ttotal_ms\r\n"
+                "first\t10\t20\t30\r\n"
+                "second\t5\t95\t100\r\n"
+                "broken\t1,5\t2\t3\r\n")
+        summary = check_excel_run.timing_summary(text)
+        self.assertEqual(summary, {"cases": 2, "skipped": 1,
+                                   "phases_ms": {"keep_ms": 15, "run_ms": 115,
+                                                 "total_ms": 130},
+                                   "slowest": ["second=100", "first=30"]})
+        self.assertEqual(excel_run.timing_line(text),
+                         "timing: 2 case(s); keep_ms=15; run_ms=115; total_ms=130; "
+                         "slowest: second=100, first=30")
+        self.assertEqual(check_excel_run.timing_summary("")["cases"], 0)
+        self.assertEqual(excel_run.timing_line("case\ttotal_ms\n"),
+                         "timing: 0 case(s); total_ms=0; slowest: none")
 
     def test_windows_is_described_as_winver_shows_it(self) -> None:
         values = {"ProductName": "Windows 10 Pro", "DisplayVersion": "24H2",
@@ -167,10 +187,12 @@ class HostRecordTest(unittest.TestCase):
             fields = excel_run.excel_host("noise\n" + EXCEL_OUTPUT)
         self.assertEqual(fields, {"excel": "16.0 build 17928", "bitness": "64-bit",
                                   "automation_security": "ByUI",
+                                  "automation_security_run": "Low",
                                   "vba_project_access": "NOT_TRUSTED"})
         self.assertEqual(bits.call_args.args[0].name, "EXCEL.EXE")
         self.assertEqual(excel_run.excel_host("EXCEL-AUTOMATION-SECURITY=9"),
-                         {"excel": "", "bitness": "", "automation_security": ""})
+                         {"excel": "", "bitness": "", "automation_security": "",
+                          "automation_security_run": ""})
 
     def test_how_excel_ended_comes_from_what_the_script_prints(self) -> None:
         for result in excel_run.QUIT_RESULTS:
@@ -185,7 +207,8 @@ class HostRecordTest(unittest.TestCase):
         self.assertIn("close it yourself", excel_run.quit_line("SURVIVED"))
         # The line is not a field of the host record.
         self.assertEqual(excel_run.excel_host("EXCEL-QUIT=STOPPED"),
-                         {"excel": "", "bitness": "", "automation_security": ""})
+                         {"excel": "", "bitness": "", "automation_security": "",
+                          "automation_security_run": ""})
 
     def test_the_report_holds_how_excel_ended_after_the_outcome(self) -> None:
         report = "Candidate commit: abc\nOutcome: PASS\nBinding: VERIFIED\nexcel-run: PASS"
@@ -238,12 +261,27 @@ class PowerShellTest(unittest.TestCase):
         # Nothing reaches the VBA project, so no Trust access is needed.
         self.assertNotIn("VBProject", self.script)
 
-    def test_no_macro_setting_changes_and_a_person_enables_the_macros(self) -> None:
-        # A policy may open the workbook with macros disabled (HB-02); the script never
-        # overrides it, and waits for Enable Content instead. It only reads the setting.
-        self.assertIsNone(re.search(r"AutomationSecurity\s*=", self.script, re.I))
-        self.assertIn('Write-Output ("EXCEL-AUTOMATION-SECURITY=" + [int]$excel.'
-                      'AutomationSecurity)', self.script)
+    def test_macros_are_enabled_in_its_own_instance_only(self) -> None:
+        # A policy may open the workbook with macros disabled (HB-02). The script reads
+        # AutomationSecurity for the host record, then sets it to Low in the instance it
+        # started, before it opens the workbook, so nobody clicks Enable Content (HB-18).
+        # That is its only assignment: it writes no registry value or other setting.
+        found = self.script.index('Write-Output ("EXCEL-AUTOMATION-SECURITY=" + [int]$excel.'
+                                  'AutomationSecurity)')
+        assignments = re.findall(r"^\s*(\S*AutomationSecurity)\s*=\s*(\S+)\s*$", self.script,
+                                 re.I | re.M)
+        self.assertEqual(assignments, [("$excel.AutomationSecurity", "1")])
+        assigned = self.script.index("$excel.AutomationSecurity = 1")
+        printed = self.script.index('Write-Output ("EXCEL-AUTOMATION-SECURITY-RUN=" + '
+                                    '[int]$excel.AutomationSecurity)')
+        self.assertLess(found, assigned)
+        self.assertLess(assigned, printed)
+        self.assertLess(printed, self.script.index("$excel.Workbooks.Open("))
+        for name in ("Set-ItemProperty", "New-ItemProperty", "HKCU:", "HKLM:", "reg add"):
+            self.assertNotIn(name, self.script)
+
+    def test_a_person_can_still_enable_the_macros(self) -> None:
+        # Where the macros are still disabled, the script waits for Enable Content.
         self.assertNotIn("AccessVBOM", self.script)
         probe = self.script.index("[void]$excel.Run($prefix + 'TEST_Harness.LastResult')")
         opened = self.script.index("$excel.Workbooks.Open(")
@@ -329,7 +367,49 @@ class PowerShellTest(unittest.TestCase):
         tail = self.script[self.script.index('$quit = "UNKNOWN"'):]
         printed = set(re.findall(r'\$quit = "([A-Z]+)"', tail)) | set(
             re.findall(r'\{ "([A-Z]+)" \}', tail))
+        # The script that ends the instance after a timeout prints the others.
+        ending = excel_run.end_script(1, 2)
+        printed |= set(re.findall(r'"EXCEL-QUIT=([A-Z]+)"', ending)) | set(
+            re.findall(r'\{ "([A-Z]+)" \}', ending))
         self.assertEqual(printed, set(excel_run.QUIT_RESULTS))
+
+    def test_the_script_prints_the_process_it_may_have_to_end(self) -> None:
+        # Printed once the id and the start time are known, before anything can stop the
+        # run, so that a timeout, which ends PowerShell, leaves them in its output.
+        printed = self.script.index(
+            'Write-Output ("EXCEL-PROCESS=" + $excelId + ";" + '
+            '$excelStart.ToUniversalTime().Ticks)')
+        self.assertLess(self.script.index("$excelStart = (Get-Process"), printed)
+        self.assertLess(printed, self.script.index('Write-Output ("EXCEL-VERSION="'))
+        self.assertLess(printed, self.script.index("$excel.Workbooks.Open"))
+        self.assertIn("if ($null -ne $excelId -and $null -ne $excelStart) {\n        "
+                      'Write-Output ("EXCEL-PROCESS="', self.script)
+
+    def test_the_process_of_the_run_is_read_from_what_the_script_prints(self) -> None:
+        output = EXCEL_OUTPUT + "EXCEL-PROCESS=15880;639000000000000000\r\n"
+        self.assertEqual(excel_run.excel_process(output), (15880, 639000000000000000))
+        self.assertIsNone(excel_run.excel_process(EXCEL_OUTPUT))
+        for line in ("EXCEL-PROCESS=;1", "EXCEL-PROCESS=1;", "EXCEL-PROCESS=1", "EXCEL-PROCESS=a;1",
+                     "EXCEL-PROCESS=-1;1", "EXCEL-PROCESS=1;2;3"):
+            with self.subTest(line=line):
+                self.assertIsNone(excel_run.excel_process(line))
+        # The process is not a field of the host record.
+        self.assertNotIn("PROCESS", excel_run.excel_host("EXCEL-PROCESS=1;2"))
+
+    def test_after_a_timeout_only_the_recorded_process_is_ended(self) -> None:
+        script = excel_run.end_script(15880, 639000000000000000)
+        guard = script.index("$process.ProcessName -ne 'EXCEL'")
+        ticks = script.index("$process.StartTime.ToUniversalTime().Ticks -ne 639000000000000000")
+        stop = script.index("Stop-Process -InputObject $process -Force")
+        self.assertIn("Get-Process -Id 15880 -ErrorAction SilentlyContinue", script)
+        self.assertLess(guard, stop)
+        self.assertLess(ticks, stop)
+        self.assertIn(f"$process.WaitForExit({excel_run.STOP_WAIT * 1000})", script)
+        # One process, by its id and its start time: never by a name, never every Excel.
+        self.assertEqual(script.count("Stop-Process"), 1)
+        for call in ("-Name", "taskkill", "Get-Process EXCEL", "Get-Process -ProcessName",
+                     ".Kill("):
+            self.assertNotIn(call, script)
 
     def test_progress_records_do_not_reach_the_output(self) -> None:
         self.assertIn("$ProgressPreference = 'SilentlyContinue'", self.script)
@@ -407,7 +487,7 @@ class CommandTest(unittest.TestCase):
             check_excel_run.check_host(folder, evidence, POLICY, rebuilt=True)
         finally:
             shutil.rmtree(folder, ignore_errors=True)
-        self.assertEqual(list(host), list(check_excel_run.HOST_FIELDS))
+        self.assertEqual(list(host), list(excel_run.RECORD_FIELDS))
         self.assertEqual((host["outcome"], host["operator"]), (outcome, "Operator Name"))
         self.assertRegex(host["started"], TIME)
         self.assertRegex(host["finished"], TIME)
@@ -431,6 +511,56 @@ class CommandTest(unittest.TestCase):
         run = mock.Mock(side_effect=subprocess.TimeoutExpired([], 600, output=EXCEL_OUTPUT))
         host = self.stopped(run, "did not finish within 600 s", "EXECUTION_TIMEOUT")
         self.assertEqual(host["automation_security"], "ByUI")
+
+    def timed_out(self, answer: object) -> tuple[mock.Mock, str]:
+        """A run that reaches its timeout after printing its process, then the answer of
+        the second PowerShell, which ends that process: the calls made, and the quit line."""
+        printed = EXCEL_OUTPUT + "EXCEL-PROCESS=15880;639000000000000000\n"
+        run = mock.Mock(side_effect=[subprocess.TimeoutExpired([], 600, output=printed),
+                                     answer])
+        self.stopped(run, "did not finish within 600 s", "EXECUTION_TIMEOUT",
+                     quit="TIMEDOUT")
+        return run, printed
+
+    def test_a_timeout_ends_the_excel_the_run_started_and_says_so(self) -> None:
+        run, _ = self.timed_out(subprocess.CompletedProcess(
+            [], 0, "EXCEL-QUIT=TIMEDOUT\n", ""))
+        self.assertEqual(run.call_count, 2)
+        command = run.call_args.args[0]
+        ending = base64.b64decode(command[-1]).decode("utf-16-le")
+        self.assertEqual(ending, excel_run.end_script(15880, 639000000000000000))
+        self.assertIn("ended the process of the instance it started, and no other",
+                      excel_run.quit_line("TIMEDOUT"))
+
+    def test_a_timeout_says_when_excel_could_not_be_ended_or_was_not_found(self) -> None:
+        for answer, quit in (("EXCEL-QUIT=SURVIVED", "SURVIVED"),
+                             ("EXCEL-QUIT=EXITED", "EXITED"), ("", "UNKNOWN")):
+            with self.subTest(quit=quit):
+                printed = EXCEL_OUTPUT + "EXCEL-PROCESS=15880;639000000000000000\n"
+                run = mock.Mock(side_effect=[subprocess.TimeoutExpired([], 600, output=printed),
+                                             subprocess.CompletedProcess([], 0, answer, "")])
+                self.stopped(run, "did not finish within 600 s", "EXECUTION_TIMEOUT",
+                             quit=quit)
+        # The second PowerShell may not start or may not answer: nothing is claimed.
+        for error in (FileNotFoundError("powershell.exe"),
+                      subprocess.TimeoutExpired([], 60)):
+            with self.subTest(error=type(error).__name__):
+                run = mock.Mock(side_effect=[subprocess.TimeoutExpired(
+                    [], 600, output=EXCEL_OUTPUT + "EXCEL-PROCESS=1;2\n"), error])
+                self.stopped(run, "did not finish within 600 s", "EXECUTION_TIMEOUT",
+                             quit="UNKNOWN")
+
+    def test_a_timeout_before_the_process_is_known_ends_nothing(self) -> None:
+        run = mock.Mock(side_effect=subprocess.TimeoutExpired([], 600, output=EXCEL_OUTPUT))
+        self.stopped(run, "did not finish within 600 s", "EXECUTION_TIMEOUT")
+        self.assertEqual(run.call_count, 1)
+
+    def test_a_run_that_ends_without_a_timeout_ends_no_process_itself(self) -> None:
+        run = mock.Mock(return_value=subprocess.CompletedProcess(
+            [], excel_run.NOT_ENABLED,
+            EXCEL_OUTPUT + "EXCEL-PROCESS=1;2\nEXCEL-QUIT=EXITED\nEXCEL-RUN=NOT-ENABLED", ""))
+        self.stopped(run, "not enabled within 300 s", "NOT_ENABLED", "EXITED")
+        self.assertEqual(run.call_count, 1)
 
     def test_excel_or_powershell_unavailable_leaves_a_record(self) -> None:
         missing = mock.Mock(side_effect=FileNotFoundError("powershell.exe"))

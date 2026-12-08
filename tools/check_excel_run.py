@@ -183,6 +183,10 @@ OUTCOMES = ("PASS", "FAIL", "IMPORT_FAILED", "COMPILE_FAILED", "EXECUTION_TIMEOU
 UNKNOWN = "UNKNOWN"
 # Excel's AutomationSecurity, as msoAutomationSecurityLow, ByUI and ForceDisable.
 AUTOMATION_SECURITY = ("Low", "ByUI", "ForceDisable")
+# The field a record of tools/devbuild/excel_run.py adds after automation_security:
+# the AutomationSecurity its Excel instance ran with, which it sets to Low. A record
+# written by hand has no such field.
+AUTOMATION_SECURITY_RUN = "automation_security_run"
 VBA_PROJECT_ACCESS = ("TRUSTED", "NOT_TRUSTED")
 EXCEL_BUILD = re.compile(r"^\d+\.\d+ build \d+$")
 # compile= of a run whose whole project could not be compiled: VBA compiled on
@@ -916,6 +920,7 @@ def host_findings(host: dict[str, str], policy: Policy,
                         "it, also that of a run that stopped early")
     expected = {"outcome": ", ".join(OUTCOMES), "bitness": ", ".join(OFFICE_BITNESS),
                 "automation_security": ", ".join(AUTOMATION_SECURITY),
+                AUTOMATION_SECURITY_RUN: ", ".join(AUTOMATION_SECURITY),
                 "vba_project_access": ", ".join(VBA_PROJECT_ACCESS)}
     stopped = outcome in OUTCOMES and outcome != "PASS"
     for key in ("windows", "excel", *expected):
@@ -1242,6 +1247,37 @@ def results_files(policy: Policy) -> list[str]:
             *(item.results for item in policy.project_suites if item.results is not None)]
 
 
+# The times of the cases that a suite may save beside its logs: a table separated
+# by tabs, a header, then one line per case with its id and whole milliseconds.
+# They are not evidence and are not checked; they show where a run spends its time.
+TIMING_FILE = "cases-timing.tsv"
+
+
+def timing_summary(text: str, slowest: int = 5) -> dict[str, object]:
+    """The milliseconds of each phase over all the cases of a times table, the number
+    of cases, and the ``slowest`` cases with their totals. Lines that are not a case
+    id followed by one whole number per column are skipped and counted."""
+    lines = text.splitlines()
+    if not lines:
+        return {"cases": 0, "phases_ms": {}, "slowest": [], "skipped": 0}
+    columns = lines[0].split("\t")[1:]
+    totals = dict.fromkeys(columns, 0)
+    cases: list[tuple[str, int]] = []
+    skipped = 0
+    for line in lines[1:]:
+        cells = line.split("\t")
+        if len(cells) != len(columns) + 1 or not all(cell.isdigit() for cell in cells[1:]):
+            skipped += 1
+            continue
+        for column, cell in zip(columns, cells[1:], strict=True):
+            totals[column] += int(cell)
+        cases.append((cells[0], int(cells[-1])))
+    cases.sort(key=lambda item: -item[1])
+    return {"cases": len(cases), "phases_ms": totals,
+            "slowest": [f"{name}={milliseconds}" for name, milliseconds in cases[:slowest]],
+            "skipped": skipped}
+
+
 def check_overridden_results(commit: str, folder: Path, evidence: Evidence,
                              policy: Policy) -> None:
     """A results file whose commit is the stamp of a build with --override names it,
@@ -1431,6 +1467,8 @@ def check(root: Path, commit: str, folder: Path, workbook: Path | None = None,
 def report(commit: str, evidence: Evidence, equivalent_to: str | None = None) -> str:
     environment = "; ".join(f"{key}={evidence.environment.get(key, '')}"
                             for key in ENVIRONMENT_FIELDS)
+    run_security = (f" (the run: {evidence.host[AUTOMATION_SECURITY_RUN]})"
+                    if evidence.host.get(AUTOMATION_SECURITY_RUN) else "")
     lines = [f"Candidate commit: {equivalent_to or commit}"]
     if equivalent_to:
         lines.append(f"Run commit: {commit} (the workbook was built from it)")
@@ -1440,8 +1478,8 @@ def report(commit: str, evidence: Evidence, equivalent_to: str | None = None) ->
              f"Windows: {evidence.host.get('windows', '')}",
              f"Excel: {evidence.host.get('excel', '')}, {evidence.host.get('bitness', '')}",
              f"Macro policy found: AutomationSecurity="
-             f"{evidence.host.get('automation_security', '')}; VBA project access "
-             f"{evidence.host.get('vba_project_access', '')}",
+             f"{evidence.host.get('automation_security', '')}{run_security}; VBA project "
+             f"access {evidence.host.get('vba_project_access', '')}",
              f"References: {evidence.host.get('references', '')}",
              f"Compile: {evidence.host.get('compile', '')}",
              f"Outcome: {evidence.host.get('outcome', '')}",

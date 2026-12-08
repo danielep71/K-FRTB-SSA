@@ -164,7 +164,17 @@ class CaseSuite(unittest.TestCase):
                             (48267441, "48267441"), (603343012.5, "603343012.5"),
                             (3000000000, "3000000000#"), (1e-06, "0.000001"),
                             (1e-09, "0.000000001"), (0.1 + 0.2, "0.3"),
-                            (10.499999999999998, "10.5"), (-0.045, "-0.045")):
+                            (10.499999999999998, "10.5"), (-0.045, "-0.045"),
+                            # HB-19, as the VBE exported them on 2026-12-07: more
+                            # than 15 decimals take an exponent, 15 stay fixed, and
+                            # a value whole once rounded takes no decimal point.
+                            (0.0500000016666667, "5.00000016666667E-02"),
+                            (0.0600583090379009, "6.00583090379009E-02"),
+                            (0.00501457725947522, "5.01457725947522E-03"),
+                            (-0.00501457725947522, "-5.01457725947522E-03"),
+                            (0.100000001666667, "0.100000001666667"),
+                            (105000.00000000001, "105000"), (1e15, "1E+15"),
+                            (1.5e-16, "1.5E-16")):
             with self.subTest(value=value):
                 self.assertEqual(literal(value), text)
         with self.assertRaises(self.case_suite.SuiteError):
@@ -281,9 +291,9 @@ class CaseSuite(unittest.TestCase):
                             re.M | re.S)
         assert restore is not None
         # After the values, a kept text that is not a formula is written again as a text.
-        self.assertRegex(restore.group(0), r"If VarType\(AsTable\(mKept\(i\)\)\(r, c\)\) = vbString "
+        self.assertRegex(restore.group(0), r"If VarType\(Kept\(r, c\)\) = vbString "
                          r"Then\n\s+If Not IsFormula\(mFormulas\(i\)\(r, c\)\) Then\n\s+"
-                         r"PutValue InputArea\(i\)\.Cells\(r, c\), AsTable\(mKept\(i\)\)\(r, c\)")
+                         r"PutValue InputArea\(i\)\.Cells\(r, c\), Kept\(r, c\)")
         # A position sheet is kept, cleared and restored through the rows of its table,
         # as M_Main reads it, and not through a fixed number of rows.
         keep = re.search(r"^Private Sub KeepInputs\(.*?^End Sub$", self.text, re.M | re.S)
@@ -302,6 +312,59 @@ class CaseSuite(unittest.TestCase):
         # The same rule as M_Main.TableValues: the last row that holds a PositionID.
         main = (ROOT / "src" / "workbook" / "M_Main.bas").read_bytes().decode("cp1252")
         self.assertIn("LastRow = Sheet.Cells(Sheet.Rows.Count, Header.Column).End(xlUp).Row", main)
+
+    def test_the_kept_table_is_copied_once_per_area_not_once_per_cell(self) -> None:
+        # AsTable takes its Variant ByVal, so in VBA each call copies the whole array:
+        # called per cell, it copied about 500 million elements per case (#140).
+        for name in ("RestoreInputs", "InputDifferences"):
+            with self.subTest(name=name):
+                found = re.search(rf"^Private Function {name}\(.*?^End Function$", self.text,
+                                  re.M | re.S)
+                assert found is not None
+                body = found.group(0)
+                self.assertEqual(body.count("Kept = AsTable(mKept(i))"), 1)
+                self.assertNotIn("AsTable(mKept(i))(", body)
+                loop = body.index("For r = 1 To UBound(", body.index("Kept = AsTable(mKept(i))"))
+                self.assertGreater(loop, body.index("For i = 1 To INPUT_AREAS"))
+                self.assertNotIn("AsTable(", body[loop:])
+
+    def test_each_phase_of_each_case_is_timed_and_the_times_are_saved(self) -> None:
+        # The times show where a run spends its time (#143): each case ends every phase
+        # with a lap, in order, and CertifyCases saves them without raising.
+        phases = [name for name, _ in self.case_suite.PHASES]
+        laps = ["PH_KEEP", "PH_INPUTS", "PH_RUN", "PH_CHECK"]
+        for name, body in self.bodies.items():
+            if not name.startswith("Case"):
+                continue
+            with self.subTest(case=name):
+                case = re.search(r'TEST_Harness\.BeginCase "([^"]+)"', body)
+                assert case is not None
+                self.assertIn(f'StartTiming "{case.group(1)}"', body)
+                found = re.findall(r"^\s+Lap (PH_\w+)$", body, re.M)
+                self.assertEqual(found, laps)
+                self.assertLess(body.index("KeepInputs"), body.index("Lap PH_KEEP"))
+                self.assertLess(body.index("RunSSA_Silent()"), body.index("Lap PH_RUN"))
+                self.assertLess(body.index("CleanUp:"), body.index("Lap PH_CHECK"))
+                self.assertLess(body.index("Lap PH_CHECK"), body.index("RestoreInputs()"))
+                self.assertLess(body.index('"inputs-restored"'), body.index("EndTiming"))
+        restore = re.search(r"^Private Function RestoreInputs\(.*?^End Function$", self.text,
+                            re.M | re.S)
+        assert restore is not None
+        self.assertEqual(re.findall(r"^\s+Lap (PH_\w+)$", restore.group(0), re.M),
+                         ["PH_RESTORE_WRITE", "PH_RESTORE_COMPARE", "PH_RESTORE_CLEAR"])
+        self.assertEqual(phases, laps + ["PH_RESTORE_WRITE", "PH_RESTORE_COMPARE",
+                                         "PH_RESTORE_CLEAR"])
+        certify = re.search(r"^Public Sub CertifyCases\(.*?^End Sub$", self.text, re.M | re.S)
+        assert certify is not None
+        body = certify.group(0)
+        saved = body.index('SaveTiming Folder & "\\cases-timing.tsv"')
+        self.assertLess(body.index("TEST_Harness.SaveResults Folder"), saved)
+        self.assertLess(saved, body.index("TEST_Harness.EndCertification Folder"))
+        save = re.search(r"^Private Sub SaveTiming\(.*?^End Sub$", self.text, re.M | re.S)
+        assert save is not None
+        self.assertIn("On Error GoTo Failed", save.group(0))
+        self.assertIn("If Opened Then Close #FileNumber", save.group(0))
+        self.assertNotIn("Err.Raise", save.group(0))
 
     def test_the_cells_read_are_those_the_template_labels(self) -> None:
         assert openpyxl is not None
