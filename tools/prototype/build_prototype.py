@@ -1686,7 +1686,8 @@ def build_readme(ctx: Context) -> None:
          "issues are not recognised. Immaterial-currency aggregation (MAR40.24) is not offered."),
         ("Regime", "Basel MAR40 by default, or CRR (Article 325(2) of Regulation (EU) No 575/2013), set on Params; the "
          "headline of Results shows which one produced the figures. The CRR regime is not validated: every value is "
-         "illustrative, no Excel evidence exists for it, and a result is not a statement of compliance with the CRR."),
+         "illustrative, its cases ran in Excel on one commit and one host, and a result is not a statement of compliance "
+         "with the CRR."),
         ("Status", "Prototype: not validated for regulatory reporting, under either regime. Sample data are illustrative."),
     ], True)
     r += 1

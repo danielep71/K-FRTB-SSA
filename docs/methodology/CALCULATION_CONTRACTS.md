@@ -812,9 +812,10 @@ the transitional multiplier and the headline of `Results`.
   or change ([sources](SOURCES.md#decisions)).
 - The requirement is that of the positions entered. The workbook holds no
   trading book boundary and no other part of the capital framework.
-- The CRR regime changes step 5 and nothing else for now: its other rules are
-  those of MAR40 until each difference listed in the
-  [comparison](CRR_COMPARISON.md) is implemented.
+- Within this contract, the CRR regime changes step 5 only. Its rules for
+  the risk classes and the options are in `CALC-02` to `CALC-07` and
+  `CALC-09`, and the [comparison](CRR_COMPARISON.md) lists the differences
+  that are not implemented.
 - After `TransitionalEndDate` the factor is 1 and no finding is made: the
   transitional treatment has ended, and the requirement of step 3 is the
   result. `TransitionalEndDate` is read under the `CRR` regime only.
