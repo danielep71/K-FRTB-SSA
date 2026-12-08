@@ -9,7 +9,6 @@ documented assumption, and its contract says so.
 
 | ID | Title | Issuer | Version or date | Locator | Local copy | SHA-256 of the copy | Status | Verified by | Verified on |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| *Illustrative:* `SRC-01` | Example regulation | Example authority | 2026-01-01 | Official publication reference or URL | — | — | `unverified` | — | — |
 | `SRC-02` | Basel Framework, chapter MAR40, *Simplified standardised approach* | Basel Committee on Banking Supervision, published by the Bank for International Settlements | In force from 2023-01-01; last update 2024-07-05; status *Current* when verified | <https://www.bis.org/committees/bcbs/basel-framework/standard/mar/40/inforce/2023-01-01/published/2024-07-05> | — | — | `verified` | Daniele Penza | 2026-11-16 |
 | `SRC-03` | *Amendment to the capital accord to incorporate market risks*, updated November 2005, Part C.2, the worked example of the general market risk of interest rate instruments | Basel Committee on Banking Supervision, published by the Bank for International Settlements | Originally released 1996-01-04, modified 1997-09, updated 2005-11-14; published 2005-11-15; status *Superseded* by the Basel Framework | <https://www.bis.org/publ/bcbs119.pdf> (the publication page links the PDF of 63 pages, <https://www.bis.org/publications/200511-standards-amendment-capital-accord-incorporate-market-risks.pdf>) | — | — | `verified` | Daniele Penza | 2026-11-19 |
 | `SRC-04` | Regulation (EU) No 575/2013 (the CRR), consolidated text: Part Three, Title IV, Articles 325 to 361, with Articles 94 and 104c | European Parliament and Council; consolidated text of the Publications Office of the European Union, on EUR-Lex | Consolidated version of 2026-01-01 (document `02013R0575-20260101`, version 020.001), which holds the amendments of Regulation (EU) 2024/1623 (M17), Delegated Regulation (EU) 2024/2795 (M18) and Delegated Regulation (EU) 2025/1496 (M21), and the corrigendum of 2025-04-16 to Regulation (EU) 2024/1623 (C8); the text states that it has no legal effect | <https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02013R0575-20260101> | — | — | `verified` | Daniele Penza | 2026-11-20 |
@@ -28,10 +27,7 @@ treat: the banking book positions subject to foreign exchange or commodity
 risk are in the market risk requirement, and the others are not. `SRC-03` is
 registered for the printed values of one worked example, and no rule cites it:
 its document is superseded by `SRC-02`, and the example is only a published
-value that a case compares the maturity method with. The illustrative `SRC-01` stays with the illustrative test cases that cite it,
-which the example suite of the test harness reads
-([the project's suites](TEST_HARNESS.md#the-projects-suites)); no rule of
-the workbook cites it.
+value that a case compares the maturity method with.
 
 `SRC-04` to `SRC-08` are the texts of the CRR regime of the milestone v0.3.0
 ([the decisions of #74](VALIDATION_PLAN.md#decisions)): the simplified
@@ -105,7 +101,7 @@ in that directory, by convention, is ordinary documentation that Git and
 editors treat as text; the register stays here.
 
 - Name each copy `<ID>_<short-title>.<extension>`, for example
-  `SRC-01_example-regulation.pdf`.
+  `SRC-02_basel-framework-mar40.pdf`.
 - Record its SHA-256 in the register (`sha256sum`, or `certutil -hashfile
   FILE SHA256` on Windows).
 - Store a copy only if its terms allow redistribution: the copy goes with
@@ -181,3 +177,4 @@ for commodities risk and 1.20 for FX risk.
 | 2026-11-21 | `SRC-09` and `SRC-10` are the technical standards of Article 325(9), and the table of the standards says so; the entry of 2026-11-20 found no act | The act of 2023 was adopted under the mandate before CRR3 and amended in 2025; the search of 2026-11-20 looked for an act under the renewed mandate. Both acts specify the alternative approaches only, so the treatment under the simplified standardised approach stays an assumption | [85](https://github.com/danielep71/K-FRTB-SSA/issues/85) |
 | 2026-11-21 | The chapters RBC25 and MAR12 of the Basel Framework are registered as `SRC-11` and `SRC-12`, and the Basel regime cites them for the book of a position only | MAR40 does not say which banking book positions are in its scope; RBC25.28 and MAR12.6 do, for both the alternative and the simplified approaches. No copy is kept, as for `SRC-02` | [85](https://github.com/danielep71/K-FRTB-SSA/issues/85) |
 | 2026-11-21 | No copy of `SRC-04` to `SRC-10` is kept under `docs/methodology/sources/`, now that the terms of EUR-Lex are read | The terms allow a copy, with the source acknowledged and, for `SRC-04`, any change indicated. The Official Journal stays the authentic publication, and its locator with the SHA-256 of what was read finds the same text again; a copy would add several megabytes to every clone and check no rule better | [91](https://github.com/danielep71/K-FRTB-SSA/issues/91) |
+| 2026-12-07 | The illustrative entry `SRC-01` is removed | No test case or rule cites it any more: the illustrative test cases that did were removed with the illustrative calculation `CALC-01`. Its ID is not reused | [149](https://github.com/danielep71/K-FRTB-SSA/issues/149) |

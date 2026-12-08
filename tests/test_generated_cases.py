@@ -14,8 +14,7 @@ Out of scope, on purpose:
 - The VBA engine. It runs in Excel or in LibreOffice (tools/prototype/run_cases.py),
   never in this module, so these properties hold for the derivation only.
 - The option charge amounts (DS-10): the contracts state that the workbook checks none.
-- CALC-01 and CALC-09: CALC-01 is an illustrative stand-in, and CALC-09 reads its
-  months in order, so a shuffle changes its result by design.
+- CALC-09: it reads its months in order, so a shuffle changes its result by design.
 """
 
 from __future__ import annotations

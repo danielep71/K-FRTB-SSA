@@ -3,7 +3,7 @@
 Notable changes to this repository, from a user's point of view. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). It is
-neither a commit log nor release evidence. **No version has been released.**
+neither a commit log nor release evidence.
 
 ## 🧭 Maintenance policy
 
@@ -63,8 +63,22 @@ Use only the categories an entry needs.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-07
+
 ### Added
 
+- `VERSION`, which names 0.3.0, the first release. *Current status* in
+  `RELEASING.md`, the README and the website say that it is prepared and not
+  yet published: its tag and GitHub Release do not exist
+  ([#157](https://github.com/danielep71/K-FRTB-SSA/issues/157)).
+- The first tested environment in the host policy of `INSTALLATION.md`:
+  `2a195ee`, built from source and run in Microsoft 365 Excel 16.0 build 20527,
+  64-bit, on Windows 11 Enterprise 25H2, on 2026-12-07. The one-command run, the
+  **Debug → Compile VBAProject**, the five certifications, the round trip and
+  the host checks passed, and the engine matched the formula workbook in all
+  5782 cells compared. The *Host behaviour* table of the validation plan now
+  records `HB-05`, `HB-08` to `HB-13`, `HB-15` and `HB-17` as `measured` on that
+  host ([#22](https://github.com/danielep71/K-FRTB-SSA/issues/22)).
 - `python tools/devbuild/excel_run.py --smoke` runs the example suite and every
   project suite that `.github/excel-evidence-policy.json` does not mark
   `"smoke": false`, which today leaves out the `cases` suite only. In
@@ -354,8 +368,8 @@ Use only the categories an entry needs.
   evidence policy lists it with its results file, `cases-results.json`. The
   project has its first accuracy contract, `ACC-02`, a draft on the overall
   net open position and the requirement of the FX calculation. The suite
-  passes in LibreOffice, where the contract holds; it has not run in Excel
-  (#21).
+  passes in LibreOffice, where the contract holds, and in Excel on `2a195ee`
+  (#21, [#22](https://github.com/danielep71/K-FRTB-SSA/issues/22)).
 
 - The workbook's VBA tests run under the test harness, as two suites. The
   `core` suite, 11 cases and 90 assertions in `tests/modules/TEST_Suite.bas`,
@@ -442,6 +456,33 @@ Use only the categories an entry needs.
 
 ### Changed
 
+- The status documents, `README.md`, `index.html`, `docs/PROTOTYPE.md`, the
+  calculation contracts, the test cases guide, the validation matrix and the
+  social preview, no longer say that nothing has run in Excel: they name the
+  commit `2a195ee` and the host it compiled and passed on, or link the tested
+  environments of `INSTALLATION.md`. The limits that still hold stay:
+  `2a195ee` is not a release candidate, so no rule is
+  *Validated*; the `CRR` regime is not validated; and `HB-01`, `HB-06`,
+  `HB-07`, `HB-14` and `HB-16` are still assumed
+  ([#154](https://github.com/danielep71/K-FRTB-SSA/issues/154)).
+- `docs/PROTOTYPE.md` gives the counts of the registered cases: 49 cases, 47
+  with a JSON fixture and 827 expected values, of which 811 are
+  `illustrative`, in place of 44, 43, 823 and 807
+  ([#156](https://github.com/danielep71/K-FRTB-SSA/issues/156)).
+- The example dataset, calculation, test cases and accuracy contract that
+  only illustrated the formats are gone: `DS-01`, the contract-template
+  example `CALC-01`, the source `SRC-01`, the cases
+  `illustrative-format-example` and `illustrative-file-import-example` with
+  their derivation scripts, and `ACC-01`. The project's own entries replace
+  them; the contract template of `CALCULATION_CONTRACTS.md` is now a
+  placeholder. The example suite no longer reads the fixtures folder: it has
+  13 cases and 31 assertions, and its `results.json` holds an empty list. The
+  relation tests now run on `CORE_ForeignExchange.NetOpenPositionCharge`
+  instead of a stand-in total: zero input, homogeneity, symmetry of the long
+  and short sums and monotonicity, each with its corruption check. The run of
+  [#22](https://github.com/danielep71/K-FRTB-SSA/issues/22) on `2a195ee`
+  includes this change
+  ([#149](https://github.com/danielep71/K-FRTB-SSA/issues/149)).
 - `python tools/devbuild/excel_run.py` runs unattended: in the Excel instance
   it starts, and only there, it sets `AutomationSecurity` to
   `msoAutomationSecurityLow` before it opens the workbook, so its macros run
@@ -598,6 +639,27 @@ Use only the categories an entry needs.
 
 ### Fixed
 
+- Four statements that the Excel run of `2a195ee` and the implemented `CRR`
+  rules had made out of date: `docs/PROTOTYPE.md` no longer says that the
+  prototype never ran in Excel; the `Regime` row of the template's `README`
+  sheet no longer says that no Excel evidence exists for the `CRR` regime, and
+  `src/workbook/Template.xlsx` is rebuilt; `CALCULATION_CONTRACTS.md` no longer
+  says that the other rules of the `CRR` regime are those of MAR40, and points
+  to `CALC-02` to `CALC-07` and `CALC-09`; and a typo in the row of `HB-08` of
+  the validation plan is corrected. Step 1 of `RELEASING.md` now says that the
+  changelog section is dated the day in UTC on which its pull request is
+  merged. The maintenance audit of 0.3.0 found them; no calculation changed
+  ([#160](https://github.com/danielep71/K-FRTB-SSA/issues/160)).
+- The generated test module `tests/modules/TEST_Cases.bas` now writes every
+  number as the VBE keeps it (`HB-19`). The VBE gives a `Double` literal with
+  more than 15 digits after the decimal point an exponent, and writes a whole
+  number given as `105000.0` as `105000#`, so the module exported after a
+  compile in Excel differed from its source in four lines and the round trip
+  of the host checks failed. `number_literal` of `tools/prototype/case_suite.py`
+  now rounds to 15 significant digits first and writes those forms; the values
+  are unchanged. Measured in Excel 16.0 build 20527 on `355f459`; the Excel run
+  of [#22](https://github.com/danielep71/K-FRTB-SSA/issues/22) is redone on
+  this change ([#151](https://github.com/danielep71/K-FRTB-SSA/issues/151)).
 - A run of `tools/devbuild/excel_run.py` that reaches its `--timeout` no longer
   leaves its Excel running. The timeout ends PowerShell before the block that
   quits Excel, so the instance stayed open, *Not responding*, with the workbook
@@ -634,9 +696,10 @@ Use only the categories an entry needs.
   not take `UserInterfaceOnly` off a sheet and a `Protect` that omits the
   argument keeps what an earlier `AllowWriting` applied, so the first Excel
   run saw the write accepted. The `probes` suite now has 8 cases and 54
-  assertions. The `cases` suite stopped at its 20th case in that run; the fix
-  for it was not run in Excel
-  ([#126](https://github.com/danielep71/K-FRTB-SSA/issues/126)).
+  assertions. The `cases` suite stopped at its 20th case in that run; with the
+  fix, it passed in Excel on `2a195ee`
+  ([#126](https://github.com/danielep71/K-FRTB-SSA/issues/126),
+  [#22](https://github.com/danielep71/K-FRTB-SSA/issues/22)).
 - The formula workbook that `tools/prototype/build_prototype.py` writes reads
   a currency code of `FX_Table`, a direction and a rate type without the
   blanks at their ends and without regard to case, as the engine does. Before,
@@ -708,4 +771,5 @@ Use only the categories an entry needs.
 - The pull request guide no longer says that Codex needs an environment to
   review: it reviews this repository's pull requests without one (#10).
 
-[Unreleased]: https://github.com/danielep71/K-FRTB-SSA/commits/main
+[Unreleased]: https://github.com/danielep71/K-FRTB-SSA/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/danielep71/K-FRTB-SSA/releases/tag/v0.3.0

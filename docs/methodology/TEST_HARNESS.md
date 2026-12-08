@@ -13,8 +13,8 @@ records.
 | Module | Holds |
 | --- | --- |
 | `tests/modules/TEST_Harness.bas` | The run lifecycle (`BeginRun`, `BeginCase`, `RecordCaseError`, `EndRun`), the assertions (`AssertEqualDouble`, `AssertNear`, `AssertEqualText`, `AssertTrue`, `AssertErrorValue`, `AssertRaised`, with `WithinTolerance` as the comparison rule), the log (`Say`, `Echo`, `SaveLog`, `LastResult`), the [results](#results) (`RecordResult`, `SaveResults`), recovery (`ResetTests`) and certification (`BeginCertification`, `CertifyRun`, `EndCertification`) |
-| `tests/modules/TEST_Examples.bas` | The example suite: one case per kind of assertion, one case that reads the illustrative [test cases](TEST_CASES.md) and records their totals, and the reference implementation of the [cleanup pattern](../VBA_HOUSE_STYLE.md#operation-and-cleanup-outcomes) with its failure paths. It holds no calculation of the workbook |
-| `tests/modules/TEST_Relations.bas` | The illustrative [relation tests](#relation-tests), `RunRelationTests`: four relations of a stand-in total, each with its corruption check. It is not certified, and holds no calculation of the workbook |
+| `tests/modules/TEST_Examples.bas` | The example suite: one case per kind of assertion, and the reference implementation of the [cleanup pattern](../VBA_HOUSE_STYLE.md#operation-and-cleanup-outcomes) with its failure paths. It holds no calculation of the workbook |
+| `tests/modules/TEST_Relations.bas` | The [relation tests](#relation-tests), `RunRelationTests`: four relations of the FX requirement of `CALC-06`, run on `CORE_ForeignExchange.NetOpenPositionCharge`, each with its corruption check. It is not certified |
 | `tests/modules/TEST_Suite.bas` | The `core` suite, one of [the project's suites](#the-projects-suites): the engine's procedures and the worksheet functions on inputs written in each case. It reads and writes no sheet |
 | `tests/modules/TEST_Workbook.bas` | The `workbook` suite: the whole calculation through the workbook's entry points, on the sample data of the template. It rewrites the output sheets |
 | `tests/modules/TEST_Probes.bas` | The `probes` suite: what the workbook relies on Excel to do, one case for each behaviour of the [Host behaviour](VALIDATION_PLAN.md#host-behaviour) table that a procedure can observe. It tests no calculation |
@@ -48,8 +48,8 @@ that computes an output of an accuracy contract also records it with
 results in the suite's own results file.
 
 The example suite's entry points take the full path of `tests/fixtures/` in
-the checkout, from which its results case reads the illustrative test cases:
-`RunExampleTests "<fixtures>"`, and so on.
+the checkout, as every certification entry point does, although none of its
+cases reads it: `RunExampleTests "<fixtures>"`, and so on.
 
 ## Run outcomes
 
@@ -98,7 +98,9 @@ entry point:
    active, or while recovery is required.
 2. Each mode runs. Its error is recorded, not raised, and its log is saved,
    so that every log is written whatever the run did. After the normal run,
-   `SaveResults` saves its results as `results.json`.
+   `SaveResults` saves its results as `results.json`. The example suite
+   records none, so the file holds an empty list: the evidence policy still
+   names it.
 3. `CertifyRun` records how the run reached its caller. The normal run must
    pass and be complete. Each deliberate failure must reach its caller as
    `ERR_TEST_FAILED` with a description. This is the self-test that a failed
@@ -125,8 +127,8 @@ the names of its two logs and, when it records results, of its results file.
 Each suite saves its results in a file of its own: `BeginRun` clears the
 results, so `SaveResults` writes only those of its own suite's run, and a
 project suite writing `results.json` would replace the example suite's file.
-A suite that records no result calls no `SaveResults` and names no results
-file. Each suite declares its counts for the Office bitness the policy
+A project suite that records no result calls no `SaveResults` and names no
+results file. Each suite declares its counts for the Office bitness the policy
 supports: a case or assertion inside `#If Win64` counts only where that
 branch is compiled, and the check reads the suite the same way.
 
@@ -137,8 +139,7 @@ branch is compiled, and the check reads the suite the same way.
 The example suite tests the harness: its two failure modes show that a
 failing assertion and a skipped case are reported, and it holds no
 calculation of the workbook. I keep it beside the project's suites for that
-reason, with the illustrative test cases it reads and the illustrative
-entries of the guides that those cases cite. The workbook's own tests are
+reason. The workbook's own tests are
 four suites, so that the tests of the core need no workbook:
 
 | Suite | Module | What it runs | What it needs and changes |
@@ -146,7 +147,7 @@ four suites, so that the tests of the core need no workbook:
 | `core` | `TEST_Suite.bas` | The core procedures and the worksheet functions, on inputs written in each case: time bands, ladders, the four risk classes, the validation of rows and parameters, the netting of issues, the eligibility of the CRR approaches, alone and in the whole calculation, and the fingerprint | The VBA project only. It reads and writes no sheet |
 | `workbook` | `TEST_Workbook.bas` | `RunSSA_Silent`, `CheckStatus_Silent` and `ClearOutputs_Silent` on the template's sample data: the totals of the sample portfolio, a run that fails while it writes or while it reads, a position sheet over its capacity, the months of `Eligibility` under each regime and with an invalid month, and a parameter and a position changed after a run | The workbook with the template's sheets and sample data. It rewrites the output sheets and leaves them cleared. The cell and the name it changes for one operation are put back before it asserts; the regime, the total own funds and the last month end it changes for the eligibility are put back, and it asserts that as `inputs-restored` |
 | `probes` | `TEST_Probes.bas` | Eight probes of Excel's behaviour: an error value typed in an input cell and read as `#ERROR`, a text written into a cell that is not formatted as text, a range taken as a table, a date typed as a number in a cell formatted as a date and read with `Value2`, the protection of the sheets and of the cells, the status line on the other output sheets, and the save state after the status check | The workbook with the template's sheets and sample data. It appends rows under the four position tables and removes them, changes `ScalingIR` and `ThisWorkbook.Saved` for one check and puts both back, unprotects `Results` and protects it again for one write and applies `UserInterfaceOnly` to it again, rewrites the output sheets and leaves them cleared |
-| `cases` | `TEST_Cases.bas` | The 42 registered test cases of the calculations `CALC-02` to `CALC-09`: each case types the test case's inputs on the input sheets, runs `RunSSA_Silent` and compares every expected output with the cell that holds it | The workbook with the template's sheets. Each case replaces the reporting date and currency, the regime and the total own funds, the FX table, the option charges, the four position sheets and the month ends of `Eligibility`, then puts back what they held, values and formulas, and clears the output sheets, and asserts that as `inputs-restored` |
+| `cases` | `TEST_Cases.bas` | The 47 registered test cases of the calculations `CALC-02` to `CALC-09`: each case types the test case's inputs on the input sheets, runs `RunSSA_Silent` and compares every expected output with the cell that holds it | The workbook with the template's sheets. Each case replaces the reporting date and currency, the regime and the total own funds, the FX table, the option charges, the four position sheets and the month ends of `Eligibility`, then puts back what they held, values and formulas, and clears the output sheets, and asserts that as `inputs-restored` |
 
 Each suite has three entry points:
 
@@ -277,7 +278,7 @@ A relation test checks a property of the calculation that needs no external
 expected value: additivity, symmetry under a reordering of the inputs,
 monotonicity, or a zero input giving zero. It complements the
 [test cases](TEST_CASES.md), whose expected values come from a reference.
-`TEST_Relations.bas` shows the pattern on a stand-in total:
+`TEST_Relations.bas` holds four relations of the FX requirement of `CALC-06`:
 
 - **One case per relation.** The case computes the outputs the relation
   links, such as the total of two lists together and the totals of each, and
@@ -292,10 +293,14 @@ monotonicity, or a zero input giving zero. It complements the
 - **Fixed inputs.** The inputs are written in the case, so each run computes
   the same values and the expected counts hold.
 
-To test a calculation of the workbook, replace `IllustrativeTotal` with a
-call to its core procedure and the relations with those its
-[calculation contract](CALCULATION_CONTRACTS.md) implies, derived from the
-contract and never from the code under test. Run the suite
+Its cases call the core procedure of the shorthand method,
+`CORE_ForeignExchange.NetOpenPositionCharge`, through `FxCharge`: no position
+gives a zero charge, doubling every position doubles it, swapping the net
+long and net short sums leaves it unchanged, and raising the net long sum
+never lowers it. Each relation is derived from the
+[calculation contract](CALCULATION_CONTRACTS.md), never from the code under
+test. To test another calculation, add a case with a relation its contract
+implies. Run the suite
 with `TEST_Relations.RunRelationTests`. It is not listed in the evidence
 policy, so an Excel run does not certify it; to certify it, give it a
 certification entry point and a `suites` entry as above, with
@@ -311,10 +316,10 @@ point, compares the outputs with the case's expected values within the case's
 tolerance, and restores the sheets. The project's runner is the `cases` suite,
 `TEST_Cases.bas` ([the project's suites](#the-projects-suites)), whose cases
 have this shape. The suite's runner calls one case procedure per test case,
-`Case<Name>`, which follows this skeleton; it uses the workbook contract's
-illustrative `Inputs_Settings` area and `M_Run.RunCalculation` entry point,
-and the constant `SETTING_ROWS`, the number of rows the contract fixes for
-that area (one):
+`Case<Name>`, which follows this skeleton. The skeleton is generic: its
+`Inputs_Settings` area and `M_Run.RunCalculation` entry point are not names
+of this workbook, and `SETTING_ROWS` is the number of rows the contract fixes
+for that area (one):
 
 ```vb
 Private Sub CaseExample()
@@ -405,7 +410,7 @@ End Sub
 A volume benchmark times the calculation on a large synthetic input. Its
 timing depends on the host and its load, so it is never evidence that a
 figure is right, and it stays outside the certification. A benchmark module
-follows these conventions; the template ships none:
+follows these conventions; this repository has none yet:
 
 - **Name.** `TEST_Benchmark` plus a subject, such as
   `TEST_BenchmarkTotals`, in `tests/modules/`, so that a development build
@@ -595,15 +600,15 @@ project differ from the policy.
 
 The example suite exercises the harness itself: assertions, tolerances, error
 values, raised errors, completeness, cleanup, certification and the results
-file. Its results case reads the illustrative test cases, whose contract is
-illustrative, so a passing run validates no calculation of the workbook.
+file. It holds no calculation of the workbook, so a passing run validates
+none.
 Without Excel, `tests/test_vba_harness.py` checks what the source can show:
 - the example suite's counts equal its cases and assertions;
 - every case runs once with a unique identifier;
 - every record in this guide is written;
 - `EndCertification` writes the log before it raises;
-- the results case records exactly the outputs of the contracts' cases, from
-  files that exist;
+- the suites record exactly the outputs of the contracts' cases between
+  them: the `cases` suite records them all, and the example suite none;
 - the harness reads the stamp name the build writes;
 - the relation suite's counts equal its cases and assertions, and every
   relation case asserts both `holds` and `detects-corruption`;
