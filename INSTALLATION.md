@@ -36,8 +36,7 @@ Record each host on which a commit has been compiled and run:
 
 | Tested environment | Commit | Evidence |
 | --- | --- | --- |
-
-No commit of this repository has been compiled and run in Excel yet.
+| Microsoft 365 Excel 16.0 build 20527, channel not recorded, 64-bit, VBA7; Windows 11 Enterprise 25H2, OS build 26200.9974; the four default references; macro setting `ByUI`, run with `AutomationSecurity` set to `Low` in Excel's own instance; tested 2026-12-07 | `2a195ee` | `tools/devbuild/excel_run.py`: `excel-run: PASS`, `Binding: VERIFIED`. **Debug → Compile VBAProject**: `PASS`. The five certifications on the compiled workbook: `PASS`. The round trip with `tools/check_excel_run.py`: `PASS`. The [host checks](#host-checks-by-hand), steps 1 to 7: as expected; `compare_outputs.py` found 0 differences in 5782 cells. Report: [issue 22](https://github.com/danielep71/K-FRTB-SSA/issues/22#issuecomment-7494221690) |
 
 ## 🔖 Start from an exact revision
 
@@ -286,13 +285,13 @@ TEST_Examples.RunExampleTests "C:\path\to\checkout\tests\fixtures"
 ```
 
 It runs the example suite through `TEST_Harness` and writes one record per
-line. One case reads the illustrative test cases from that folder and
-records their totals as results. The two entry points below take the same
+line. No case reads that folder: every certification entry point takes it,
+so the example suite does too. The two entry points below take the same
 argument. A passing run ends with:
 
 <!-- BEGIN generated: example-suite-results -->
 ```text
-RESULT=PASS; suite=examples; operation=PASS; completeness=COMPLETE; cases=14; assertions=34; failures=0; cleanup=PASS; recovery=NONE
+RESULT=PASS; suite=examples; operation=PASS; completeness=COMPLETE; cases=13; assertions=31; failures=0; cleanup=PASS; recovery=NONE
 ```
 
 Anything else, or the error *Suite examples did not pass*, is a failure.
@@ -301,7 +300,7 @@ Two more entry points show the failure paths and are expected to fail:
 | Entry point | Expected end |
 | --- | --- |
 | `TEST_Examples.RunExampleTestsWithInjectedFailure` | `RESULT=FAIL`, `operation=FAIL`, `completeness=COMPLETE`, `failures=1`, then *Suite examples did not pass* |
-| `TEST_Examples.RunExampleTestsWithSkippedCase` | `RESULT=FAIL`, `operation=PASS`, `completeness=INCOMPLETE`, `cases=13`, `assertions=32`, `failures=1`, then *Suite examples did not pass* |
+| `TEST_Examples.RunExampleTestsWithSkippedCase` | `RESULT=FAIL`, `operation=PASS`, `completeness=INCOMPLETE`, `cases=12`, `assertions=29`, `failures=1`, then *Suite examples did not pass* |
 <!-- END generated: example-suite-results -->
 
 - **Complete log.** The Immediate window keeps only its last 200 lines
@@ -493,7 +492,7 @@ accuracy contracts, as step 3 says.
    checked, not the binding of steps 7 and 9. Such a workbook has no
    `build_commit` stamp, so `SaveResults` writes an empty commit, which the
    [accuracy check](docs/methodology/TEST_HARNESS.md#results) rejects: while
-   the commit holds `tests/accuracy/contracts.json`, as the template does, the
+   the commit holds `tests/accuracy/contracts.json`, as this repository's does, the
    run of a workbook imported by hand ends `excel-run: FAIL` with *commit is
    not a full lower-case commit SHA*, whatever else it shows.
 4. **Compile** with **Debug → Compile VBAProject**.
@@ -509,8 +508,8 @@ accuracy contracts, as step 3 says.
    suite normally, with the injected failure and with the skipped case, and
    saves each complete log as `examples.log`, `injected.log` and
    `skipped.log`. After the normal run it saves `results.json`: the
-   results that run recorded, with the commit of the workbook's
-   `build_commit` stamp. Then it writes `certification.log`. Each run prints a
+   results that run recorded, none for this suite, with the commit of the
+   workbook's `build_commit` stamp. Then it writes `certification.log`. Each run prints a
    `SAVED=` line: the normal run with `error=0`, the two failure runs with
    the error *Suite examples did not pass*. Those errors are recorded, not
    raised, so that every log is written. The certification ends with
@@ -624,8 +623,8 @@ also rebuilds the commit in a temporary Git worktree:
 It cannot see Excel: the host record, from the operator to the outcome, is
 the runner's own record. A PASS says the evidence is consistent
 with the commit. It validates a calculation only as far as its accuracy
-contracts and their reference values do; the illustrative contract `ACC-01`
-validates none.
+contracts and their reference values do, and every contract is still a
+draft.
 
 ### Host checks by hand
 
@@ -671,7 +670,10 @@ calculation sheets.
    [By hand](#by-hand) that export every component and run
    `tools/check_excel_run.py` on the export, for the same commit, and record
    the `Note:` lines: each is a re-cased identifier (`HB-01`) or a
-   difference.
+   difference. A number that the VBE writes in another form, such as
+   `5.00000016666667E-02` for `0.0500000016666667` (`HB-19`), is reported
+   as a difference, not a note: write the literal in the form the VBE keeps,
+   in the generator when the module is generated.
 6. **Protection, before and after a run (`HB-15`).** Open a fresh copy of the
    workbook, and before you run anything: type in a cell of `Results` that
    holds a label, which Excel must refuse, and in a yellow cell of

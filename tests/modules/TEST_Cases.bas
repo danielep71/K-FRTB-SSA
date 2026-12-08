@@ -5378,8 +5378,8 @@ Private Sub CaseIllustrativeEligibilityLimits()
             "eligibility_size_94", "DS-11", "2026-09", Actual
     'Compare eligibility_share_94 of 2026-09 with its expected value and record it
         Actual = NumberOf(RowCell(NM_EL_HEADER, 6, 14))
-        TEST_Harness.AssertNear "eligibility-share-94-of-2026-09", 0.0500000016666667, Actual, _
-            0.000000001, 0.000000001
+        TEST_Harness.AssertNear "eligibility-share-94-of-2026-09", 5.00000016666667E-02, _
+            Actual, 0.000000001, 0.000000001
         TEST_Harness.RecordResult "illustrative-eligibility-limits", vbNullString, _
             "eligibility_share_94", "DS-11", "2026-09", Actual
     'Compare eligibility_run_94 of 2026-09 with its expected value and record it
@@ -5729,7 +5729,7 @@ Private Sub CaseIllustrativeEligibilitySampleMonths()
             "eligibility_size_325a", "DS-11", "2026-09", Actual
     'Compare eligibility_share_325a of 2026-09 with its expected value and record it
         Actual = NumberOf(RowCell(NM_EL_HEADER, 24, 8))
-        TEST_Harness.AssertNear "eligibility-share-325a-of-2026-09", 0.0600583090379009, _
+        TEST_Harness.AssertNear "eligibility-share-325a-of-2026-09", 6.00583090379009E-02, _
             Actual, 0.000000001, 0.000000001
         TEST_Harness.RecordResult "illustrative-eligibility-sample-months", vbNullString, _
             "eligibility_share_325a", "DS-11", "2026-09", Actual
@@ -5757,7 +5757,7 @@ Private Sub CaseIllustrativeEligibilitySampleMonths()
             "eligibility_size_94", "DS-11", "2026-09", Actual
     'Compare eligibility_share_94 of 2026-09 with its expected value and record it
         Actual = NumberOf(RowCell(NM_EL_HEADER, 24, 14))
-        TEST_Harness.AssertNear "eligibility-share-94-of-2026-09", 0.00501457725947522, _
+        TEST_Harness.AssertNear "eligibility-share-94-of-2026-09", 5.01457725947522E-03, _
             Actual, 0.000000001, 0.000000001
         TEST_Harness.RecordResult "illustrative-eligibility-sample-months", vbNullString, _
             "eligibility_share_94", "DS-11", "2026-09", Actual
@@ -10104,7 +10104,7 @@ Private Sub CaseIllustrativeIrBook()
             "DS-06", "B-1", Actual
     'Compare ir_weighted_position of B-1 with its expected value and record it
         Actual = NumberOf(RowCell(NM_IR_CALC_HEADER, 1, 11))
-        TEST_Harness.AssertNear "ir-weighted-position-of-b-1", 105000.0, Actual, 0.000001, _
+        TEST_Harness.AssertNear "ir-weighted-position-of-b-1", 105000, Actual, 0.000001, _
             0.000000001
         TEST_Harness.RecordResult "illustrative-ir-book", vbNullString, _
             "ir_weighted_position", "DS-06", "B-1", Actual

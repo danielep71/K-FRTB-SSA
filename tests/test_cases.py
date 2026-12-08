@@ -762,10 +762,9 @@ class Runner(unittest.TestCase):
 
     tool: Any
 
-    def test_it_runs_the_cases_of_the_project_and_not_the_illustrative_examples(self) -> None:
+    def test_it_runs_every_case_of_the_project(self) -> None:
         names = [case["id"] for case in self.tool.cases([])]
         self.assertEqual(len(names), 47)
-        self.assertNotIn("illustrative-format-example", names)
         self.assertEqual([case["id"] for case in self.tool.cases(["mar40-61-table-9"])],
                          ["mar40-61-table-9"])
 

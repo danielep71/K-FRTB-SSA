@@ -218,14 +218,30 @@ def text_literal(value: str) -> str:
     return '"' + value.replace('"', '""') + '"'
 
 
+# The most digits after the decimal point that the VBE keeps in a fixed literal.
+FIXED_DECIMALS = 15
+
+
 def number_literal(value: float) -> str:
-    """A number as the VBE keeps it: at most 15 significant digits, no exponent."""
+    """A number as the VBE keeps it, rounded to 15 significant digits (HB-19).
+    A whole number is written without a decimal point, with # from the Long
+    range on, and with an exponent from 1E+15; any other number is written
+    fixed while it has at most 15 digits after the decimal point, and with an
+    exponent otherwise, as 5.00000016666667E-02."""
     number = float(value)
     if number != number or number in (float("inf"), float("-inf")):
         raise SuiteError(f"not a finite number: {value!r}")
+    number = float(f"{number:.15g}")
+    decimal = Decimal(repr(number))
     if number == int(number) and abs(number) < 1e15:
         return str(int(number)) + ("" if abs(number) < 2 ** 31 else "#")
-    return format(Decimal(repr(float(f"{number:.15g}"))), "f")
+    digits = decimal.normalize().as_tuple().digits
+    exponent = decimal.adjusted()
+    if exponent < 15 and len(digits) - 1 - exponent <= FIXED_DECIMALS:
+        return format(decimal, "f")
+    mantissa = str(digits[0]) + ("." + "".join(map(str, digits[1:])) if len(digits) > 1 else "")
+    return (("-" if number < 0 else "") + mantissa
+            + f"E{'-' if exponent < 0 else '+'}{abs(exponent):02d}")
 
 
 def date_literal(value: str) -> str | None:

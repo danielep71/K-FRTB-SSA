@@ -4,19 +4,6 @@
   "min_holdout_cases": 3,
   "contracts": [
     {
-      "id": "ACC-01",
-      "calculation": "CALC-01",
-      "regime": "illustrative",
-      "quantities": ["illustrative_total_notional_amount"],
-      "metric": "absolute",
-      "threshold": 0.000001,
-      "provenance": "Format example only: the double-precision bound of the illustrative cases' own tolerance. Not a guarantee of any rule",
-      "status": "draft",
-      "decision": null,
-      "calibration_cases": ["illustrative-format-example"],
-      "holdout_cases": ["illustrative-file-import-example"]
-    },
-    {
       "id": "ACC-02",
       "calculation": "CALC-06",
       "regime": "MAR40 as in force from 2023-01-01: the shorthand method, with net positions of at most 1e9 in the reporting currency",
