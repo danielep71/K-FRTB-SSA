@@ -1,9 +1,9 @@
 # 🧮 The prototype
 
 This guide is for you if you want to use the workbook, or to understand what
-it does before you read its contracts. It is a prototype: I have run it only
-in LibreOffice's VBA mode, never in Excel, and I have not validated it for
-regulatory reporting. It calculates under two regimes, Basel MAR40 and the EU
+it does before you read its contracts. It is a prototype: it has run in
+LibreOffice's VBA mode and, on one commit and one host, in Excel, and I have
+not validated it for regulatory reporting. It calculates under two regimes, Basel MAR40 and the EU
 CRR, and the CRR regime is not validated either. [What has been
 checked](#what-has-been-checked) says what exists.
 

@@ -112,8 +112,8 @@ and record it as a deviation.
 
 In a task pull request into the release branch:
 
-- move the `[Unreleased]` entries into `## [X.Y.Z] - YYYY-MM-DD`, and add its
-  link reference, `[X.Y.Z]: https://github.com/OWNER/REPOSITORY/releases/tag/vX.Y.Z`;
+- move the `[Unreleased]` entries into `## [X.Y.Z] - YYYY-MM-DD`, dated the
+  day in UTC on which this pull request is merged, and add its link reference, `[X.Y.Z]: https://github.com/OWNER/REPOSITORY/releases/tag/vX.Y.Z`;
 - keep an empty `## [Unreleased]` section, with its link reference changed to
   `https://github.com/OWNER/REPOSITORY/compare/vX.Y.Z...HEAD`;
 - create `VERSION`, or update it, to `X.Y.Z`;

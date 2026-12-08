@@ -639,6 +639,17 @@ Use only the categories an entry needs.
 
 ### Fixed
 
+- Four statements that the Excel run of `2a195ee` and the implemented `CRR`
+  rules had made out of date: `docs/PROTOTYPE.md` no longer says that the
+  prototype never ran in Excel; the `Regime` row of the template's `README`
+  sheet no longer says that no Excel evidence exists for the `CRR` regime, and
+  `src/workbook/Template.xlsx` is rebuilt; `CALCULATION_CONTRACTS.md` no longer
+  says that the other rules of the `CRR` regime are those of MAR40, and points
+  to `CALC-02` to `CALC-07` and `CALC-09`; and a typo in the row of `HB-08` of
+  the validation plan is corrected. Step 1 of `RELEASING.md` now says that the
+  changelog section is dated the day in UTC on which its pull request is
+  merged. The maintenance audit of 0.3.0 found them; no calculation changed
+  ([#160](https://github.com/danielep71/K-FRTB-SSA/issues/160)).
 - The generated test module `tests/modules/TEST_Cases.bas` now writes every
   number as the VBE keeps it (`HB-19`). The VBE gives a `Double` literal with
   more than 15 digits after the decimal point an exponent, and writes a whole
