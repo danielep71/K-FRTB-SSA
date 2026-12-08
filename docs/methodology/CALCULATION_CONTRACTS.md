@@ -8,8 +8,10 @@ result it defines is a `behavior-change`.
 The workbook calculates the own funds requirement for market risk under the
 simplified standardised approach of `SRC-02`, the Basel Framework's chapter
 MAR40 ([sources](SOURCES.md)). It is a prototype: the rules below are
-implemented, none is validated, and nothing was run in Excel
-([validation plan](VALIDATION_PLAN.md)).
+implemented and none is validated. Excel has run them on one host, at a commit
+that is not a release candidate
+([tested environments](../../INSTALLATION.md#%EF%B8%8F-host-policy),
+[validation plan](VALIDATION_PLAN.md)).
 
 ## Common rules
 
@@ -116,7 +118,7 @@ No parameter is listed as not yet verified.
 
 Copy this section for each calculation.
 
-### *Illustrative:* `CALC-01` Example calculation
+### `CALC-NN` Title of the calculation
 
 **Purpose:** what the figure is, and where it is reported.
 
@@ -124,13 +126,13 @@ Copy this section for each calculation.
 
 | Input | Dataset and field | Unit |
 | --- | --- | --- |
-| Example amount | `DS-01.notional` | Currency of `DS-01.currency` |
+| Name of the input | `DS-NN.field` | Unit, or currency of `DS-NN.currency` |
 
 **Rules:**
 
 | Step | Rule | Source |
 | --- | --- | --- |
-| 1 | Example: sum the notional amounts | `SRC-01`, Article 1(1) |
+| 1 | What the step does | `SRC-NN`, the paragraph that states it |
 
 - **Step:** a whole number, once per step. A test case's `rule` and a
   traceability row name step 2 as `CALC-NN.2`, and
@@ -140,7 +142,7 @@ Copy this section for each calculation.
 
 | Output | Quantity | Unit | Scope | Rounding |
 | --- | --- | --- | --- | --- |
-| Example total | `illustrative_total_notional_amount` | Reporting currency | Whole calculation | None |
+| Name of the output | `output_quantity` | Reporting currency | Whole calculation | None |
 
 - **Quantity:** the lower snake case name that the test cases' expected
   files and the accuracy contracts use for the output
@@ -810,9 +812,10 @@ the transitional multiplier and the headline of `Results`.
   or change ([sources](SOURCES.md#decisions)).
 - The requirement is that of the positions entered. The workbook holds no
   trading book boundary and no other part of the capital framework.
-- The CRR regime changes step 5 and nothing else for now: its other rules are
-  those of MAR40 until each difference listed in the
-  [comparison](CRR_COMPARISON.md) is implemented.
+- Within this contract, the CRR regime changes step 5 only. Its rules for
+  the risk classes and the options are in `CALC-02` to `CALC-07` and
+  `CALC-09`, and the [comparison](CRR_COMPARISON.md) lists the differences
+  that are not implemented.
 - After `TransitionalEndDate` the factor is 1 and no finding is made: the
   transitional treatment has ended, and the requirement of step 3 is the
   result. `TransitionalEndDate` is read under the `CRR` regime only.
@@ -967,3 +970,4 @@ rows of `CALC-09` in the [traceability table](VALIDATION_PLAN.md#traceability).
 | 2026-11-16 | The zones are offset in the order 1 and 2, 2 and 3, then 1 and 3 | MAR40.28 allows the offsetting between zones and gives its disallowances, not its order. The prototype was built so | [18](https://github.com/danielep71/K-FRTB-SSA/issues/18) |
 | 2026-11-16 | The user converts derivatives into positions, classifies issuers and calculates option charges | The workbook is a calculator of the charges of MAR40 on positions already expressed as the chapter requires. What it does not decide is listed as a limit of each contract | [18](https://github.com/danielep71/K-FRTB-SSA/issues/18) |
 | 2026-11-21 | A position row has a book, and a blank book is the trading book. Under both regimes the non-trading book rows of `CALC-05` and `CALC-06` are calculated as trading book ones, at the value entered, and those of `CALC-03` and `CALC-04` are excluded, with a warning (`C17`); the book is tested after the PositionID, so an excluded row needs no other valid field. Article 495u is documented, not a parameter | Article 325(1) of the CRR, RBC25.28 and MAR12.6 put the foreign exchange and commodity risk of the non-trading book in the scope, and only that risk. `SRC-09` and `SRC-10` value those positions for the alternative approaches only, so the value entered is an assumption. An excluded row is out of the scope, not invalid. The workbook calculates Article 325(2) for every position, which is what Article 495u allows | [85](https://github.com/danielep71/K-FRTB-SSA/issues/85) |
+| 2026-12-07 | The illustrative contract `CALC-01` is removed, and the contract template keeps placeholders in its place | Every calculation of the workbook has its own contract, `CALC-02` onwards, and no test case cites `CALC-01` any more. Its ID is not reused | [149](https://github.com/danielep71/K-FRTB-SSA/issues/149) |

@@ -9,8 +9,7 @@ Option Private Module
 '==============================================================================
 ' PURPOSE
 '   Neutral example suite of TEST_Harness: one case per kind of assertion,
-'   one case that records the results of the illustrative test cases, and
-'   the reference implementation of the cleanup pattern of
+'   and the reference implementation of the cleanup pattern of
 '   docs/VBA_HOUSE_STYLE.md (Operation and cleanup outcomes) with its
 '   failure-path cases. Nothing here is a calculation of the workbook or a
 '   regulatory value
@@ -38,14 +37,15 @@ Option Private Module
 '     - CertifyExamples certifies all three modes and saves their logs, the
 '       certification log and the results of the normal run as the evidence of
 '       an Excel run
-'   Each takes the folder of the test cases, tests/fixtures/ of the checkout.
+'   Each takes the folder of the test cases, tests/fixtures/ of the checkout,
+'   as the certification entry point of every suite does; no case of this
+'   suite reads it.
 '
-'   RunSuite runs fourteen cases in a fixed order between BeginRun and
+'   RunSuite runs thirteen cases in a fixed order between BeginRun and
 '   EndRun:
 '     - six cases, one per kind of assertion: exact double, absolute
 '       tolerance, relative tolerance, exact text, error value and raised
 '       error
-'     - one case that records the results of the illustrative test cases
 '     - seven cases of the cleanup pattern: success, primary error kept,
 '       partial capture, change failure, primary error only, each restoration
 '       failure and cleanup-only failure
@@ -65,8 +65,7 @@ Option Private Module
 '   Option Private Module keeps the entry points out of the workbook's
 '   external surface, and Option Explicit requires explicit declarations
 '
-'   State: owns the mode and the fixtures folder of the running suite. Reads
-'   the illustrative test cases of tests/fixtures/. RunExampleOperation
+'   State: owns the mode of the running suite. RunExampleOperation
 '   changes Application.Calculation and Application.ScreenUpdating and
 '   restores them before it returns, on the success and the error path
 '
@@ -79,7 +78,7 @@ Option Private Module
 '   Author: Daniele Penza
 '
 ' UPDATED
-'   2026-11-04
+'   2026-12-07
 '==============================================================================
 
 '------------------------------------------------------------------------------
@@ -87,8 +86,8 @@ Option Private Module
 '------------------------------------------------------------------------------
     'A complete run starts every case and evaluates every assertion once
     Private Const SUITE_NAME            As String = "examples"  'Suite identifier in the RUN records
-    Private Const EXPECTED_CASES        As Long = 14            'Cases of a complete run
-    Private Const EXPECTED_ASSERTIONS   As Long = 34            'Assertions of a complete run
+    Private Const EXPECTED_CASES        As Long = 13            'Cases of a complete run
+    Private Const EXPECTED_ASSERTIONS   As Long = 31            'Assertions of a complete run
 
     'Test-only errors of the example procedures, literals equal to vbObjectError + n (see TEST_Harness)
     Private Const ERR_EXAMPLE_INVALID   As Long = &H80040FF0    'vbObjectError + 4080: Input outside the domain
@@ -96,16 +95,11 @@ Option Private Module
     Private Const ERR_EXAMPLE_RESTORE   As Long = &H80040FF2    'vbObjectError + 4082: Simulated restore failure
     Private Const ERR_CLEANUP_FAILED    As Long = &H80040FF3    'vbObjectError + 4083: Only the cleanup failed
     Private Const ERR_EXAMPLE_HOST      As Long = &H80040FF4    'vbObjectError + 4084: Simulated capture/change failure
-    Private Const ERR_EXAMPLE_FIXTURE   As Long = &H80040FF5    'vbObjectError + 4085: Test case file not as expected
-
-    'The quantity of the illustrative test cases (tests/expected/)
-    Private Const ILLUSTRATIVE_QUANTITY As String = "illustrative_total_notional_amount"    'Quantity of each total
 
 '------------------------------------------------------------------------------
 ' PRIVATE STATE
 '------------------------------------------------------------------------------
     Private mMode       As String   'NORMAL, INJECTED_FAILURE or SKIPPED_CASE
-    Private mFixtures   As String   'Folder of the test cases, tests/fixtures/
 
 
 '
@@ -131,7 +125,7 @@ Public Sub RunExampleTests( _
 ' INPUTS
 '   Fixtures
 '     Full path of tests/fixtures/ in the checkout, without a trailing
-'     separator
+'     separator. No case of this suite reads it
 '
 ' RETURNS
 '   Nothing
@@ -152,14 +146,14 @@ Public Sub RunExampleTests( _
 '   None
 '
 ' UPDATED
-'   2026-11-04
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' RUN SUITE
 '------------------------------------------------------------------------------
     'Run every case in the normal mode
-        RunSuite "NORMAL", Fixtures
+        RunSuite "NORMAL"
 
 End Sub
 
@@ -197,14 +191,14 @@ Public Sub RunExampleTestsWithInjectedFailure( _
 '   None
 '
 ' UPDATED
-'   2026-11-04
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' RUN SUITE
 '------------------------------------------------------------------------------
     'Run every case with the exact-double expectation made wrong
-        RunSuite "INJECTED_FAILURE", Fixtures
+        RunSuite "INJECTED_FAILURE"
 
 End Sub
 
@@ -244,14 +238,14 @@ Public Sub RunExampleTestsWithSkippedCase( _
 '   None
 '
 ' UPDATED
-'   2026-11-04
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' RUN SUITE
 '------------------------------------------------------------------------------
     'Run every case except the last one
-        RunSuite "SKIPPED_CASE", Fixtures
+        RunSuite "SKIPPED_CASE"
 
 End Sub
 
@@ -279,7 +273,7 @@ Public Sub CertifyExamples( _
 '
 '   Fixtures
 '     Full path of tests/fixtures/ in the same checkout, without a trailing
-'     separator
+'     separator. No case of this suite reads it
 '
 ' RETURNS
 '   Nothing
@@ -306,7 +300,7 @@ Public Sub CertifyExamples( _
 '   None
 '
 ' UPDATED
-'   2026-11-04
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -319,11 +313,11 @@ Public Sub CertifyExamples( _
 ' CERTIFY RUNS
 '------------------------------------------------------------------------------
     'Certify the normal run, which must pass, and save its results
-        CertifyMode "NORMAL", True, Folder & "\examples.log", Fixtures
+        CertifyMode "NORMAL", True, Folder & "\examples.log"
         TEST_Harness.SaveResults Folder & "\results.json"
     'Certify the two deliberate failure modes, which must fail
-        CertifyMode "INJECTED_FAILURE", False, Folder & "\injected.log", Fixtures
-        CertifyMode "SKIPPED_CASE", False, Folder & "\skipped.log", Fixtures
+        CertifyMode "INJECTED_FAILURE", False, Folder & "\injected.log"
+        CertifyMode "SKIPPED_CASE", False, Folder & "\skipped.log"
 
 '------------------------------------------------------------------------------
 ' END CERTIFICATION
@@ -342,8 +336,7 @@ End Sub
 '
 
 Private Sub RunSuite( _
-    ByVal Mode As String, _
-    ByVal Fixtures As String)
+    ByVal Mode As String)
 '
 '------------------------------------------------------------------------------
 '                                  RUN SUITE
@@ -359,14 +352,11 @@ Private Sub RunSuite( _
 '   Mode
 '     NORMAL, INJECTED_FAILURE or SKIPPED_CASE
 '
-'   Fixtures
-'     Folder of the test cases, as RunExampleTests
-'
 ' RETURNS
 '   Nothing
 '
 ' BEHAVIOR
-'   Stores the mode and the fixtures folder, begins the run with the expected
+'   Stores the mode, begins the run with the expected
 '   counts, calls the cases in order (the last one only when the mode is not
 '   SKIPPED_CASE), clears the stored state and ends the run
 '
@@ -378,10 +368,10 @@ Private Sub RunSuite( _
 '   TEST_Harness (BeginRun, EndRun) and the Case procedures of this module
 '
 ' NOTES
-'   Sets mMode and mFixtures, which it clears before EndRun
+'   Sets mMode, which it clears before EndRun
 '
 ' UPDATED
-'   2026-11-04
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -394,9 +384,8 @@ Private Sub RunSuite( _
 '------------------------------------------------------------------------------
 ' START RUN
 '------------------------------------------------------------------------------
-    'Keep the mode and the fixtures folder for the cases
+    'Keep the mode for the cases
         mMode = Mode
-        mFixtures = Fixtures
     'Begin the run with the expected counts; a refusal propagates directly
         TEST_Harness.BeginRun SUITE_NAME, Mode, EXPECTED_CASES, EXPECTED_ASSERTIONS
 
@@ -416,7 +405,6 @@ Private Sub RunSuite( _
         CaseExactText
         CaseErrorValue
         CaseRaisedError
-        CaseIllustrativeResults
         CaseCleanupRestoresState
         CaseCleanupKeepsPrimaryError
         CaseCleanupPartialCapture
@@ -436,7 +424,6 @@ Finish:
         On Error GoTo 0
     'Clear the stored state
         mMode = vbNullString
-        mFixtures = vbNullString
     'End the run, which reports the outcome and raises it unless the run passed
         TEST_Harness.EndRun ErrNumber, ErrSource, ErrDescription
 
@@ -462,8 +449,7 @@ End Sub
 Private Sub CertifyMode( _
     ByVal Mode As String, _
     ByVal MustPass As Boolean, _
-    ByVal Path As String, _
-    ByVal Fixtures As String)
+    ByVal Path As String)
 '
 '------------------------------------------------------------------------------
 '                                 CERTIFY MODE
@@ -486,9 +472,6 @@ Private Sub CertifyMode( _
 '   Path
 '     File that receives the log of the run
 '
-'   Fixtures
-'     Folder of the test cases, as RunExampleTests
-'
 ' RETURNS
 '   Nothing
 '
@@ -508,7 +491,7 @@ Private Sub CertifyMode( _
 '   None
 '
 ' UPDATED
-'   2026-11-02
+'   2026-12-07
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -522,7 +505,7 @@ Private Sub CertifyMode( _
 '------------------------------------------------------------------------------
     'Run the suite, whose error is captured instead of raised
         On Error Resume Next
-        RunSuite Mode, Fixtures
+        RunSuite Mode
     'Keep the error that ended the run
         RunErrorNumber = Err.Number
         RunErrorDescription = Err.Description
@@ -986,120 +969,6 @@ Private Sub CaseRaisedError()
         On Error GoTo CaseFailed
     'Assert that no error was raised
         TEST_Harness.AssertRaised "valid-input", 0, RaisedError
-
-'------------------------------------------------------------------------------
-' EXIT PROCEDURE
-'------------------------------------------------------------------------------
-    'Exit before the error handler
-        Exit Sub
-
-'------------------------------------------------------------------------------
-' ERROR HANDLER
-'------------------------------------------------------------------------------
-CaseFailed:
-    'Record the error as a failure of the case, so that the other cases still run
-        TEST_Harness.RecordCaseError
-
-End Sub
-
-Private Sub CaseIllustrativeResults()
-
-'
-'------------------------------------------------------------------------------
-'                          CASE ILLUSTRATIVE RESULTS
-'------------------------------------------------------------------------------
-' PURPOSE
-'   The results of an Excel run: read the illustrative test cases from the
-'   fixtures folder, add up the notional amounts of each, and record each
-'   total with TEST_Harness.RecordResult, for the accuracy contract ACC-01
-'   (tests/accuracy/contracts.json). tools/check_accuracy.py compares the
-'   totals with their expected values; this case checks only that each file
-'   held amounts. 3 assertions.
-'
-' WHY THIS EXISTS
-'   Records the results of an Excel run for the accuracy contract, which
-'   tools/check_accuracy.py compares with the expected values of the test
-'   cases
-'
-' INPUTS
-'   None
-'
-' RETURNS
-'   Nothing
-'
-' BEHAVIOR
-'   Adds up the notional amounts of the JSON example and of the CRLF and LF
-'   variants of the file-import example, asserts that each file held
-'   amounts, and records each total under the quantity
-'   ILLUSTRATIVE_QUANTITY
-'
-' ERROR POLICY
-'   An error that escapes the case is recorded with RecordCaseError of
-'   TEST_Harness, so that the remaining cases still run
-'
-' DEPENDENCIES
-'   TEST_Harness (BeginCase, AssertTrue, RecordResult, RecordCaseError);
-'   FixturePath, SumJsonNumbers, SumCsvColumn
-'
-' NOTES
-'   The total of a file is a sum of amounts read as text, not a calculation of the workbook
-'
-' UPDATED
-'   2026-11-03
-'------------------------------------------------------------------------------
-
-'------------------------------------------------------------------------------
-' DECLARE
-'------------------------------------------------------------------------------
-    Dim Total   As Double   'Sum of the notional amounts of one file
-    Dim Records As Long     'Amounts read from that file
-
-'------------------------------------------------------------------------------
-' INITIALIZE
-'------------------------------------------------------------------------------
-    'Send any error of the case to its handler
-        On Error GoTo CaseFailed
-    'Open the case with its identifier
-        TEST_Harness.BeginCase "illustrative-results"
-
-'------------------------------------------------------------------------------
-' RECORD THE JSON EXAMPLE
-'------------------------------------------------------------------------------
-    'Add up the notional amounts of the JSON example
-        Total = SumJsonNumbers(FixturePath("illustrative-format-example.json"), _
-            "notional_amount", Records)
-    'Require that the file held amounts
-        TEST_Harness.AssertTrue "format-example-amounts", Records > 0, _
-            "illustrative-format-example.json holds no notional_amount"
-    'Record the total for the accuracy contract
-        TEST_Harness.RecordResult "illustrative-format-example", vbNullString, _
-            ILLUSTRATIVE_QUANTITY, vbNullString, vbNullString, Total
-
-'------------------------------------------------------------------------------
-' RECORD THE CRLF VARIANT
-'------------------------------------------------------------------------------
-    'Add up the notional amounts of the file with CR LF line endings
-        Total = SumCsvColumn(FixturePath( _
-            "illustrative-file-import-example/crlf-line-endings/positions.csv"), "notional", Records)
-    'Require that the file held amounts
-        TEST_Harness.AssertTrue "crlf-variant-amounts", Records > 0, _
-            "the crlf-line-endings positions.csv holds no notional amount"
-    'Record the total for the accuracy contract
-        TEST_Harness.RecordResult "illustrative-file-import-example", "crlf-line-endings", _
-            ILLUSTRATIVE_QUANTITY, vbNullString, vbNullString, Total
-
-'------------------------------------------------------------------------------
-' RECORD THE LF VARIANT
-'------------------------------------------------------------------------------
-    'Add up the notional amounts of the file with LF line endings
-        Total = SumCsvColumn(FixturePath( _
-            "illustrative-file-import-example/lf-line-endings/positions.csv"), "notional", Records)
-    'Require that the file held amounts
-        TEST_Harness.AssertTrue "lf-variant-amounts", Records > 0, _
-            "the lf-line-endings positions.csv holds no notional amount"
-    'Record the total for the accuracy contract
-        TEST_Harness.RecordResult "illustrative-file-import-example", "lf-line-endings", _
-            ILLUSTRATIVE_QUANTITY, vbNullString, vbNullString, Total
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -1885,363 +1754,6 @@ Private Function ExampleSquareRoot( _
 '------------------------------------------------------------------------------
     'Return the square root
         ExampleSquareRoot = Sqr(Value)
-
-End Function
-
-Private Function FixturePath( _
-    ByVal Relative As String) _
-    As String
-'
-'------------------------------------------------------------------------------
-'                             COMPOSE FIXTURE PATH
-'------------------------------------------------------------------------------
-' PURPOSE
-'   The full path of a file of tests/fixtures/, given relative to it with
-'   "/" separators. The separator is the one the fixtures folder uses: "/"
-'   when it has only forward slashes, as in LibreOffice on Linux, otherwise
-'   "\"
-'
-' WHY THIS EXISTS
-'   The same relative path must work on a Windows host and on the Linux host
-'   of LibreOffice
-'
-' INPUTS
-'   Relative
-'     Path of a file below tests/fixtures/, with "/" separators
-'
-' RETURNS
-'   The full path, with the separator of the fixtures folder
-'
-' BEHAVIOR
-'   Requires the fixtures folder, chooses the separator from the folder and
-'   joins the folder and the relative path, with its separators replaced
-'
-' ERROR POLICY
-'   Raises ERR_EXAMPLE_FIXTURE when no fixtures folder was passed to the
-'   running suite
-'
-' DEPENDENCIES
-'   mFixtures
-'
-' NOTES
-'   None
-'
-' UPDATED
-'   2026-11-03
-'------------------------------------------------------------------------------
-
-'------------------------------------------------------------------------------
-' DECLARE
-'------------------------------------------------------------------------------
-    Dim Separator   As String   'Path separator of the fixtures folder
-
-'------------------------------------------------------------------------------
-' VALIDATE INPUTS
-'------------------------------------------------------------------------------
-    'Require the fixtures folder of the running suite
-        If Len(mFixtures) = 0 Then
-            Err.Raise ERR_EXAMPLE_FIXTURE, "TEST_Examples.FixturePath", _
-                "No fixtures folder: pass the full path of tests/fixtures."
-        End If
-
-'------------------------------------------------------------------------------
-' COMPOSE PATH
-'------------------------------------------------------------------------------
-    'Use a backslash unless the folder has only forward slashes
-        Separator = "\"
-        If InStr(mFixtures, "/") > 0 And InStr(mFixtures, "\") = 0 Then
-            Separator = "/"
-        End If
-    'Join the folder and the relative path, with the separator of the folder
-        FixturePath = mFixtures & Separator & Replace(Relative, "/", Separator)
-
-End Function
-
-Private Function ReadFixture( _
-    ByVal Path As String) _
-    As String
-'
-'------------------------------------------------------------------------------
-'                                 READ FIXTURE
-'------------------------------------------------------------------------------
-' PURPOSE
-'   The bytes of an ASCII test case file, as text with its line endings kept
-'
-' WHY THIS EXISTS
-'   The fixtures are read as bytes so that CR LF and LF endings stay as they
-'   are, and a byte above 127 is refused
-'
-' INPUTS
-'   Path
-'     Full path of the file
-'
-' RETURNS
-'   The content of the file
-'
-' BEHAVIOR
-'   Opens the file for binary read, reads it whole, closes it and requires
-'   every character to be ASCII
-'
-' ERROR POLICY
-'   A missing or unreadable file raises the file error; a byte above 127
-'   raises ERR_EXAMPLE_FIXTURE. The file is closed first
-'
-' DEPENDENCIES
-'   None
-'
-' NOTES
-'   None
-'
-' UPDATED
-'   2026-11-03
-'------------------------------------------------------------------------------
-
-'------------------------------------------------------------------------------
-' DECLARE
-'------------------------------------------------------------------------------
-    Dim FileNumber          As Integer  'Handle of the open file
-    Dim Text                As String   'Content of the file
-    Dim Index               As Long     'Position in Text
-    Dim ErrorNumber         As Long     'File error number
-    Dim ErrorSource         As String   'File error source
-    Dim ErrorDescription    As String   'File error description
-
-'------------------------------------------------------------------------------
-' READ FILE
-'------------------------------------------------------------------------------
-    'Open with Access Read, which raises on a missing file instead of creating it
-        FileNumber = FreeFile
-        Open Path For Binary Access Read As #FileNumber
-    'Send an error of the read to the handler, which closes the file
-        On Error GoTo ReadFailed
-    'Read the whole file and close it
-        Text = Space$(LOF(FileNumber))
-        Get #FileNumber, , Text
-        Close #FileNumber
-    'Restore normal error handling
-        On Error GoTo 0
-
-'------------------------------------------------------------------------------
-' REQUIRE ASCII
-'------------------------------------------------------------------------------
-    'Reject any character above 127
-        For Index = 1 To Len(Text)
-            If AscW(Mid$(Text, Index, 1)) > 127 Or AscW(Mid$(Text, Index, 1)) < 0 Then
-                Err.Raise ERR_EXAMPLE_FIXTURE, "TEST_Examples.ReadFixture", _
-                    Path & " is not ASCII at byte " & CStr(Index) & "."
-            End If
-        Next Index
-
-'------------------------------------------------------------------------------
-' RETURN TEXT
-'------------------------------------------------------------------------------
-    'Return the text with its line endings kept
-        ReadFixture = Text
-
-'------------------------------------------------------------------------------
-' EXIT PROCEDURE
-'------------------------------------------------------------------------------
-    'Exit before the error handler
-        Exit Function
-
-'------------------------------------------------------------------------------
-' ERROR HANDLER
-'------------------------------------------------------------------------------
-ReadFailed:
-    'Capture the file error before any other call
-        ErrorNumber = Err.Number
-        ErrorSource = Err.Source
-        ErrorDescription = Err.Description
-    'Restore normal error handling
-        On Error GoTo 0
-    'Close the file
-        Close #FileNumber
-    'Raise the file error again
-        Err.Raise ErrorNumber, ErrorSource, ErrorDescription
-
-End Function
-
-Private Function SumJsonNumbers( _
-    ByVal Path As String, _
-    ByVal Key As String, _
-    ByRef Records As Long) _
-    As Double
-'
-'------------------------------------------------------------------------------
-'                             ADD UP JSON NUMBERS
-'------------------------------------------------------------------------------
-' PURPOSE
-'   The sum of every number that follows "Key": in a JSON fixture, and how
-'   many there are. Enough for the illustrative fixture, whose amounts are
-'   plain numbers; not a JSON parser
-'
-' WHY THIS EXISTS
-'   CaseIllustrativeResults needs the total of the notional amounts of the
-'   illustrative JSON test case
-'
-' INPUTS
-'   Path
-'     Full path of the JSON fixture
-'
-'   Key
-'     Name of the field, without quotes
-'
-'   Records
-'     Output: the number of values added up
-'
-' RETURNS
-'   The sum of the numbers that follow the key
-'
-' BEHAVIOR
-'   Reads the fixture, looks for the key and its colon, and for each match
-'   adds Val of the text after it and counts it. Val reads the number with a
-'   period as the decimal separator, whatever the regional settings, and
-'   skips the blanks
-'
-' ERROR POLICY
-'   Raises what ReadFixture raises
-'
-' DEPENDENCIES
-'   ReadFixture
-'
-' NOTES
-'   None
-'
-' UPDATED
-'   2026-11-03
-'------------------------------------------------------------------------------
-
-'------------------------------------------------------------------------------
-' DECLARE
-'------------------------------------------------------------------------------
-    Dim Text        As String   'Content of the fixture
-    Dim Marker      As String   'The key and its colon
-    Dim Position    As Long     'Position of the next marker
-    Dim Total       As Double   'Sum so far
-
-'------------------------------------------------------------------------------
-' READ FIXTURE
-'------------------------------------------------------------------------------
-    'Read the fixture and build the marker to look for
-        Text = ReadFixture(Path)
-        Marker = """" & Key & """:"
-    'Start the count from zero
-        Records = 0
-
-'------------------------------------------------------------------------------
-' ADD UP VALUES
-'------------------------------------------------------------------------------
-    'Add each number after a marker; Val reads a period as the decimal separator and skips blanks
-        Position = InStr(1, Text, Marker, vbBinaryCompare)
-        Do While Position > 0
-            Total = Total + Val(Mid$(Text, Position + Len(Marker)))
-            Records = Records + 1
-            Position = InStr(Position + Len(Marker), Text, Marker, vbBinaryCompare)
-        Loop
-    'Return the sum
-        SumJsonNumbers = Total
-
-End Function
-
-Private Function SumCsvColumn( _
-    ByVal Path As String, _
-    ByVal Column As String, _
-    ByRef Records As Long) _
-    As Double
-'
-'------------------------------------------------------------------------------
-'                              ADD UP CSV COLUMN
-'------------------------------------------------------------------------------
-' PURPOSE
-'   The sum of one column of a comma-separated file with a header row, and
-'   how many rows there are. Lines end in CR LF or LF; empty lines are
-'   ignored. Enough for the illustrative positions file, whose fields hold
-'   no comma or quote; not a general CSV reader
-'
-' WHY THIS EXISTS
-'   CaseIllustrativeResults needs the total of the notional amounts of the
-'   illustrative file-import test case, which has CR LF and LF variants
-'
-' INPUTS
-'   Path
-'     Full path of the CSV fixture
-'
-'   Column
-'     Name of the column in the header row
-'
-'   Records
-'     Output: the number of rows added up
-'
-' RETURNS
-'   The sum of the column over the rows
-'
-' BEHAVIOR
-'   Reads the fixture, drops the CR characters, splits it into lines, finds
-'   the column in the header and adds up Val of that field in each line that
-'   is not empty
-'
-' ERROR POLICY
-'   Raises ERR_EXAMPLE_FIXTURE when the header lacks Column or a row lacks
-'   the field; raises what ReadFixture raises
-'
-' DEPENDENCIES
-'   ReadFixture
-'
-' NOTES
-'   None
-'
-' UPDATED
-'   2026-11-03
-'------------------------------------------------------------------------------
-
-'------------------------------------------------------------------------------
-' DECLARE
-'------------------------------------------------------------------------------
-    Dim Lines   As Variant  'The file's lines
-    Dim Header  As Variant  'The header's fields
-    Dim Fields  As Variant  'One row's fields
-    Dim Target  As Long     'Index of Column, -1 until found
-    Dim Index   As Long     'Line or field index
-    Dim Total   As Double   'Sum so far
-
-'------------------------------------------------------------------------------
-' FIND COLUMN
-'------------------------------------------------------------------------------
-    'Split the file into lines whatever the line endings, and the first line into fields
-        Lines = Split(Replace(ReadFixture(Path), vbCr, vbNullString), vbLf)
-        Header = Split(Lines(0), ",")
-    'Find the index of the column in the header
-        Target = -1
-        For Index = 0 To UBound(Header)
-            If Header(Index) = Column Then
-                Target = Index
-            End If
-        Next Index
-    'Reject a header without the column
-        If Target < 0 Then
-            Err.Raise ERR_EXAMPLE_FIXTURE, "TEST_Examples.SumCsvColumn", _
-                Path & " has no column " & Column & "."
-        End If
-
-'------------------------------------------------------------------------------
-' ADD UP VALUES
-'------------------------------------------------------------------------------
-    'Start the count from zero
-        Records = 0
-    'Add the field of each line that is not empty, and reject a line that lacks it
-        For Index = 1 To UBound(Lines)
-            If Len(Lines(Index)) > 0 Then
-                Fields = Split(Lines(Index), ",")
-                If UBound(Fields) < Target Then
-                    Err.Raise ERR_EXAMPLE_FIXTURE, "TEST_Examples.SumCsvColumn", _
-                        Path & " line " & CStr(Index + 1) & " has no " & Column & "."
-                End If
-                Total = Total + Val(Fields(Target))
-                Records = Records + 1
-            End If
-        Next Index
-    'Return the sum
-        SumCsvColumn = Total
 
 End Function
 

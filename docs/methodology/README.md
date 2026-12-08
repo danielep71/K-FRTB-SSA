@@ -71,11 +71,12 @@ The workbook's scope, feature by feature:
 
 ## Filling in the guides
 
-The tables of project entries start with entries marked *Illustrative*:
-sources, datasets and their fields, validation rules, calculations, the
-support matrix, the validation matrix and traceability rows, sheets, defined
-names, areas and operations. Replace those entries with the project's own and
-keep the columns. The data contract's datasets and fields are edited in its
+The tables of project entries hold the project's own entries: sources,
+datasets and their fields, validation rules, calculations, the support
+matrix, the validation matrix and traceability rows, sheets, defined names,
+areas and operations. Keep the columns when you add one. An entry marked
+*Illustrative* is an example that only an `illustrative-` test case may use;
+none is left. The data contract's datasets and fields are edited in its
 [machine-readable contract](DATA_CONTRACT.md#machine-readable-contract), which
 renders their tables. Tables that define a format or a status, such as the
 traceability statuses, describe the method and have no illustrative entry.

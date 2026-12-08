@@ -547,7 +547,7 @@ options of `Protect` and clears a protected sheet only after it is
 unprotected, so `AllowWriting` unprotects the sheet there. Excel never takes
 that path unless it refuses the call above, and then it refuses to unprotect a
 sheet with a password too. How Excel treats `UserInterfaceOnly` is
-`HB-15` of the validation plan, assumed until a run measures it.
+`HB-15` of the validation plan, measured in Excel 16.0 build 20527.
 
 ## Decisions
 
