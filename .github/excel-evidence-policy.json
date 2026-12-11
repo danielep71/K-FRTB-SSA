@@ -38,6 +38,15 @@
       "certification_log": "probes-certification.log"
     },
     {
+      "name": "host",
+      "source": "tests/modules/TEST_Host.bas",
+      "certification_entry_point": "CertifyHost",
+      "expected_cases": 1,
+      "expected_assertions": 2,
+      "log": "host.log",
+      "certification_log": "host-certification.log"
+    },
+    {
       "name": "cases",
       "source": "tests/modules/TEST_Cases.bas",
       "certification_entry_point": "CertifyCases",

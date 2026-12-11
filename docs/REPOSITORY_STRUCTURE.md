@@ -18,14 +18,14 @@ them are already set in `.gitattributes`, `.editorconfig` and `.gitignore`.
 | `.github/` | Workflows (`workflows/`) and the label scripts they run (`scripts/`); issue forms (`ISSUE_TEMPLATE/`) and the pull request template; the label catalogue `labels.json`; the Dependabot configuration and the hash-locked Python packages of the tests and checks, the configuration parser and openpyxl (`requirements.txt`); the binary allowlist `binary-allowlist.json`; the Excel evidence policy `excel-evidence-policy.json`; and, when needed, the expiring link exceptions `link-exceptions.json` | Present, without `link-exceptions.json` |
 | `docs/` | The [prototype guide](PROTOTYPE.md), governance, setup, structure, style and the API inventory; the templates of the release certification and milestone closeout records and the pre-release maintenance audit (`docs/release/`); and the license texts, the third-party notice and its machine-readable provenance (`docs/licenses/`) | Present |
 | `docs/assets/` | The repository's social preview image, `social-preview.png`, shown in the README and on the website, its editable source `social-preview.html`, and the [guide](assets/README.md) to rendering it; and the website's stylesheet, `site.css` | Present |
-| `docs/native-declarations.json` | The [register of native declarations](#native-declarations): each export a `Declare` imports, with its library, whether its zero result is ambiguous and, optionally, its ABI | Present, with no declaration |
+| `docs/native-declarations.json` | The [register of native declarations](#native-declarations): each export a `Declare` imports, with its library, whether its zero result is ambiguous and, optionally, its ABI | Present, with one export: `GetCurrentProcessId` of `kernel32`, with its ABI |
 | `docs/methodology/` | The [index](methodology/README.md) of the guides: sources, data contract and its machine-readable form `data-contract.json`, calculation contracts, [CRR comparison](methodology/CRR_COMPARISON.md), validation plan, test-case format, [workbook contract](methodology/WORKBOOK_CONTRACT.md) and [VBA test harness](methodology/TEST_HARNESS.md) | Present. The workbook contract describes the prototype; the other guides are still to fill in, with the illustrative dataset `DS-01` |
 | `docs/methodology/sources/` | Byte-preserved copies of regulatory sources | Reserved |
 | `docs/methodology/workbook-protection.json` | The [protection matrix](methodology/WORKBOOK_CONTRACT.md#protection) of `src/workbook/Template.xlsx`, added with the template | Present: every sheet of the template is protected, and the matrix states its input and locked ranges |
 | `docs/user-manual/` | Optional manual for workbook recipients, one folder per released version (`docs/user-manual/X.Y.Z/MANUAL.md`), built to the PDF attached to the release ([user manual](../RELEASING.md#user-manual)) | Reserved |
 | `src/core/` | Calculations and pure validation, host-independent standard modules | Present: the MAR40 engine, in the `CORE_` modules |
 | `src/classes/` | Host-independent classes, if the design needs them | Reserved |
-| `src/modules/` | The public facade: the supported entry points | Present: `FRTBSSA_Formulas`, the worksheet functions |
+| `src/modules/` | The public facade: the supported entry points | Present: `FRTBSSA_Formulas`, the worksheet functions of the calculation, and `FRTBSSA_Host`, the process identifier of the Excel instance |
 | `src/workbook/` | Excel adapters, `ThisWorkbook` and sheet document modules, and the optional macro-free `Template.xlsx`, laid out as the [workbook contract](methodology/WORKBOOK_CONTRACT.md) defines | Present: the adapter `M_Main` and `Template.xlsx`, which `tools/prototype/build_prototype.py` writes, with no document module |
 | `src/forms/` | UserForms, each `.frm` with its `.frx` | Reserved |
 | `tests/` | Python tests of the repository tooling (`test_*.py`) | Present |
@@ -86,7 +86,8 @@ review.
 
 [PUBLIC_API.txt](PUBLIC_API.txt) lists every `Public` declaration under
 `src/`, in two tiers: the supported tier holds the four worksheet
-functions of `FRTBSSA_Formulas`, and the project-public tier the other
+functions of `FRTBSSA_Formulas` and `FRTBSSA_ProcessId` of `FRTBSSA_Host`,
+and the project-public tier the other
 public declarations of the engine and the workbook adapters.
 
 - **`[supported]`:** the supported API, the public declarations of the
@@ -156,7 +157,8 @@ the implementation.
 ## Native declarations
 
 `docs/native-declarations.json` registers each native export that a
-`Declare` imports; it lists none yet.
+`Declare` imports; it lists one, `GetCurrentProcessId`, which
+`FRTBSSA_Host` declares.
 `python tools/check_vba_declares.py`, which **Repository integrity** runs,
 reports a `Declare` whose export it does not list or whose signature differs
 from the export's ABI, and holds every call to the error-capture rules of
