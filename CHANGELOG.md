@@ -63,6 +63,16 @@ Use only the categories an entry needs.
 
 ## [Unreleased]
 
+### Added
+
+- **A worksheet function with a native declaration**
+  ([issue 168](https://github.com/danielep71/K-FRTB-SSA/issues/168)):
+  `FRTBSSA_ProcessId` returns the process identifier of the Excel instance
+  that calculates the workbook. It calls `GetCurrentProcessId` of `kernel32`,
+  the first export registered in `docs/native-declarations.json`, with its
+  ABI. A fifth suite of the harness, `host`, checks it in Excel, and the
+  evidence policy lists it.
+
 ## [0.3.0] - 2026-12-07
 
 ### Added
