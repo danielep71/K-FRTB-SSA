@@ -337,6 +337,7 @@ from an entry point without arguments:
 | `core` | `TEST_Suite.RunCoreTests` | `RESULT=PASS; suite=core; operation=PASS; completeness=COMPLETE; cases=17; assertions=230; failures=0; cleanup=PASS; recovery=NONE` |
 | `workbook` | `TEST_Workbook.RunWorkbookTests` | `RESULT=PASS; suite=workbook; operation=PASS; completeness=COMPLETE; cases=5; assertions=56; failures=0; cleanup=PASS; recovery=NONE` |
 | `probes` | `TEST_Probes.RunProbeTests` | `RESULT=PASS; suite=probes; operation=PASS; completeness=COMPLETE; cases=8; assertions=54; failures=0; cleanup=PASS; recovery=NONE` |
+| `host` | `TEST_Host.RunHostTests` | `RESULT=PASS; suite=host; operation=PASS; completeness=COMPLETE; cases=1; assertions=2; failures=0; cleanup=PASS; recovery=NONE` |
 | `cases` | `TEST_Cases.RunCaseTests` | `RESULT=PASS; suite=cases; operation=PASS; completeness=COMPLETE; cases=47; assertions=874; failures=0; cleanup=PASS; recovery=NONE` |
 <!-- END generated: project-suite-results -->
 

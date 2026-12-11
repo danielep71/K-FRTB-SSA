@@ -179,7 +179,7 @@ python tools/run_tests.py
 ```
 
 runs the Python tests, one module per process. The workbook's own VBA tests
-are four suites of the [test harness](docs/methodology/TEST_HARNESS.md), each
+are five suites of the [test harness](docs/methodology/TEST_HARNESS.md), each
 with a certification entry point; recording an Excel run is described in
 [`INSTALLATION.md`](INSTALLATION.md). The tests write to the input and output
 sheets: never run them on real data.

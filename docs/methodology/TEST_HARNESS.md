@@ -18,9 +18,10 @@ records.
 | `tests/modules/TEST_Suite.bas` | The `core` suite, one of [the project's suites](#the-projects-suites): the engine's procedures and the worksheet functions on inputs written in each case. It reads and writes no sheet |
 | `tests/modules/TEST_Workbook.bas` | The `workbook` suite: the whole calculation through the workbook's entry points, on the sample data of the template. It rewrites the output sheets |
 | `tests/modules/TEST_Probes.bas` | The `probes` suite: what the workbook relies on Excel to do, one case for each behaviour of the [Host behaviour](VALIDATION_PLAN.md#host-behaviour) table that a procedure can observe. It tests no calculation |
+| `tests/modules/TEST_Host.bas` | The `host` suite: the worksheet function `FRTBSSA_ProcessId`, which calls the project's one native declaration. It reads and writes no sheet |
 | `tests/modules/TEST_Cases.bas` | The `cases` suite: every registered [test case](TEST_CASES.md) of the project, run in the workbook as an [end-to-end case runner](#end-to-end-case-runner) does. `tools/prototype/case_suite.py` writes it from the test cases; it is never edited |
 
-All seven use `Option Private Module`, so they never become part of the
+All eight use `Option Private Module`, so they never become part of the
 workbook's external surface. A production workbook contains none of them.
 
 A project suite follows the example suite: one `Case` procedure per case,
@@ -140,13 +141,14 @@ The example suite tests the harness: its two failure modes show that a
 failing assertion and a skipped case are reported, and it holds no
 calculation of the workbook. I keep it beside the project's suites for that
 reason. The workbook's own tests are
-four suites, so that the tests of the core need no workbook:
+five suites, so that the tests of the core need no workbook:
 
 | Suite | Module | What it runs | What it needs and changes |
 | --- | --- | --- | --- |
 | `core` | `TEST_Suite.bas` | The core procedures and the worksheet functions, on inputs written in each case: time bands, ladders, the four risk classes, the validation of rows and parameters, the netting of issues, the eligibility of the CRR approaches, alone and in the whole calculation, and the fingerprint | The VBA project only. It reads and writes no sheet |
 | `workbook` | `TEST_Workbook.bas` | `RunSSA_Silent`, `CheckStatus_Silent` and `ClearOutputs_Silent` on the template's sample data: the totals of the sample portfolio, a run that fails while it writes or while it reads, a position sheet over its capacity, the months of `Eligibility` under each regime and with an invalid month, and a parameter and a position changed after a run | The workbook with the template's sheets and sample data. It rewrites the output sheets and leaves them cleared. The cell and the name it changes for one operation are put back before it asserts; the regime, the total own funds and the last month end it changes for the eligibility are put back, and it asserts that as `inputs-restored` |
 | `probes` | `TEST_Probes.bas` | Eight probes of Excel's behaviour: an error value typed in an input cell and read as `#ERROR`, a text written into a cell that is not formatted as text, a range taken as a table, a date typed as a number in a cell formatted as a date and read with `Value2`, the protection of the sheets and of the cells, the status line on the other output sheets, and the save state after the status check | The workbook with the template's sheets and sample data. It appends rows under the four position tables and removes them, changes `ScalingIR` and `ThisWorkbook.Saved` for one check and puts both back, unprotects `Results` and protects it again for one write and applies `UserInterfaceOnly` to it again, rewrites the output sheets and leaves them cleared |
+| `host` | `TEST_Host.bas` | `FRTBSSA_ProcessId` twice: the identifier is positive and the same on the second call. The call loads the `Declare` of `GetCurrentProcessId` with the signature that `docs/native-declarations.json` registers | The VBA project only, on Windows. It reads and writes no sheet |
 | `cases` | `TEST_Cases.bas` | The 47 registered test cases of the calculations `CALC-02` to `CALC-09`: each case types the test case's inputs on the input sheets, runs `RunSSA_Silent` and compares every expected output with the cell that holds it | The workbook with the template's sheets. Each case replaces the reporting date and currency, the regime and the total own funds, the FX table, the option charges, the four position sheets and the month ends of `Eligibility`, then puts back what they held, values and formulas, and clears the output sheets, and asserts that as `inputs-restored` |
 
 Each suite has three entry points:
@@ -156,6 +158,7 @@ Each suite has three entry points:
 | `core` | `TEST_Suite.RunCoreTests` | `TEST_Suite.Test_RunCore` | `TEST_Suite.CertifyCore` |
 | `workbook` | `TEST_Workbook.RunWorkbookTests` | `TEST_Workbook.Test_RunWorkbook` | `TEST_Workbook.CertifyWorkbook` |
 | `probes` | `TEST_Probes.RunProbeTests` | `TEST_Probes.Test_RunProbes` | `TEST_Probes.CertifyProbes` |
+| `host` | `TEST_Host.RunHostTests` | `TEST_Host.Test_RunHost` | `TEST_Host.CertifyHost` |
 | `cases` | `TEST_Cases.RunCaseTests` | `TEST_Cases.Test_RunCases` | `TEST_Cases.CertifyCases` |
 
 - **Run.** Type it in the Immediate window. It ends as every run of the
@@ -168,7 +171,8 @@ Each suite has three entry points:
 - **Certify.** It takes the two arguments of `CertifyExamples`, and saves the
   suite's log and certification log: `core.log` and `core-certification.log`,
   `workbook.log` and `workbook-certification.log`, `probes.log` and
-  `probes-certification.log`, `cases.log` and `cases-certification.log`.
+  `probes-certification.log`, `host.log` and `host-certification.log`,
+  `cases.log` and `cases-certification.log`.
   The `cases` suite also saves the results it
   recorded, as `cases-results.json`; the others record none. The path of
   `tests/fixtures/` is not read: the inputs of every suite are in its module.
