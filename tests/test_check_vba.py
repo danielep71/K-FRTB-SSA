@@ -1544,6 +1544,35 @@ class PublicApiTest(unittest.TestCase):
                                           'Optional ByVal Text As String = " declare ") As String')])
         self.assertEqual(self.findings(api_files(facade, rows)), [])
 
+    def test_an_untracked_listed_component_is_named_as_untracked(self) -> None:
+        # A module in src/modules/ that Git does not track yet is read by no check:
+        # its rows are reported as untracked, not as missing from src/modules/.
+        with repository(api_files()) as root:
+            subprocess.run(["git", "-C", str(root), "rm", "-q", "--cached",
+                            "src/modules/DEMO_Api.bas"], check=True)
+            findings = [str(item) for item in check_vba_public_api.check(root)[0]]
+        self.assertTrue(findings)
+        self.assertFalse([item for item in findings if "not in src/modules/" in item
+                          or "stale signature record" in item], findings)
+        for kind, name, _ in API_ROWS:
+            with self.subTest(name=name):
+                self.assertIn("docs/PUBLIC_API.txt: listed declaration in "
+                              "src/modules/DEMO_Api.bas, which Git does not track, so no "
+                              "check read it; run git add src/modules/DEMO_Api.bas: "
+                              f"DEMO_Api\t{kind}\t{name}", findings)
+        # A signature record without its row is still stale: the untracked file
+        # never hides it.
+        records = "\n".join(line for line in api_inventory(API_ROWS).splitlines()
+                            if not line.startswith("DEMO_Api\t")) + "\n"
+        with repository(api_files(inventory=records)) as root:
+            subprocess.run(["git", "-C", str(root), "rm", "-q", "--cached",
+                            "src/modules/DEMO_Api.bas"], check=True)
+            findings = [str(item) for item in check_vba_public_api.check(root)[0]]
+        for kind, name, _ in API_ROWS:
+            with self.subTest(record=name):
+                self.assertIn("docs/PUBLIC_API.txt: stale signature record: "
+                              f"demo_api\t{kind.lower()}\t{name.lower()}", findings)
+
     def test_colon_separated_and_commented_statements(self) -> None:
         facade = API_FACADE.replace("Private mHidden As Long",
                                     "Private mHidden As Long: Public gExtra As Long ' note: x")
