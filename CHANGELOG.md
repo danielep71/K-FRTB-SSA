@@ -63,6 +63,15 @@ Use only the categories an entry needs.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The public API check names an untracked module**
+  ([issue 172](https://github.com/danielep71/K-FRTB-SSA/issues/172)): when
+  a module listed in `docs/PUBLIC_API.txt` is in its source directory but not
+  yet tracked by Git, `tools/check_vba_public_api.py` says so and gives the
+  `git add` to run, instead of reporting its declarations as missing from
+  `src/modules/` and their signature records as stale.
+
 ## [0.3.0] - 2026-12-07
 
 ### Added
