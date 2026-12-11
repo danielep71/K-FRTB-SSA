@@ -396,9 +396,11 @@ def inventory_findings(declarations: dict[Declaration, list[str]],
                                 f"so no check read it; run git add {path}: {listed}"
                                 if path else
                                 f"listed declaration not in {TIER_HOMES[home]}: {listed}"))
+    # A record is left out only when its row was reported as untracked above.
     findings.extend(Finding(INVENTORY, None, f"stale signature record: {folded}")
                     for folded in inventory.signatures
-                    if folded not in actual and folded.split("\t", 1)[0] not in untracked)
+                    if folded not in actual and not (folded in inventory.rows
+                                                     and folded.split("\t", 1)[0] in untracked))
     if not inventory.tiered and any(tier == PROJECT_PUBLIC for _, tier, _ in actual.values()):
         findings.append(Finding(INVENTORY, None, "the inventory has no tier heading, so it is "
                                                  "read as [supported] alone; list the other "
