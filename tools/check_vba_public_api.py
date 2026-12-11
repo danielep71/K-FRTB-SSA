@@ -20,12 +20,13 @@ from __future__ import annotations
 import argparse
 import re
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from check_vba_conditionals import reachable_sources
 from vba_lexer import (
+    VBA_SUFFIXES,
     Finding,
     logical_units,
     read_component,
@@ -352,8 +353,13 @@ def read_inventory(root: Path) -> tuple[Inventory, list[Finding]]:
 
 
 def inventory_findings(declarations: dict[Declaration, list[str]],
-                       inventory: Inventory) -> list[Finding]:
-    """Each tier and the source must list the same declarations with the same signatures."""
+                       inventory: Inventory,
+                       untracked: Mapping[str, str] | None = None) -> list[Finding]:
+    """Each tier and the source must list the same declarations with the same signatures.
+    ``untracked`` maps the folded name of a component whose file is in a source
+    directory but not tracked by Git to that file's path: a row of such a component
+    is reported as untracked, not as missing from its home."""
+    untracked = untracked or {}
     actual: dict[str, tuple[str, str, set[str]]] = {}
     for declaration in declarations:
         tier = tier_of(declaration.path)
@@ -381,17 +387,41 @@ def inventory_findings(declarations: dict[Declaration, list[str]],
                                                      f"{sorted(records[tier])!r}"))
         elif not records:
             findings.append(Finding(INVENTORY, None, f"signature record missing: {key}"))
-    findings.extend(Finding(INVENTORY, None, f"listed declaration not in {TIER_HOMES[tier]}: "
-                                             f"{row}")
-                    for folded, (tier, row) in inventory.rows.items() if folded not in actual)
+    for folded, (home, listed) in inventory.rows.items():
+        if folded in actual:
+            continue
+        path = untracked.get(folded.split("\t", 1)[0])
+        findings.append(Finding(INVENTORY, None,
+                                f"listed declaration in {path}, which Git does not track, "
+                                f"so no check read it; run git add {path}: {listed}"
+                                if path else
+                                f"listed declaration not in {TIER_HOMES[home]}: {listed}"))
     findings.extend(Finding(INVENTORY, None, f"stale signature record: {folded}")
-                    for folded in inventory.signatures if folded not in actual)
+                    for folded in inventory.signatures
+                    if folded not in actual and folded.split("\t", 1)[0] not in untracked)
     if not inventory.tiered and any(tier == PROJECT_PUBLIC for _, tier, _ in actual.values()):
         findings.append(Finding(INVENTORY, None, "the inventory has no tier heading, so it is "
                                                  "read as [supported] alone; list the other "
                                                  "public declarations of src/ under "
                                                  "[project-public]"))
     return findings
+
+
+def untracked_components(root: Path, tracked: Sequence[str]) -> dict[str, str]:
+    """The VBA files in the source directories that Git does not track, by the folded
+    name of their component: the checks never read them."""
+    known = {path.casefold() for path in tracked}
+    found: dict[str, str] = {}
+    for home in HOMES:
+        folder = root / home
+        if not folder.is_dir():
+            continue
+        for item in sorted(folder.rglob("*")):
+            relative = item.relative_to(root).as_posix()
+            if (item.is_file() and item.suffix.lower() in VBA_SUFFIXES
+                    and relative.casefold() not in known):
+                found.setdefault(item.stem.casefold(), relative)
+    return found
 
 
 def check(root: Path) -> tuple[list[Finding], int, int, int]:
@@ -407,7 +437,8 @@ def check(root: Path) -> tuple[list[Finding], int, int, int]:
     findings.extend(collisions(declarations))
     inventory, errors = read_inventory(root)
     findings.extend(errors)
-    findings.extend(inventory_findings(declarations, inventory))
+    findings.extend(inventory_findings(declarations, inventory,
+                                       untracked_components(root, components)))
     counts = {tier: len({declaration.key.casefold() for declaration in declarations
                          if tier_of(declaration.path) == tier}) for tier in TIERS}
     return findings, len(components), counts[SUPPORTED], counts[PROJECT_PUBLIC]
