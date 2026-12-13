@@ -17,7 +17,7 @@ the version and changelog rules are in
 
 | Item | State |
 | --- | --- |
-| Released versions | `0.3.0`, dated 2026-12-07 in `CHANGELOG.md`; not published yet: its tag `v0.3.0` and its GitHub Release do not exist |
+| Released versions | `0.3.0`, dated 2026-12-07 in `CHANGELOG.md`; published on 2026-12-12 with the tag `v0.3.0` and its [GitHub Release](https://github.com/danielep71/K-FRTB-SSA/releases/tag/v0.3.0) |
 | `VERSION` | `0.3.0` |
 | Active release branch | The branch `.github/dependabot.yml` names in `target-branch`, if any |
 

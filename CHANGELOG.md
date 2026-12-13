@@ -63,6 +63,15 @@ Use only the categories an entry needs.
 
 ## [Unreleased]
 
+### Changed
+
+- **The status documents say that 0.3.0 is published**
+  ([issue 182](https://github.com/danielep71/K-FRTB-SSA/issues/182)): the
+  *Current status* of `RELEASING.md`, the README, the structure guide and the
+  website name the tag `v0.3.0` and its GitHub Release, and the README says
+  that the release was certified in Excel at its commit `f8168db`, on the one
+  host run so far.
+
 ### Fixed
 
 - **The public API check names an untracked module**
