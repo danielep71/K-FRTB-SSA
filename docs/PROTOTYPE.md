@@ -244,7 +244,8 @@ leaves out.
 - **Test cases.** 49 [test cases](methodology/TEST_CASES.md) cover the
   calculations, the limits, the invalid inputs and the CRR rules. The 47 with
   a JSON fixture run in the workbook's `cases` suite, which passed in Excel on
-  `2a195ee`, and hold 827 expected values. 16 are published: two of
+  `2a195ee` and on `f8168db`, the commit of version 0.3.0, and hold 827
+  expected values. 16 are published: two of
   the example of table 9 of MAR40.61, the overall net open position and the
   requirement; three of the example of MAR40.27, the vertical disallowance of
   one band; and eleven of the worked example of the maturity method in the
@@ -259,8 +260,12 @@ leaves out.
   build 20527, 64-bit, on Windows 11 on 2026-12-07: the five certifications of
   the harness passed, and the sample data match the formula workbook. The
   [tested environments](../INSTALLATION.md#%EF%B8%8F-host-policy) give the
-  evidence. That commit is not a release candidate, so no rule is *Validated*
-  by it, and no other host has been run. The
+  evidence. The workbook built from `f8168db`, the commit of version 0.3.0,
+  passed the same certifications on the same host
+  ([certification](https://github.com/danielep71/K-FRTB-SSA/issues/166)). No
+  row of the [traceability table](methodology/VALIDATION_PLAN.md#traceability)
+  is *Validated* ([issue 183](https://github.com/danielep71/K-FRTB-SSA/issues/183)),
+  and no other host has been run. The
   [Host behaviour](methodology/VALIDATION_PLAN.md#host-behaviour) table lists
   what the code relies on Excel to do, which of it was measured on that host,
   and which is still assumed.
