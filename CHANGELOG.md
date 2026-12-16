@@ -70,7 +70,9 @@ Use only the categories an entry needs.
   *Current status* of `RELEASING.md`, the README, the structure guide and the
   website name the tag `v0.3.0` and its GitHub Release, and the README says
   that the release was certified in Excel at its commit `f8168db`, on the one
-  host run so far.
+  host run so far. Its *Quick start* points to the production workbook of the
+  release, whose SHA-256 you check before opening it, instead of saying that
+  no workbook is released.
 
 ### Fixed
 

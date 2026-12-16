@@ -130,7 +130,10 @@ supported, what you must enter, and what is out of scope.
 
 # ⚡ Quick start
 
-No workbook is released: you build one from source.
+The [release of 0.3.0](https://github.com/danielep71/K-FRTB-SSA/releases/tag/v0.3.0)
+holds the production workbook, `Workbook-production.xlsm`. Before you unblock
+or open it, check that its SHA-256 is the one the release notes give. To work
+on any other commit, build the workbook from source.
 
 ## 1. Clone and check
 
@@ -277,12 +280,14 @@ delta already deducted.
   implementation, recorded in [`SOURCES.md`](docs/methodology/SOURCES.md), found
   none. The draft accuracy contract `ACC-04` cannot be frozen until three
   holdout cases hold `published` or `independent` values.
-- **Excel is tested on one host only.** The workbook built from `2a195ee`
+- **Excel is tested on one host only.** The workbooks built from `2a195ee`
+  ([tested environments](INSTALLATION.md#%EF%B8%8F-host-policy)) and from
+  `f8168db`, the commit of version 0.3.0
+  ([certification](https://github.com/danielep71/K-FRTB-SSA/issues/166)),
   compiled in Excel 16.0 build 20527, 64-bit, on Windows 11, and the five
-  certifications of the harness passed there, the `cases` suite included
-  ([tested environments](INSTALLATION.md#%EF%B8%8F-host-policy)). That commit
-  is not a release, so no rule is *Validated* by it, and no other
-  Excel build, channel or bitness has been run. The
+  certifications of the harness passed there, the `cases` suite included. No
+  row of the [traceability table](docs/methodology/VALIDATION_PLAN.md#traceability)
+  is *Validated*, and no other Excel build, channel or bitness has been run. The
   [host behaviour](docs/methodology/VALIDATION_PLAN.md#host-behaviour) table
   lists what the code relies on Excel to do, which of it was measured on that
   host, and which is still assumed.
