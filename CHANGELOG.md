@@ -72,7 +72,11 @@ Use only the categories an entry needs.
   that the release was certified in Excel at its commit `f8168db`, on the one
   host run so far. Its *Quick start* points to the production workbook of the
   release, whose SHA-256 you check before opening it, instead of saying that
-  no workbook is released.
+  no workbook is released. The validation plan, the test cases guide and the
+  prototype guide name the Excel run of `f8168db` next to that of `2a195ee`,
+  and no longer say that the only run is not of a release candidate; whether
+  the `published` cases that passed there validate their rules is
+  [issue 183](https://github.com/danielep71/K-FRTB-SSA/issues/183).
 
 ### Fixed
 

@@ -70,11 +70,15 @@ calculation contracts. Two runners compare the workbook with them: the
 from the cases and which runs in Excel; and
 `python3 tools/prototype/run_cases.py`, which runs the cases on the engine in
 LibreOffice and looks each expected value up in the workbook. The `cases`
-suite passed in Excel 16.0 build 20527, 64-bit, on the workbook built from
-`2a195ee` ([tested environments](../../INSTALLATION.md#%EF%B8%8F-host-policy)).
-Nothing of this validates a rule: the derivation of the `illustrative` values
-is the project's own, LibreOffice is not a supported host, and `2a195ee` is
-not a release candidate.
+suite passed in Excel 16.0 build 20527, 64-bit, on the workbooks built from
+`2a195ee` ([tested environments](../../INSTALLATION.md#%EF%B8%8F-host-policy))
+and from `f8168db`, the release candidate of 0.3.0
+([certification](https://github.com/danielep71/K-FRTB-SSA/issues/166)). The
+`illustrative` values validate no rule, because their derivation is the
+project's own, and LibreOffice is not a supported host. No row of the
+[traceability table](VALIDATION_PLAN.md#traceability) is *Validated*; whether
+the `published` cases that passed on `f8168db` validate their rules is
+[issue 183](https://github.com/danielep71/K-FRTB-SSA/issues/183).
 
 Three [accuracy contracts](#accuracy-contracts) cover a calculation of the
 project. `ACC-02` is on the overall net open position and the requirement of

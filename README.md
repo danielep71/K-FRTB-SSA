@@ -287,7 +287,8 @@ delta already deducted.
   compiled in Excel 16.0 build 20527, 64-bit, on Windows 11, and the five
   certifications of the harness passed there, the `cases` suite included. No
   row of the [traceability table](docs/methodology/VALIDATION_PLAN.md#traceability)
-  is *Validated*, and no other Excel build, channel or bitness has been run. The
+  is *Validated* ([issue 183](https://github.com/danielep71/K-FRTB-SSA/issues/183)),
+  and no other Excel build, channel or bitness has been run. The
   [host behaviour](docs/methodology/VALIDATION_PLAN.md#host-behaviour) table
   lists what the code relies on Excel to do, which of it was measured on that
   host, and which is still assumed.
