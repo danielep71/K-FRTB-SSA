@@ -54,8 +54,8 @@ CO_DIRECTIONAL, CO_GROSS = 0.15, 0.03
 # The approaches to commodities risk that the CommodityApproach parameter accepts, as codes: the
 # simplified approach (MAR40.72 and MAR40.73, Article 360 of the CRR), and under the CRR regime
 # the maturity ladder of Article 359 and the extended maturity ladder of Article 361.
-SIMPLIFIED, LADDER, EXTENDED = "SIMPLIFIED", "MATURITY LADDER", "EXTENDED LADDER"
-APPROACHES_CO = frozenset((SIMPLIFIED, LADDER, EXTENDED))
+SIMPLIFIED, MATURITY_LADDER, EXTENDED = "SIMPLIFIED", "MATURITY LADDER", "EXTENDED LADDER"
+APPROACHES_CO = frozenset((SIMPLIFIED, MATURITY_LADDER, EXTENDED))
 # Table 1 of Article 359(1): the upper limit of each maturity band but the last, in years, a
 # month being a twelfth of a year; a term equal to a limit belongs to the band. The spread,
 # carry and outright rates of Article 359(1) and (5).
