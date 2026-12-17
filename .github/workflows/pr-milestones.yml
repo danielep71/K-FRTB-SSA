@@ -3,13 +3,19 @@ name: Keep milestones issue-only
 # Milestones belong to issues only (docs/repo_governance/ISSUE_LABELS.md).
 # Removes any milestone set on a pull request: on each pull-request event, and
 # for every pull request on a daily scan, a manual run, or a change to this
-# file on the default branch. The job summary lists each removal. pull_request_target runs this file from the
-# base branch; the job never checks out or runs pull-request code.
+# file on the default branch. The job summary lists each removal.
+#
+# Pull-request events use pull_request, not pull_request_target, which GitHub
+# blocks in public repositories unless an Actions event policy allows it. A
+# pull_request run gets a token that can write only for a pull request whose
+# head branch is in this repository, so the job skips pull requests from
+# forks; the daily scan, which runs with the default branch's token, removes
+# their milestones. The job never checks out or runs pull-request code.
 
 on:
   push:
     paths: [.github/workflows/pr-milestones.yml]
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, edited, milestoned]
   schedule:
     - cron: "17 3 * * *"
@@ -26,9 +32,11 @@ concurrency:
 jobs:
   reconcile:
     name: Remove PR milestone assignments
-    # Pushes and manual runs use only the default branch's reviewed copy.
+    # Pull requests from forks are left to the daily scan. Pushes and manual
+    # runs use only the default branch's reviewed copy.
     if: >-
-      github.event_name == 'pull_request_target' ||
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository) ||
       github.event_name == 'schedule' ||
       github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-24.04
@@ -114,10 +122,10 @@ jobs:
               try:
                   removed = reconcile(request, repository, event)
               except HTTPError as error:
-                  # GitHub can give pull_request_target a read-only token, for
-                  # example on a Dependabot run whose base branch Dependabot
-                  # created. The scan runs with the default branch's token and
-                  # removes the milestone, so one pull request only warns.
+                  # GitHub can give a pull-request run a read-only token, as
+                  # it does for Dependabot's pull requests. The scan runs with
+                  # the default branch's token and removes the milestone, so
+                  # one pull request only warns.
                   if error.code != 403 or "pull_request" not in event:
                       raise
                   message = (f"The workflow token cannot change {scope} (HTTP 403, read-only token). "

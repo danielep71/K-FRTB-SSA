@@ -393,13 +393,16 @@ class WorkflowControlTests(unittest.TestCase):
     def test_milestone_workflow_never_runs_pull_request_code(self):
         document = workflows()['pr-milestones.yml']
         self.assertIn('github.event.pull_request.number', document['concurrency']['group'])
-        self.assertEqual(set(document['on']), {'push', 'pull_request_target', 'schedule', 'workflow_dispatch'})
-        self.assertEqual(document['on']['pull_request_target'],
+        # pull_request_target is blocked in public repositories by default.
+        self.assertEqual(set(document['on']), {'push', 'pull_request', 'schedule', 'workflow_dispatch'})
+        self.assertEqual(document['on']['pull_request'],
                          {'types': ['opened', 'reopened', 'edited', 'milestoned']})
         self.assertEqual(document['permissions'], {})
         job = document['jobs']['reconcile']
         self.assertEqual(job['permissions'], {'issues': 'read', 'pull-requests': 'write'})
         self.assertIn('github.event.repository.default_branch', job['if'])
+        # A fork's pull request gets a read-only token: the daily scan covers it.
+        self.assertIn('github.event.pull_request.head.repo.full_name == github.repository', job['if'])
         self.assertEqual(len(job['steps']), 1)
         step = job['steps'][0]
         self.assertEqual(set(step), {'name', 'env', 'run'})
