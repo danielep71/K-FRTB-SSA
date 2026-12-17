@@ -36,12 +36,12 @@ Option Private Module
 '       its certification log as evidence of an Excel run
 '
 '   Each case replaces the inputs of the workbook with those of its test
-'   case: the reporting date and currency, the regime and the total own
-'   funds, the FX table, the option charges, the four position sheets and
-'   the month ends of Eligibility. It rewrites the output sheets through
-'   RunSSA_Silent, puts back the inputs the workbook had, on the success and
-'   the error path, and asserts it. It clears the output sheets when it puts
-'   the inputs back.
+'   case: the reporting date and currency, the regime, the total own funds
+'   and the approach to commodities risk, the FX table, the option charges,
+'   the four position sheets and the month ends of Eligibility. It rewrites
+'   the output sheets through RunSSA_Silent, puts back the inputs the
+'   workbook had, on the success and the error path, and asserts it. It
+'   clears the output sheets when it puts the inputs back.
 '
 ' ERROR POLICY
 '   As TEST_Harness.EndRun: a run that does not pass raises ERR_TEST_FAILED,
@@ -78,7 +78,7 @@ Option Private Module
 '   Author: Daniele Penza
 '
 ' UPDATED
-'   2026-11-23
+'   2026-12-17
 '==============================================================================
 
 '------------------------------------------------------------------------------
@@ -86,8 +86,8 @@ Option Private Module
 '------------------------------------------------------------------------------
     'A complete run starts every case and evaluates every assertion once
     Private Const SUITE_NAME          As String = "cases"   'Name of the suite in its log
-    Private Const EXPECTED_CASES      As Long = 47          'Cases a complete run starts
-    Private Const EXPECTED_ASSERTIONS As Long = 874         'Assertions a complete run evaluates
+    Private Const EXPECTED_CASES      As Long = 52          'Cases a complete run starts
+    Private Const EXPECTED_ASSERTIONS As Long = 937         'Assertions a complete run evaluates
 
     'The inputs a test case replaces (InputArea)
     Private Const INPUT_AREAS   As Long = 14    'Areas kept and put back
@@ -137,7 +137,7 @@ Public Sub RunCaseTests()
 ' PURPOSE
 '   Run the cases suite. A passing run ends with
 '   RESULT=PASS; suite=cases; operation=PASS; completeness=COMPLETE;
-'   cases=47; assertions=874; failures=0; cleanup=PASS; recovery=NONE.
+'   cases=52; assertions=937; failures=0; cleanup=PASS; recovery=NONE.
 '
 ' WHY THIS EXISTS
 '   The documented entry point of the suite: it raises when the run does not
@@ -406,6 +406,8 @@ Private Sub RunSuite()
         CaseIllustrativeCoBook
         CaseIllustrativeCoMatchedPositions
         CaseIllustrativeCrrAfterTransitionalEndDate
+        CaseIllustrativeCrrCoExtendedLadder
+        CaseIllustrativeCrrCoMaturityLadder
         CaseIllustrativeCrrFxAboveDeMinimis
         CaseIllustrativeCrrFxDeMinimisLimit
         CaseIllustrativeCrrIrSpecificRisk
@@ -423,7 +425,10 @@ Private Sub RunSuite()
         CaseIllustrativeEqMatchedPositions
         CaseIllustrativeFxBook
         CaseIllustrativeFxOneSidedPositions
+        CaseIllustrativeInvalidCoApproach
+        CaseIllustrativeInvalidCoLadderUnderBasel
         CaseIllustrativeInvalidCoPositions
+        CaseIllustrativeInvalidCrrCoLadderRows
         CaseIllustrativeInvalidCrrIrPositions
         CaseIllustrativeInvalidCrrOwnFunds
         CaseIllustrativeInvalidEligibilityMonths
@@ -540,6 +545,8 @@ Private Sub InputsBcbs119C2MaturityMethod()
         SetNamed "ReportingCcy", "USD"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -854,6 +861,8 @@ Private Sub InputsIllustrativeCoBook()
         SetNamed "ReportingCcy", "EUR"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -1067,6 +1076,8 @@ Private Sub InputsIllustrativeCoMatchedPositions()
         SetNamed "ReportingCcy", "EUR"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -1289,6 +1300,8 @@ Private Sub InputsIllustrativeCrrAfterTransitionalEndDate()
         SetNamed "Regime", "CRR"
     'Set the total own funds
         SetNamed "TotalOwnFunds", 50000000
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -1499,6 +1512,606 @@ CaseFailed:
 
 End Sub
 
+Private Sub InputsIllustrativeCrrCoExtendedLadder()
+
+'
+'------------------------------------------------------------------------------
+'                               TYPE CASE INPUTS
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Type the inputs of the test case illustrative-crr-co-extended-ladder.
+'
+' WHY THIS EXISTS
+'   The inputs of the test case are literals of the module, so that Excel
+'   reads no file; each case types them on the input sheets of the workbook.
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Empties the input areas, then types:
+'     - the reporting date and the reporting currency
+'     - the regime, and the total own funds
+'     - the FX table: 2 row(s)
+'     - the commodity positions: 8 row(s)
+'
+' ERROR POLICY
+'   An error of a procedure it calls propagates to the case.
+'
+' DEPENDENCIES
+'   ClearInputs; SetNamed; PutRate; PutRow
+'
+' NOTES
+'   Replaces the inputs of the workbook.
+'
+' UPDATED
+'   2026-12-17
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' CLEAR INPUTS
+'------------------------------------------------------------------------------
+    'Empty the input areas that the test case fills
+        ClearInputs
+
+'------------------------------------------------------------------------------
+' SET REPORTING SETTINGS
+'------------------------------------------------------------------------------
+    'Set the reporting date
+        SetNamed "AsOfDate", DateSerial(2026, 9, 30)
+    'Set the reporting currency
+        SetNamed "ReportingCcy", "EUR"
+    'Set the regime
+        SetNamed "Regime", "CRR"
+    'Set the total own funds
+        SetNamed "TotalOwnFunds", 50000000
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "extended ladder"
+
+'------------------------------------------------------------------------------
+' TYPE FX TABLE
+'------------------------------------------------------------------------------
+    'Type one row of the FX table for each currency of the test case
+        PutRate 1, "EUR", 1
+        PutRate 2, "USD", 0.9
+
+'------------------------------------------------------------------------------
+' TYPE COMMODITY POSITIONS
+'------------------------------------------------------------------------------
+    'Type the commodity positions of the test case, one row each
+        PutRow NM_CO_POS_HEADER, 1, Array("XL-1", Empty, "Silver", "Long", 2000, Empty, 30, _
+            "USD", Empty, Empty, "precious metals")
+        PutRow NM_CO_POS_HEADER, 2, Array("XL-2", Empty, "Silver", "Short", 500, Empty, 30, _
+            "USD", DateSerial(2026, 11, 30), Empty, "Precious metals")
+        PutRow NM_CO_POS_HEADER, 3, Array("XL-3", Empty, "Copper", "Long", 100, Empty, 9000, _
+            "EUR", DateSerial(2027, 6, 30), Empty, "BASE METALS")
+        PutRow NM_CO_POS_HEADER, 4, Array("XL-4", Empty, "Copper", "Short", 60, Empty, 9000, _
+            "EUR", DateSerial(2027, 6, 30), Empty, "Base metals")
+        PutRow NM_CO_POS_HEADER, 5, Array("XL-5", Empty, "Wheat", "Short", 500, Empty, 250, _
+            "EUR", DateSerial(2027, 1, 15), Empty, "Agricultural products")
+        PutRow NM_CO_POS_HEADER, 6, Array("XL-6", Empty, "Wheat", "Long", 200, Empty, 250, _
+            "EUR", Empty, Empty, "Agricultural products")
+        PutRow NM_CO_POS_HEADER, 7, Array("XL-7", Empty, "Brent", "Long", 1000, Empty, 80, _
+            "USD", DateSerial(2026, 12, 30), Empty, " other ")
+        PutRow NM_CO_POS_HEADER, 8, Array("XL-8", Empty, "Brent", "Short", 400, Empty, 80, _
+            "USD", DateSerial(2028, 12, 29), Empty, "Other")
+
+End Sub
+
+Private Sub CaseIllustrativeCrrCoExtendedLadder()
+
+'
+'------------------------------------------------------------------------------
+'                                   RUN CASE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Test case illustrative-crr-co-extended-ladder, on CALC-05: One commodity
+'   of each category of Table 2 of Article 361, the category and the
+'   approach typed in other cases, each with a match in its band and a
+'   residual position: the rates of its category apply.
+'
+' WHY THIS EXISTS
+'   A registered test case is one case of the suite: the workbook calculates
+'   its inputs and every expected output is compared with the cell that
+'   holds it.
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Keeps the inputs of the workbook, types those of the test case and runs
+'   the calculation. Compares each of the 20 expected outputs with the cell
+'   that holds it, a number within its tolerance and a text exactly, and
+'   records every number as a result. Then puts the inputs back and asserts
+'   it.
+'
+' ERROR POLICY
+'   An unexpected error is recorded as a failure of the case and the run
+'   continues; the inputs are put back on the success and the error path.
+'
+' DEPENDENCIES
+'   TEST_Harness (BeginCase, AssertNear, AssertEqualText, RecordResult,
+'   AssertTrue, RecordCaseError); InputsIllustrativeCrrCoExtendedLadder;
+'   KeepInputs; RestoreInputs; RunSSA_Silent of M_Main
+'
+' NOTES
+'   Replaces the inputs of the workbook and rewrites the output sheets; puts
+'   the inputs back and clears the output sheets.
+'
+' UPDATED
+'   2026-12-17
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim ResultText  As String   'RunSSA_Silent result line, not compared
+    Dim Actual      As Double   'Number read from the workbook
+    Dim RestoreDue  As Boolean  'True once the inputs are kept
+    Dim Detail      As String   'Why the sheets could not be restored
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Record an error of the case as its failure and go on with the cleanup
+        On Error GoTo CaseFailed
+        TEST_Harness.BeginCase "illustrative-crr-co-extended-ladder"
+    'Time each phase of the case
+        StartTiming "illustrative-crr-co-extended-ladder"
+
+'------------------------------------------------------------------------------
+' KEEP INPUTS
+'------------------------------------------------------------------------------
+    'Keep what the input areas hold, to put it back at the end
+        KeepInputs
+        Lap PH_KEEP
+    'From here the inputs are put back, whichever path ends the case
+        RestoreDue = True
+
+'------------------------------------------------------------------------------
+' RUN CALCULATION
+'------------------------------------------------------------------------------
+    'Type the inputs of the test case
+        InputsIllustrativeCrrCoExtendedLadder
+        Lap PH_INPUTS
+    'Run the calculation; its result line is not compared
+        ResultText = RunSSA_Silent()
+        Lap PH_RUN
+
+'------------------------------------------------------------------------------
+' CHECK OUTPUTS
+'------------------------------------------------------------------------------
+    'Compare co_position_status of XL-1 with its expected text
+        TEST_Harness.AssertEqualText "co-position-status-of-xl-1", "OK", _
+            PlainText(RowCell(NM_CO_CALC_HEADER, 1, 1))
+    'Compare co_time_band of XL-1 with its expected value and record it
+        Actual = NumberOf(RowCell(NM_CO_CALC_HEADER, 1, 8))
+        TEST_Harness.AssertNear "co-time-band-of-xl-1", 1, Actual, 0, 0
+        TEST_Harness.RecordResult "illustrative-crr-co-extended-ladder", vbNullString, _
+            "co_time_band", "DS-08", "XL-1", Actual
+    'Compare co_position_status of XL-2 with its expected text
+        TEST_Harness.AssertEqualText "co-position-status-of-xl-2", "OK", _
+            PlainText(RowCell(NM_CO_CALC_HEADER, 2, 1))
+    'Compare co_time_band of XL-2 with its expected value and record it
+        Actual = NumberOf(RowCell(NM_CO_CALC_HEADER, 2, 8))
+        TEST_Harness.AssertNear "co-time-band-of-xl-2", 2, Actual, 0, 0
+        TEST_Harness.RecordResult "illustrative-crr-co-extended-ladder", vbNullString, _
+            "co_time_band", "DS-08", "XL-2", Actual
+    'Compare co_position_status of XL-3 with its expected text
+        TEST_Harness.AssertEqualText "co-position-status-of-xl-3", "OK", _
+            PlainText(RowCell(NM_CO_CALC_HEADER, 3, 1))
+    'Compare co_time_band of XL-3 with its expected value and record it
+        Actual = NumberOf(RowCell(NM_CO_CALC_HEADER, 3, 8))
+        TEST_Harness.AssertNear "co-time-band-of-xl-3", 4, Actual, 0, 0
+        TEST_Harness.RecordResult "illustrative-crr-co-extended-ladder", vbNullString, _
+            "co_time_band", "DS-08", "XL-3", Actual
+    'Compare co_position_status of XL-4 with its expected text
+        TEST_Harness.AssertEqualText "co-position-status-of-xl-4", "OK", _
+            PlainText(RowCell(NM_CO_CALC_HEADER, 4, 1))
+    'Compare co_time_band of XL-4 with its expected value and record it
+        Actual = NumberOf(RowCell(NM_CO_CALC_HEADER, 4, 8))
+        TEST_Harness.AssertNear "co-time-band-of-xl-4", 4, Actual, 0, 0
+        TEST_Harness.RecordResult "illustrative-crr-co-extended-ladder", vbNullString, _
+            "co_time_band", "DS-08", "XL-4", Actual
+    'Compare co_position_status of XL-5 with its expected text
+        TEST_Harness.AssertEqualText "co-position-status-of-xl-5", "OK", _
+            PlainText(RowCell(NM_CO_CALC_HEADER, 5, 1))
+    'Compare co_time_band of XL-5 with its expected value and record it
+        Actual = NumberOf(RowCell(NM_CO_CALC_HEADER, 5, 8))
+        TEST_Harness.AssertNear "co-time-band-of-xl-5", 3, Actual, 0, 0
+        TEST_Harness.RecordResult "illustrative-crr-co-extended-ladder", vbNullString, _
+            "co_time_band", "DS-08", "XL-5", Actual
+    'Compare co_position_status of XL-6 with its expected text
+        TEST_Harness.AssertEqualText "co-position-status-of-xl-6", "OK", _
+            PlainText(RowCell(NM_CO_CALC_HEADER, 6, 1))
+    'Compare co_time_band of XL-6 with its expected value and record it
+        Actual = NumberOf(RowCell(NM_CO_CALC_HEADER, 6, 8))
+        TEST_Harness.AssertNear "co-time-band-of-xl-6", 1, Actual, 0, 0
+        TEST_Harness.RecordResult "illustrative-crr-co-extended-ladder", vbNullString, _
+            "co_time_band", "DS-08", "XL-6", Actual
+    'Compare co_position_status of XL-7 with its expected text
+        TEST_Harness.AssertEqualText "co-position-status-of-xl-7", "OK", _
+            PlainText(RowCell(NM_CO_CALC_HEADER, 7, 1))
+    'Compare co_time_band of XL-7 with its expected value and record it
+        Actual = NumberOf(RowCell(NM_CO_CALC_HEADER, 7, 8))
+        TEST_Harness.AssertNear "co-time-band-of-xl-7", 2, Actual, 0, 0
+        TEST_Harness.RecordResult "illustrative-crr-co-extended-ladder", vbNullString, _
+            "co_time_band", "DS-08", "XL-7", Actual
+    'Compare co_position_status of XL-8 with its expected text
+        TEST_Harness.AssertEqualText "co-position-status-of-xl-8", "OK", _
+            PlainText(RowCell(NM_CO_CALC_HEADER, 8, 1))
+    'Compare co_time_band of XL-8 with its expected value and record it
+        Actual = NumberOf(RowCell(NM_CO_CALC_HEADER, 8, 8))
+        TEST_Harness.AssertNear "co-time-band-of-xl-8", 6, Actual, 0, 0
+        TEST_Harness.RecordResult "illustrative-crr-co-extended-ladder", vbNullString, _
+            "co_time_band", "DS-08", "XL-8", Actual
+    'Compare co_directional_charge with its expected value and record it
+        Actual = NumberOf(ResultsCell(3, 3))
+        TEST_Harness.AssertNear "co-directional-charge", 54720, Actual, 0.000001, 0.000000001
+        TEST_Harness.RecordResult "illustrative-crr-co-extended-ladder", vbNullString, _
+            "co_directional_charge", vbNullString, vbNullString, Actual
+    'Compare co_gross_charge with its expected value and record it
+        Actual = NumberOf(ResultsCell(3, 4))
+        TEST_Harness.AssertNear "co-gross-charge", 14291.7, Actual, 0.000001, 0.000000001
+        TEST_Harness.RecordResult "illustrative-crr-co-extended-ladder", vbNullString, _
+            "co_gross_charge", vbNullString, vbNullString, Actual
+    'Compare co_spread_charge with its expected value and record it
+        Actual = NumberOf(NamedCell(NM_CO_SPREAD))
+        TEST_Harness.AssertNear "co-spread-charge", 12960, Actual, 0.000001, 0.000000001
+        TEST_Harness.RecordResult "illustrative-crr-co-extended-ladder", vbNullString, _
+            "co_spread_charge", vbNullString, vbNullString, Actual
+    'Compare co_carry_charge with its expected value and record it
+        Actual = NumberOf(NamedCell(NM_CO_CARRY))
+        TEST_Harness.AssertNear "co-carry-charge", 1331.7, Actual, 0.000001, 0.000000001
+        TEST_Harness.RecordResult "illustrative-crr-co-extended-ladder", vbNullString, _
+            "co_carry_charge", vbNullString, vbNullString, Actual
+
+'------------------------------------------------------------------------------
+' CLEAN UP
+'------------------------------------------------------------------------------
+CleanUp:
+    'Stop catching errors, so that an error of the cleanup cannot come back here
+        On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
+    'Put the sheets back as they were, on the success and the error path
+        If RestoreDue Then
+            Detail = RestoreInputs()
+        End If
+    'Assert once that the sheets are restored, whichever path came here
+        TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Leave before the error handler
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+    'Record the error as a failure of the case, then clean up
+CaseFailed:
+        TEST_Harness.RecordCaseError
+        Resume CleanUp
+
+End Sub
+
+Private Sub InputsIllustrativeCrrCoMaturityLadder()
+
+'
+'------------------------------------------------------------------------------
+'                               TYPE CASE INPUTS
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Type the inputs of the test case illustrative-crr-co-maturity-ladder.
+'
+' WHY THIS EXISTS
+'   The inputs of the test case are literals of the module, so that Excel
+'   reads no file; each case types them on the input sheets of the workbook.
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Empties the input areas, then types:
+'     - the reporting date and the reporting currency
+'     - the regime, and the total own funds
+'     - the FX table: 2 row(s)
+'     - the commodity positions: 9 row(s)
+'
+' ERROR POLICY
+'   An error of a procedure it calls propagates to the case.
+'
+' DEPENDENCIES
+'   ClearInputs; SetNamed; PutRate; PutRow
+'
+' NOTES
+'   Replaces the inputs of the workbook.
+'
+' UPDATED
+'   2026-12-17
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' CLEAR INPUTS
+'------------------------------------------------------------------------------
+    'Empty the input areas that the test case fills
+        ClearInputs
+
+'------------------------------------------------------------------------------
+' SET REPORTING SETTINGS
+'------------------------------------------------------------------------------
+    'Set the reporting date
+        SetNamed "AsOfDate", DateSerial(2026, 9, 30)
+    'Set the reporting currency
+        SetNamed "ReportingCcy", "EUR"
+    'Set the regime
+        SetNamed "Regime", "CRR"
+    'Set the total own funds
+        SetNamed "TotalOwnFunds", 50000000
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Maturity ladder"
+
+'------------------------------------------------------------------------------
+' TYPE FX TABLE
+'------------------------------------------------------------------------------
+    'Type one row of the FX table for each currency of the test case
+        PutRate 1, "EUR", 1
+        PutRate 2, "USD", 0.9
+
+'------------------------------------------------------------------------------
+' TYPE COMMODITY POSITIONS
+'------------------------------------------------------------------------------
+    'Type the commodity positions of the test case, one row each
+        PutRow NM_CO_POS_HEADER, 1, Array("ML-1", Empty, "Copper", "Long", 100, Empty, 9000, _
+            "EUR")
+        PutRow NM_CO_POS_HEADER, 2, Array("ML-2", Empty, "Copper", "Short", 50, Empty, 9000, _
+            "EUR", DateSerial(2026, 10, 30))
+        PutRow NM_CO_POS_HEADER, 3, Array("ML-3", Empty, "Copper", "Short", 80, Empty, 9000, _
+            "EUR", DateSerial(2027, 9, 30))
+        PutRow NM_CO_POS_HEADER, 4, Array("ML-4", Empty, "Copper", "Long", 40, Empty, 9000, _
+            "EUR", DateSerial(2027, 10, 1))
+        PutRow NM_CO_POS_HEADER, 5, Array("ML-5", Empty, "Copper", "Long", 10, Empty, 9000, _
+            "EUR", DateSerial(2029, 9, 29))
+        PutRow NM_CO_POS_HEADER, 6, Array("ML-6", Empty, "Copper", "Short", 10, Empty, 9000, _
+            "EUR", DateSerial(2029, 9, 30))
+        PutRow NM_CO_POS_HEADER, 7, Array("ML-7", Empty, "Brent", "Long", 1000, Empty, 80, _
+            "USD", DateSerial(2026, 12, 30))
+        PutRow NM_CO_POS_HEADER, 8, Array("ML-8", Empty, "Brent", "Short", 1000, Empty, 80, _
+            "USD", DateSerial(2027, 3, 31))
+        PutRow NM_CO_POS_HEADER, 9, Array("ML-9", Empty, "Copper", "Long", 1, Empty, 9000, _
+            "EUR", DateSerial(2027, 3, 31))
+
+End Sub
+
+Private Sub CaseIllustrativeCrrCoMaturityLadder()
+
+'
+'------------------------------------------------------------------------------
+'                                   RUN CASE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Test case illustrative-crr-co-maturity-ladder, on CALC-05: Copper in
+'   every maturity band of Article 359, among them a physical stock and
+'   terms of exactly one and three years, which stay in the lower band: band
+'   1 matches a short against the stock, its unmatched long is carried to
+'   band 4, where the rest turns short and is carried to band 5, and the
+'   short of band 7 is matched against the open long of band 5 before that
+'   of band 6; and Brent long in band 2 and short in band 3, matched between
+'   the two bands. Different commodities are not offset.
+'
+' WHY THIS EXISTS
+'   A registered test case is one case of the suite: the workbook calculates
+'   its inputs and every expected output is compared with the cell that
+'   holds it.
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Keeps the inputs of the workbook, types those of the test case and runs
+'   the calculation. Compares each of the 22 expected outputs with the cell
+'   that holds it, a number within its tolerance and a text exactly, and
+'   records every number as a result. Then puts the inputs back and asserts
+'   it.
+'
+' ERROR POLICY
+'   An unexpected error is recorded as a failure of the case and the run
+'   continues; the inputs are put back on the success and the error path.
+'
+' DEPENDENCIES
+'   TEST_Harness (BeginCase, AssertNear, AssertEqualText, RecordResult,
+'   AssertTrue, RecordCaseError); InputsIllustrativeCrrCoMaturityLadder;
+'   KeepInputs; RestoreInputs; RunSSA_Silent of M_Main
+'
+' NOTES
+'   Replaces the inputs of the workbook and rewrites the output sheets; puts
+'   the inputs back and clears the output sheets.
+'
+' UPDATED
+'   2026-12-17
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim ResultText  As String   'RunSSA_Silent result line, not compared
+    Dim Actual      As Double   'Number read from the workbook
+    Dim RestoreDue  As Boolean  'True once the inputs are kept
+    Dim Detail      As String   'Why the sheets could not be restored
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Record an error of the case as its failure and go on with the cleanup
+        On Error GoTo CaseFailed
+        TEST_Harness.BeginCase "illustrative-crr-co-maturity-ladder"
+    'Time each phase of the case
+        StartTiming "illustrative-crr-co-maturity-ladder"
+
+'------------------------------------------------------------------------------
+' KEEP INPUTS
+'------------------------------------------------------------------------------
+    'Keep what the input areas hold, to put it back at the end
+        KeepInputs
+        Lap PH_KEEP
+    'From here the inputs are put back, whichever path ends the case
+        RestoreDue = True
+
+'------------------------------------------------------------------------------
+' RUN CALCULATION
+'------------------------------------------------------------------------------
+    'Type the inputs of the test case
+        InputsIllustrativeCrrCoMaturityLadder
+        Lap PH_INPUTS
+    'Run the calculation; its result line is not compared
+        ResultText = RunSSA_Silent()
+        Lap PH_RUN
+
+'------------------------------------------------------------------------------
+' CHECK OUTPUTS
+'------------------------------------------------------------------------------
+    'Compare co_position_status of ML-1 with its expected text
+        TEST_Harness.AssertEqualText "co-position-status-of-ml-1", "OK", _
+            PlainText(RowCell(NM_CO_CALC_HEADER, 1, 1))
+    'Compare co_time_band of ML-1 with its expected value and record it
+        Actual = NumberOf(RowCell(NM_CO_CALC_HEADER, 1, 8))
+        TEST_Harness.AssertNear "co-time-band-of-ml-1", 1, Actual, 0, 0
+        TEST_Harness.RecordResult "illustrative-crr-co-maturity-ladder", vbNullString, _
+            "co_time_band", "DS-08", "ML-1", Actual
+    'Compare co_position_status of ML-2 with its expected text
+        TEST_Harness.AssertEqualText "co-position-status-of-ml-2", "OK", _
+            PlainText(RowCell(NM_CO_CALC_HEADER, 2, 1))
+    'Compare co_time_band of ML-2 with its expected value and record it
+        Actual = NumberOf(RowCell(NM_CO_CALC_HEADER, 2, 8))
+        TEST_Harness.AssertNear "co-time-band-of-ml-2", 1, Actual, 0, 0
+        TEST_Harness.RecordResult "illustrative-crr-co-maturity-ladder", vbNullString, _
+            "co_time_band", "DS-08", "ML-2", Actual
+    'Compare co_position_status of ML-3 with its expected text
+        TEST_Harness.AssertEqualText "co-position-status-of-ml-3", "OK", _
+            PlainText(RowCell(NM_CO_CALC_HEADER, 3, 1))
+    'Compare co_time_band of ML-3 with its expected value and record it
+        Actual = NumberOf(RowCell(NM_CO_CALC_HEADER, 3, 8))
+        TEST_Harness.AssertNear "co-time-band-of-ml-3", 4, Actual, 0, 0
+        TEST_Harness.RecordResult "illustrative-crr-co-maturity-ladder", vbNullString, _
+            "co_time_band", "DS-08", "ML-3", Actual
+    'Compare co_position_status of ML-4 with its expected text
+        TEST_Harness.AssertEqualText "co-position-status-of-ml-4", "OK", _
+            PlainText(RowCell(NM_CO_CALC_HEADER, 4, 1))
+    'Compare co_time_band of ML-4 with its expected value and record it
+        Actual = NumberOf(RowCell(NM_CO_CALC_HEADER, 4, 8))
+        TEST_Harness.AssertNear "co-time-band-of-ml-4", 5, Actual, 0, 0
+        TEST_Harness.RecordResult "illustrative-crr-co-maturity-ladder", vbNullString, _
+            "co_time_band", "DS-08", "ML-4", Actual
+    'Compare co_position_status of ML-5 with its expected text
+        TEST_Harness.AssertEqualText "co-position-status-of-ml-5", "OK", _
+            PlainText(RowCell(NM_CO_CALC_HEADER, 5, 1))
+    'Compare co_time_band of ML-5 with its expected value and record it
+        Actual = NumberOf(RowCell(NM_CO_CALC_HEADER, 5, 8))
+        TEST_Harness.AssertNear "co-time-band-of-ml-5", 6, Actual, 0, 0
+        TEST_Harness.RecordResult "illustrative-crr-co-maturity-ladder", vbNullString, _
+            "co_time_band", "DS-08", "ML-5", Actual
+    'Compare co_position_status of ML-6 with its expected text
+        TEST_Harness.AssertEqualText "co-position-status-of-ml-6", "OK", _
+            PlainText(RowCell(NM_CO_CALC_HEADER, 6, 1))
+    'Compare co_time_band of ML-6 with its expected value and record it
+        Actual = NumberOf(RowCell(NM_CO_CALC_HEADER, 6, 8))
+        TEST_Harness.AssertNear "co-time-band-of-ml-6", 7, Actual, 0, 0
+        TEST_Harness.RecordResult "illustrative-crr-co-maturity-ladder", vbNullString, _
+            "co_time_band", "DS-08", "ML-6", Actual
+    'Compare co_position_status of ML-7 with its expected text
+        TEST_Harness.AssertEqualText "co-position-status-of-ml-7", "OK", _
+            PlainText(RowCell(NM_CO_CALC_HEADER, 7, 1))
+    'Compare co_time_band of ML-7 with its expected value and record it
+        Actual = NumberOf(RowCell(NM_CO_CALC_HEADER, 7, 8))
+        TEST_Harness.AssertNear "co-time-band-of-ml-7", 2, Actual, 0, 0
+        TEST_Harness.RecordResult "illustrative-crr-co-maturity-ladder", vbNullString, _
+            "co_time_band", "DS-08", "ML-7", Actual
+    'Compare co_position_status of ML-8 with its expected text
+        TEST_Harness.AssertEqualText "co-position-status-of-ml-8", "OK", _
+            PlainText(RowCell(NM_CO_CALC_HEADER, 8, 1))
+    'Compare co_time_band of ML-8 with its expected value and record it
+        Actual = NumberOf(RowCell(NM_CO_CALC_HEADER, 8, 8))
+        TEST_Harness.AssertNear "co-time-band-of-ml-8", 3, Actual, 0, 0
+        TEST_Harness.RecordResult "illustrative-crr-co-maturity-ladder", vbNullString, _
+            "co_time_band", "DS-08", "ML-8", Actual
+    'Compare co_position_status of ML-9 with its expected text
+        TEST_Harness.AssertEqualText "co-position-status-of-ml-9", "OK", _
+            PlainText(RowCell(NM_CO_CALC_HEADER, 9, 1))
+    'Compare co_time_band of ML-9 with its expected value and record it
+        Actual = NumberOf(RowCell(NM_CO_CALC_HEADER, 9, 8))
+        TEST_Harness.AssertNear "co-time-band-of-ml-9", 3, Actual, 0, 0
+        TEST_Harness.RecordResult "illustrative-crr-co-maturity-ladder", vbNullString, _
+            "co_time_band", "DS-08", "ML-9", Actual
+    'Compare co_directional_charge with its expected value and record it
+        Actual = NumberOf(ResultsCell(3, 3))
+        TEST_Harness.AssertNear "co-directional-charge", 14850, Actual, 0.000001, 0.000000001
+        TEST_Harness.RecordResult "illustrative-crr-co-maturity-ladder", vbNullString, _
+            "co_directional_charge", vbNullString, vbNullString, Actual
+    'Compare co_gross_charge with its expected value and record it
+        Actual = NumberOf(ResultsCell(3, 4))
+        TEST_Harness.AssertNear "co-gross-charge", 24732, Actual, 0.000001, 0.000000001
+        TEST_Harness.RecordResult "illustrative-crr-co-maturity-ladder", vbNullString, _
+            "co_gross_charge", vbNullString, vbNullString, Actual
+    'Compare co_spread_charge with its expected value and record it
+        Actual = NumberOf(NamedCell(NM_CO_SPREAD))
+        TEST_Harness.AssertNear "co-spread-charge", 13500, Actual, 0.000001, 0.000000001
+        TEST_Harness.RecordResult "illustrative-crr-co-maturity-ladder", vbNullString, _
+            "co_spread_charge", vbNullString, vbNullString, Actual
+    'Compare co_carry_charge with its expected value and record it
+        Actual = NumberOf(NamedCell(NM_CO_CARRY))
+        TEST_Harness.AssertNear "co-carry-charge", 11232, Actual, 0.000001, 0.000000001
+        TEST_Harness.RecordResult "illustrative-crr-co-maturity-ladder", vbNullString, _
+            "co_carry_charge", vbNullString, vbNullString, Actual
+
+'------------------------------------------------------------------------------
+' CLEAN UP
+'------------------------------------------------------------------------------
+CleanUp:
+    'Stop catching errors, so that an error of the cleanup cannot come back here
+        On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
+    'Put the sheets back as they were, on the success and the error path
+        If RestoreDue Then
+            Detail = RestoreInputs()
+        End If
+    'Assert once that the sheets are restored, whichever path came here
+        TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Leave before the error handler
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+    'Record the error as a failure of the case, then clean up
+CaseFailed:
+        TEST_Harness.RecordCaseError
+        Resume CleanUp
+
+End Sub
+
 Private Sub InputsIllustrativeCrrFxAboveDeMinimis()
 
 '
@@ -1555,6 +2168,8 @@ Private Sub InputsIllustrativeCrrFxAboveDeMinimis()
         SetNamed "Regime", "CRR"
     'Set the total own funds
         SetNamed "TotalOwnFunds", 16749.95
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -1817,6 +2432,8 @@ Private Sub InputsIllustrativeCrrFxDeMinimisLimit()
         SetNamed "Regime", "CRR"
     'Set the total own funds
         SetNamed "TotalOwnFunds", 16750
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -2078,6 +2695,8 @@ Private Sub InputsIllustrativeCrrIrSpecificRisk()
         SetNamed "Regime", "CRR"
     'Set the total own funds
         SetNamed "TotalOwnFunds", 10000000000#
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -2359,6 +2978,8 @@ Private Sub InputsIllustrativeCrrMaturityMethodC2()
         SetNamed "Regime", "CRR"
     'Set the total own funds
         SetNamed "TotalOwnFunds", 10000000000#
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -2682,6 +3303,8 @@ Private Sub InputsIllustrativeCrrRegimeInLowerCase()
         SetNamed "Regime", "crr"
     'Set the total own funds
         SetNamed "TotalOwnFunds", 16750
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -2943,6 +3566,8 @@ Private Sub InputsIllustrativeCrrSampleEquity()
         SetNamed "Regime", "CRR"
     'Set the total own funds
         SetNamed "TotalOwnFunds", 10000000000#
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -3287,6 +3912,8 @@ Private Sub InputsIllustrativeCrrSampleRequirement()
         SetNamed "Regime", "CRR"
     'Set the total own funds
         SetNamed "TotalOwnFunds", 10000000000#
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -3654,6 +4281,8 @@ Private Sub InputsIllustrativeCrrTransitionalEndDate()
         SetNamed "Regime", "CRR"
     'Set the total own funds
         SetNamed "TotalOwnFunds", 50000000
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -3919,6 +4548,8 @@ Private Sub InputsIllustrativeCrrZeroOwnFunds()
         SetNamed "Regime", "CRR"
     'Set the total own funds
         SetNamed "TotalOwnFunds", 0
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -4122,6 +4753,8 @@ Private Sub InputsIllustrativeEligibilityBaselRegime()
         SetNamed "ReportingCcy", "EUR"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -4322,6 +4955,8 @@ Private Sub InputsIllustrativeEligibilityEvents()
         SetNamed "Regime", "CRR"
     'Set the total own funds
         SetNamed "TotalOwnFunds", 10000000000#
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -4932,6 +5567,8 @@ Private Sub InputsIllustrativeEligibilityLimits()
         SetNamed "Regime", "CRR"
     'Set the total own funds
         SetNamed "TotalOwnFunds", 10000000000#
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -5499,6 +6136,8 @@ Private Sub InputsIllustrativeEligibilitySampleMonths()
         SetNamed "Regime", "CRR"
     'Set the total own funds
         SetNamed "TotalOwnFunds", 10000000000#
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -5875,6 +6514,8 @@ Private Sub InputsIllustrativeEqBook()
         SetNamed "ReportingCcy", "EUR"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -6110,6 +6751,8 @@ Private Sub InputsIllustrativeEqMatchedPositions()
         SetNamed "ReportingCcy", "EUR"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -6375,6 +7018,8 @@ Private Sub InputsIllustrativeFxBook()
         SetNamed "ReportingCcy", "EUR"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -6597,6 +7242,8 @@ Private Sub InputsIllustrativeFxOneSidedPositions()
         SetNamed "ReportingCcy", "EUR"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -6795,6 +7442,401 @@ CaseFailed:
 
 End Sub
 
+Private Sub InputsIllustrativeInvalidCoApproach()
+
+'
+'------------------------------------------------------------------------------
+'                               TYPE CASE INPUTS
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Type the inputs of the test case illustrative-invalid-co-approach.
+'
+' WHY THIS EXISTS
+'   The inputs of the test case are literals of the module, so that Excel
+'   reads no file; each case types them on the input sheets of the workbook.
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Empties the input areas, then types:
+'     - the reporting date and the reporting currency
+'     - the regime, and the total own funds
+'     - the FX table: 2 row(s)
+'     - the commodity positions: 1 row(s)
+'
+' ERROR POLICY
+'   An error of a procedure it calls propagates to the case.
+'
+' DEPENDENCIES
+'   ClearInputs; SetNamed; PutRate; PutRow
+'
+' NOTES
+'   Replaces the inputs of the workbook.
+'
+' UPDATED
+'   2026-12-17
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' CLEAR INPUTS
+'------------------------------------------------------------------------------
+    'Empty the input areas that the test case fills
+        ClearInputs
+
+'------------------------------------------------------------------------------
+' SET REPORTING SETTINGS
+'------------------------------------------------------------------------------
+    'Set the reporting date
+        SetNamed "AsOfDate", DateSerial(2026, 9, 30)
+    'Set the reporting currency
+        SetNamed "ReportingCcy", "EUR"
+    'Set the regime
+        SetNamed "Regime", "CRR"
+    'Set the total own funds
+        SetNamed "TotalOwnFunds", 50000000
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Ladder"
+
+'------------------------------------------------------------------------------
+' TYPE FX TABLE
+'------------------------------------------------------------------------------
+    'Type one row of the FX table for each currency of the test case
+        PutRate 1, "EUR", 1
+        PutRate 2, "USD", 0.9
+
+'------------------------------------------------------------------------------
+' TYPE COMMODITY POSITIONS
+'------------------------------------------------------------------------------
+    'Type the commodity positions of the test case, one row each
+        PutRow NM_CO_POS_HEADER, 1, Array("IA-1", Empty, "Copper", "Long", 100, Empty, 9000, _
+            "EUR", DateSerial(2027, 6, 30))
+
+End Sub
+
+Private Sub CaseIllustrativeInvalidCoApproach()
+
+'
+'------------------------------------------------------------------------------
+'                                   RUN CASE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Test case illustrative-invalid-co-approach, on CALC-05: Commodity
+'   positions under the CRR regime with an approach to commodities risk that
+'   is none of the three: the run stops, and no result is calculated.
+'
+' WHY THIS EXISTS
+'   A registered test case is one case of the suite: the workbook calculates
+'   its inputs and every expected output is compared with the cell that
+'   holds it.
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Keeps the inputs of the workbook, types those of the test case and runs
+'   the calculation. Compares each of the 1 expected outputs with the cell
+'   that holds it, a number within its tolerance and a text exactly, and
+'   records every number as a result. Then puts the inputs back and asserts
+'   it.
+'
+' ERROR POLICY
+'   An unexpected error is recorded as a failure of the case and the run
+'   continues; the inputs are put back on the success and the error path.
+'
+' DEPENDENCIES
+'   TEST_Harness (BeginCase, AssertNear, AssertEqualText, RecordResult,
+'   AssertTrue, RecordCaseError); InputsIllustrativeInvalidCoApproach;
+'   KeepInputs; RestoreInputs; RunSSA_Silent of M_Main
+'
+' NOTES
+'   Replaces the inputs of the workbook and rewrites the output sheets; puts
+'   the inputs back and clears the output sheets.
+'
+' UPDATED
+'   2026-12-17
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim ResultText  As String   'RunSSA_Silent result line, not compared
+    Dim RestoreDue  As Boolean  'True once the inputs are kept
+    Dim Detail      As String   'Why the sheets could not be restored
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Record an error of the case as its failure and go on with the cleanup
+        On Error GoTo CaseFailed
+        TEST_Harness.BeginCase "illustrative-invalid-co-approach"
+    'Time each phase of the case
+        StartTiming "illustrative-invalid-co-approach"
+
+'------------------------------------------------------------------------------
+' KEEP INPUTS
+'------------------------------------------------------------------------------
+    'Keep what the input areas hold, to put it back at the end
+        KeepInputs
+        Lap PH_KEEP
+    'From here the inputs are put back, whichever path ends the case
+        RestoreDue = True
+
+'------------------------------------------------------------------------------
+' RUN CALCULATION
+'------------------------------------------------------------------------------
+    'Type the inputs of the test case
+        InputsIllustrativeInvalidCoApproach
+        Lap PH_INPUTS
+    'Run the calculation; its result line is not compared
+        ResultText = RunSSA_Silent()
+        Lap PH_RUN
+
+'------------------------------------------------------------------------------
+' CHECK OUTPUTS
+'------------------------------------------------------------------------------
+    'Compare run_status with its expected text
+        TEST_Harness.AssertEqualText "run-status", _
+            "STOPPED: 1 unusable input(s); see Checks. No results were calculated.", _
+            PlainText(RunLine())
+
+'------------------------------------------------------------------------------
+' CLEAN UP
+'------------------------------------------------------------------------------
+CleanUp:
+    'Stop catching errors, so that an error of the cleanup cannot come back here
+        On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
+    'Put the sheets back as they were, on the success and the error path
+        If RestoreDue Then
+            Detail = RestoreInputs()
+        End If
+    'Assert once that the sheets are restored, whichever path came here
+        TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Leave before the error handler
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+    'Record the error as a failure of the case, then clean up
+CaseFailed:
+        TEST_Harness.RecordCaseError
+        Resume CleanUp
+
+End Sub
+
+Private Sub InputsIllustrativeInvalidCoLadderUnderBasel()
+
+'
+'------------------------------------------------------------------------------
+'                               TYPE CASE INPUTS
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Type the inputs of the test case
+'   illustrative-invalid-co-ladder-under-basel.
+'
+' WHY THIS EXISTS
+'   The inputs of the test case are literals of the module, so that Excel
+'   reads no file; each case types them on the input sheets of the workbook.
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Empties the input areas, then types:
+'     - the reporting date and the reporting currency
+'     - the regime
+'     - the FX table: 2 row(s)
+'     - the commodity positions: 1 row(s)
+'
+' ERROR POLICY
+'   An error of a procedure it calls propagates to the case.
+'
+' DEPENDENCIES
+'   ClearInputs; SetNamed; PutRate; PutRow
+'
+' NOTES
+'   Replaces the inputs of the workbook.
+'
+' UPDATED
+'   2026-12-17
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' CLEAR INPUTS
+'------------------------------------------------------------------------------
+    'Empty the input areas that the test case fills
+        ClearInputs
+
+'------------------------------------------------------------------------------
+' SET REPORTING SETTINGS
+'------------------------------------------------------------------------------
+    'Set the reporting date
+        SetNamed "AsOfDate", DateSerial(2026, 9, 30)
+    'Set the reporting currency
+        SetNamed "ReportingCcy", "EUR"
+    'Set the regime
+        SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Maturity ladder"
+
+'------------------------------------------------------------------------------
+' TYPE FX TABLE
+'------------------------------------------------------------------------------
+    'Type one row of the FX table for each currency of the test case
+        PutRate 1, "EUR", 1
+        PutRate 2, "USD", 0.9
+
+'------------------------------------------------------------------------------
+' TYPE COMMODITY POSITIONS
+'------------------------------------------------------------------------------
+    'Type the commodity positions of the test case, one row each
+        PutRow NM_CO_POS_HEADER, 1, Array("IB-1", Empty, "Copper", "Long", 100, Empty, 9000, _
+            "EUR", DateSerial(2027, 6, 30))
+
+End Sub
+
+Private Sub CaseIllustrativeInvalidCoLadderUnderBasel()
+
+'
+'------------------------------------------------------------------------------
+'                                   RUN CASE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Test case illustrative-invalid-co-ladder-under-basel, on CALC-05:
+'   Commodity positions under the Basel regime with the maturity ladder as
+'   the approach to commodities risk, which only the CRR regime offers: the
+'   run stops, and no result is calculated.
+'
+' WHY THIS EXISTS
+'   A registered test case is one case of the suite: the workbook calculates
+'   its inputs and every expected output is compared with the cell that
+'   holds it.
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Keeps the inputs of the workbook, types those of the test case and runs
+'   the calculation. Compares each of the 1 expected outputs with the cell
+'   that holds it, a number within its tolerance and a text exactly, and
+'   records every number as a result. Then puts the inputs back and asserts
+'   it.
+'
+' ERROR POLICY
+'   An unexpected error is recorded as a failure of the case and the run
+'   continues; the inputs are put back on the success and the error path.
+'
+' DEPENDENCIES
+'   TEST_Harness (BeginCase, AssertNear, AssertEqualText, RecordResult,
+'   AssertTrue, RecordCaseError);
+'   InputsIllustrativeInvalidCoLadderUnderBasel; KeepInputs; RestoreInputs;
+'   RunSSA_Silent of M_Main
+'
+' NOTES
+'   Replaces the inputs of the workbook and rewrites the output sheets; puts
+'   the inputs back and clears the output sheets.
+'
+' UPDATED
+'   2026-12-17
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim ResultText  As String   'RunSSA_Silent result line, not compared
+    Dim RestoreDue  As Boolean  'True once the inputs are kept
+    Dim Detail      As String   'Why the sheets could not be restored
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Record an error of the case as its failure and go on with the cleanup
+        On Error GoTo CaseFailed
+        TEST_Harness.BeginCase "illustrative-invalid-co-ladder-under-basel"
+    'Time each phase of the case
+        StartTiming "illustrative-invalid-co-ladder-under-basel"
+
+'------------------------------------------------------------------------------
+' KEEP INPUTS
+'------------------------------------------------------------------------------
+    'Keep what the input areas hold, to put it back at the end
+        KeepInputs
+        Lap PH_KEEP
+    'From here the inputs are put back, whichever path ends the case
+        RestoreDue = True
+
+'------------------------------------------------------------------------------
+' RUN CALCULATION
+'------------------------------------------------------------------------------
+    'Type the inputs of the test case
+        InputsIllustrativeInvalidCoLadderUnderBasel
+        Lap PH_INPUTS
+    'Run the calculation; its result line is not compared
+        ResultText = RunSSA_Silent()
+        Lap PH_RUN
+
+'------------------------------------------------------------------------------
+' CHECK OUTPUTS
+'------------------------------------------------------------------------------
+    'Compare run_status with its expected text
+        TEST_Harness.AssertEqualText "run-status", _
+            "STOPPED: 1 unusable input(s); see Checks. No results were calculated.", _
+            PlainText(RunLine())
+
+'------------------------------------------------------------------------------
+' CLEAN UP
+'------------------------------------------------------------------------------
+CleanUp:
+    'Stop catching errors, so that an error of the cleanup cannot come back here
+        On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
+    'Put the sheets back as they were, on the success and the error path
+        If RestoreDue Then
+            Detail = RestoreInputs()
+        End If
+    'Assert once that the sheets are restored, whichever path came here
+        TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Leave before the error handler
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+    'Record the error as a failure of the case, then clean up
+CaseFailed:
+        TEST_Harness.RecordCaseError
+        Resume CleanUp
+
+End Sub
+
 Private Sub InputsIllustrativeInvalidCoPositions()
 
 '
@@ -6849,6 +7891,8 @@ Private Sub InputsIllustrativeInvalidCoPositions()
         SetNamed "ReportingCcy", "EUR"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -7055,6 +8099,277 @@ CaseFailed:
 
 End Sub
 
+Private Sub InputsIllustrativeInvalidCrrCoLadderRows()
+
+'
+'------------------------------------------------------------------------------
+'                               TYPE CASE INPUTS
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Type the inputs of the test case
+'   illustrative-invalid-crr-co-ladder-rows.
+'
+' WHY THIS EXISTS
+'   The inputs of the test case are literals of the module, so that Excel
+'   reads no file; each case types them on the input sheets of the workbook.
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Empties the input areas, then types:
+'     - the reporting date and the reporting currency
+'     - the regime, and the total own funds
+'     - the FX table: 2 row(s)
+'     - the commodity positions: 8 row(s)
+'
+' ERROR POLICY
+'   An error of a procedure it calls propagates to the case.
+'
+' DEPENDENCIES
+'   ClearInputs; SetNamed; PutRate; PutRow
+'
+' NOTES
+'   Replaces the inputs of the workbook.
+'
+' UPDATED
+'   2026-12-17
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' CLEAR INPUTS
+'------------------------------------------------------------------------------
+    'Empty the input areas that the test case fills
+        ClearInputs
+
+'------------------------------------------------------------------------------
+' SET REPORTING SETTINGS
+'------------------------------------------------------------------------------
+    'Set the reporting date
+        SetNamed "AsOfDate", DateSerial(2026, 9, 30)
+    'Set the reporting currency
+        SetNamed "ReportingCcy", "EUR"
+    'Set the regime
+        SetNamed "Regime", "CRR"
+    'Set the total own funds
+        SetNamed "TotalOwnFunds", 50000000
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "extended ladder"
+
+'------------------------------------------------------------------------------
+' TYPE FX TABLE
+'------------------------------------------------------------------------------
+    'Type one row of the FX table for each currency of the test case
+        PutRate 1, "EUR", 1
+        PutRate 2, "USD", 0.9
+
+'------------------------------------------------------------------------------
+' TYPE COMMODITY POSITIONS
+'------------------------------------------------------------------------------
+    'Type the commodity positions of the test case, one row each
+        PutRow NM_CO_POS_HEADER, 1, Array("IL-1", Empty, "Copper", "Long", 10, Empty, 9000, _
+            "EUR", DateSerial(2027, 6, 30), Empty, "Base metals")
+        PutRow NM_CO_POS_HEADER, 2, Array("IL-2", Empty, "Copper", "Long", 5, Empty, 9000, _
+            "EUR", "next June", Empty, "Base metals")
+        PutRow NM_CO_POS_HEADER, 3, Array("IL-3", Empty, "Copper", "Short", 5, Empty, 9000, _
+            "EUR", DateSerial(2026, 9, 29), Empty, "Base metals")
+        PutRow NM_CO_POS_HEADER, 4, Array("IL-4", Empty, "Zinc", "Long", 20, Empty, 2800, _
+            "EUR", DateSerial(2027, 6, 30), Empty, "Energy")
+        PutRow NM_CO_POS_HEADER, 5, Array("IL-5", Empty, "Zinc", "Long", 20, Empty, 2800, _
+            "EUR", DateSerial(2027, 6, 30))
+        PutRow NM_CO_POS_HEADER, 6, Array("IL-6", Empty, "Tin", "Short", 2, Empty, 30000, _
+            "EUR", DateSerial(2027, 6, 30), Empty, "Other")
+        PutRow NM_CO_POS_HEADER, 7, Array("IL-7", Empty, "Copper", "Short", 4, Empty, 9000, _
+            "EUR", DateSerial(2026, 9, 30), Empty, "Base metals")
+        PutRow NM_CO_POS_HEADER, 8, Array("IL-8", Empty, "Tin", "Long", 3, Empty, 30000, _
+            "EUR", DateSerial(2027, 6, 30), Empty, "Base metals")
+
+End Sub
+
+Private Sub CaseIllustrativeInvalidCrrCoLadderRows()
+
+'
+'------------------------------------------------------------------------------
+'                                   RUN CASE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Test case illustrative-invalid-crr-co-ladder-rows, on CALC-05: Commodity
+'   rows that the extended maturity ladder rejects: a maturity date typed as
+'   text, a maturity before the reporting date, a category outside Table 2
+'   of Article 361, a blank category and two categories for one commodity,
+'   which reject both of its rows; the valid rows are charged without them.
+'
+' WHY THIS EXISTS
+'   A registered test case is one case of the suite: the workbook calculates
+'   its inputs and every expected output is compared with the cell that
+'   holds it.
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Keeps the inputs of the workbook, types those of the test case and runs
+'   the calculation. Compares each of the 14 expected outputs with the cell
+'   that holds it, a number within its tolerance and a text exactly, and
+'   records every number as a result. Then puts the inputs back and asserts
+'   it.
+'
+' ERROR POLICY
+'   An unexpected error is recorded as a failure of the case and the run
+'   continues; the inputs are put back on the success and the error path.
+'
+' DEPENDENCIES
+'   TEST_Harness (BeginCase, AssertNear, AssertEqualText, RecordResult,
+'   AssertTrue, RecordCaseError); InputsIllustrativeInvalidCrrCoLadderRows;
+'   KeepInputs; RestoreInputs; RunSSA_Silent of M_Main
+'
+' NOTES
+'   Replaces the inputs of the workbook and rewrites the output sheets; puts
+'   the inputs back and clears the output sheets.
+'
+' UPDATED
+'   2026-12-17
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim ResultText  As String   'RunSSA_Silent result line, not compared
+    Dim Actual      As Double   'Number read from the workbook
+    Dim RestoreDue  As Boolean  'True once the inputs are kept
+    Dim Detail      As String   'Why the sheets could not be restored
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Record an error of the case as its failure and go on with the cleanup
+        On Error GoTo CaseFailed
+        TEST_Harness.BeginCase "illustrative-invalid-crr-co-ladder-rows"
+    'Time each phase of the case
+        StartTiming "illustrative-invalid-crr-co-ladder-rows"
+
+'------------------------------------------------------------------------------
+' KEEP INPUTS
+'------------------------------------------------------------------------------
+    'Keep what the input areas hold, to put it back at the end
+        KeepInputs
+        Lap PH_KEEP
+    'From here the inputs are put back, whichever path ends the case
+        RestoreDue = True
+
+'------------------------------------------------------------------------------
+' RUN CALCULATION
+'------------------------------------------------------------------------------
+    'Type the inputs of the test case
+        InputsIllustrativeInvalidCrrCoLadderRows
+        Lap PH_INPUTS
+    'Run the calculation; its result line is not compared
+        ResultText = RunSSA_Silent()
+        Lap PH_RUN
+
+'------------------------------------------------------------------------------
+' CHECK OUTPUTS
+'------------------------------------------------------------------------------
+    'Compare co_position_status of IL-1 with its expected text
+        TEST_Harness.AssertEqualText "co-position-status-of-il-1", "OK", _
+            PlainText(RowCell(NM_CO_CALC_HEADER, 1, 1))
+    'Compare co_time_band of IL-1 with its expected value and record it
+        Actual = NumberOf(RowCell(NM_CO_CALC_HEADER, 1, 8))
+        TEST_Harness.AssertNear "co-time-band-of-il-1", 4, Actual, 0, 0
+        TEST_Harness.RecordResult "illustrative-invalid-crr-co-ladder-rows", vbNullString, _
+            "co_time_band", "DS-08", "IL-1", Actual
+    'Compare co_position_status of IL-2 with its expected text
+        TEST_Harness.AssertEqualText "co-position-status-of-il-2", _
+            "INVALID: Maturity date must be a date or blank", _
+            PlainText(RowCell(NM_CO_CALC_HEADER, 2, 1))
+    'Compare co_position_status of IL-3 with its expected text
+        TEST_Harness.AssertEqualText "co-position-status-of-il-3", _
+            "INVALID: Maturity date before AsOfDate", PlainText(RowCell(NM_CO_CALC_HEADER, 3, _
+            1))
+    'Compare co_position_status of IL-4 with its expected text
+        TEST_Harness.AssertEqualText "co-position-status-of-il-4", _
+            "INVALID: Category must be Precious metals, Base metals, Agricultural products " & _
+            "or Other", PlainText(RowCell(NM_CO_CALC_HEADER, 4, 1))
+    'Compare co_position_status of IL-5 with its expected text
+        TEST_Harness.AssertEqualText "co-position-status-of-il-5", _
+            "INVALID: Category must be Precious metals, Base metals, Agricultural products " & _
+            "or Other", PlainText(RowCell(NM_CO_CALC_HEADER, 5, 1))
+    'Compare co_position_status of IL-6 with its expected text
+        TEST_Harness.AssertEqualText "co-position-status-of-il-6", _
+            "INVALID: Category differs from another row of the commodity", _
+            PlainText(RowCell(NM_CO_CALC_HEADER, 6, 1))
+    'Compare co_position_status of IL-7 with its expected text
+        TEST_Harness.AssertEqualText "co-position-status-of-il-7", "OK", _
+            PlainText(RowCell(NM_CO_CALC_HEADER, 7, 1))
+    'Compare co_time_band of IL-7 with its expected value and record it
+        Actual = NumberOf(RowCell(NM_CO_CALC_HEADER, 7, 8))
+        TEST_Harness.AssertNear "co-time-band-of-il-7", 1, Actual, 0, 0
+        TEST_Harness.RecordResult "illustrative-invalid-crr-co-ladder-rows", vbNullString, _
+            "co_time_band", "DS-08", "IL-7", Actual
+    'Compare co_position_status of IL-8 with its expected text
+        TEST_Harness.AssertEqualText "co-position-status-of-il-8", _
+            "INVALID: Category differs from another row of the commodity", _
+            PlainText(RowCell(NM_CO_CALC_HEADER, 8, 1))
+    'Compare co_directional_charge with its expected value and record it
+        Actual = NumberOf(ResultsCell(3, 3))
+        TEST_Harness.AssertNear "co-directional-charge", 5400, Actual, 0.000001, 0.000000001
+        TEST_Harness.RecordResult "illustrative-invalid-crr-co-ladder-rows", vbNullString, _
+            "co_directional_charge", vbNullString, vbNullString, Actual
+    'Compare co_gross_charge with its expected value and record it
+        Actual = NumberOf(ResultsCell(3, 4))
+        TEST_Harness.AssertNear "co-gross-charge", 540, Actual, 0.000001, 0.000000001
+        TEST_Harness.RecordResult "illustrative-invalid-crr-co-ladder-rows", vbNullString, _
+            "co_gross_charge", vbNullString, vbNullString, Actual
+    'Compare co_spread_charge with its expected value and record it
+        Actual = ZeroIfEmpty(NamedCell(NM_CO_SPREAD))
+        TEST_Harness.AssertNear "co-spread-charge", 0, Actual, 0.000001, 0.000000001
+        TEST_Harness.RecordResult "illustrative-invalid-crr-co-ladder-rows", vbNullString, _
+            "co_spread_charge", vbNullString, vbNullString, Actual
+    'Compare co_carry_charge with its expected value and record it
+        Actual = NumberOf(NamedCell(NM_CO_CARRY))
+        TEST_Harness.AssertNear "co-carry-charge", 540, Actual, 0.000001, 0.000000001
+        TEST_Harness.RecordResult "illustrative-invalid-crr-co-ladder-rows", vbNullString, _
+            "co_carry_charge", vbNullString, vbNullString, Actual
+
+'------------------------------------------------------------------------------
+' CLEAN UP
+'------------------------------------------------------------------------------
+CleanUp:
+    'Stop catching errors, so that an error of the cleanup cannot come back here
+        On Error GoTo 0
+    'The checks, or the error that ended them, end here
+        Lap PH_CHECK
+    'Put the sheets back as they were, on the success and the error path
+        If RestoreDue Then
+            Detail = RestoreInputs()
+        End If
+    'Assert once that the sheets are restored, whichever path came here
+        TEST_Harness.AssertTrue "inputs-restored", Len(Detail) = 0, Detail
+    'Keep the times of the case
+        EndTiming
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Leave before the error handler
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+    'Record the error as a failure of the case, then clean up
+CaseFailed:
+        TEST_Harness.RecordCaseError
+        Resume CleanUp
+
+End Sub
+
 Private Sub InputsIllustrativeInvalidCrrIrPositions()
 
 '
@@ -7111,6 +8426,8 @@ Private Sub InputsIllustrativeInvalidCrrIrPositions()
         SetNamed "Regime", "CRR"
     'Set the total own funds
         SetNamed "TotalOwnFunds", 10000000000#
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -7408,6 +8725,8 @@ Private Sub InputsIllustrativeInvalidCrrOwnFunds()
         SetNamed "ReportingCcy", "CHF"
     'Set the regime
         SetNamed "Regime", "CRR"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -7613,6 +8932,8 @@ Private Sub InputsIllustrativeInvalidEligibilityMonths()
         SetNamed "Regime", "CRR"
     'Set the total own funds
         SetNamed "TotalOwnFunds", 10000000000#
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -7910,6 +9231,8 @@ Private Sub InputsIllustrativeInvalidEqPositions()
         SetNamed "ReportingCcy", "EUR"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -8182,6 +9505,8 @@ Private Sub InputsIllustrativeInvalidFxCurrencyListedTwice()
         SetNamed "ReportingCcy", "CHF"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -8386,6 +9711,8 @@ Private Sub InputsIllustrativeInvalidFxPositions()
         SetNamed "ReportingCcy", "EUR"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -8634,6 +9961,8 @@ Private Sub InputsIllustrativeInvalidFxRateNotANumber()
         SetNamed "ReportingCcy", "CHF"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -8837,6 +10166,8 @@ Private Sub InputsIllustrativeInvalidFxRateNotPositive()
         SetNamed "ReportingCcy", "CHF"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -9041,6 +10372,8 @@ Private Sub InputsIllustrativeInvalidFxReportingCurrencyMissing()
         SetNamed "ReportingCcy", "CHF"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -9245,6 +10578,8 @@ Private Sub InputsIllustrativeInvalidFxReportingCurrencyRate()
         SetNamed "ReportingCcy", "CHF"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -9449,6 +10784,8 @@ Private Sub InputsIllustrativeInvalidIrPositions()
         SetNamed "ReportingCcy", "EUR"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -9784,6 +11121,8 @@ Private Sub InputsIllustrativeInvalidRegime()
         SetNamed "Regime", "EU"
     'Set the total own funds
         SetNamed "TotalOwnFunds", 16750
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -9986,6 +11325,8 @@ Private Sub InputsIllustrativeIrBook()
         SetNamed "ReportingCcy", "EUR"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -10255,6 +11596,8 @@ Private Sub InputsIllustrativeIrSpecificRiskMaturityLimits()
         SetNamed "ReportingCcy", "EUR"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -10471,6 +11814,8 @@ Private Sub InputsIllustrativeIrTimeBandLimits()
         SetNamed "ReportingCcy", "EUR"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -10920,6 +12265,8 @@ Private Sub InputsIllustrativeOptionCharges()
         SetNamed "ReportingCcy", "EUR"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -11132,6 +12479,8 @@ Private Sub InputsIllustrativeRequirementFxAndOptionsOnly()
         SetNamed "ReportingCcy", "EUR"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -11395,6 +12744,8 @@ Private Sub InputsIllustrativeSampleCommodities()
         SetNamed "ReportingCcy", "EUR"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -11635,6 +12986,8 @@ Private Sub InputsIllustrativeSampleEquity()
         SetNamed "ReportingCcy", "EUR"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -11973,6 +13326,8 @@ Private Sub InputsIllustrativeSampleFx()
         SetNamed "ReportingCcy", "EUR"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -12245,6 +13600,8 @@ Private Sub InputsIllustrativeSampleIrGeneralMarketRisk()
         SetNamed "ReportingCcy", "EUR"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -13016,6 +14373,8 @@ Private Sub InputsIllustrativeSampleIrSpecificRisk()
         SetNamed "ReportingCcy", "EUR"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -13332,6 +14691,8 @@ Private Sub InputsIllustrativeSampleRequirement()
         SetNamed "ReportingCcy", "EUR"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -13696,6 +15057,8 @@ Private Sub InputsMar4027VerticalDisallowance()
         SetNamed "ReportingCcy", "USD"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -13951,6 +15314,8 @@ Private Sub InputsMar4061Table9()
         SetNamed "ReportingCcy", "CHF"
     'Set the regime
         SetNamed "Regime", "Basel"
+    'Set the commodity approach
+        SetNamed "CommodityApproach", "Simplified"
 
 '------------------------------------------------------------------------------
 ' TYPE FX TABLE
@@ -14904,7 +16269,8 @@ Private Sub ClearInputs()
 ' PURPOSE
 '   Empty every input area a test case fills: the position sheets, the FX
 '   table, the option charges, the total own funds and the month ends. The
-'   reporting date and currency and the regime are always set by the case.
+'   reporting date and currency, the regime and the approach to commodities
+'   risk are always set by the case.
 '
 ' WHY THIS EXISTS
 '   A case replaces the inputs of the workbook with those of its test case,

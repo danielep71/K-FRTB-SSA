@@ -23,7 +23,10 @@ say where they differ:
   [`CALC-03`](methodology/CALCULATION_CONTRACTS.md)).
 - **Equity risk:** the specific risk, the index charge and the general market
   risk per national market (`CALC-04`).
-- **Commodities risk:** the simplified approach, per commodity (`CALC-05`).
+- **Commodities risk:** the simplified approach, per commodity, or under the
+  CRR regime, as `CommodityApproach` on `Params` chooses, the maturity ladder
+  of Article 359 or the extended maturity ladder of Article 361, with the
+  ladder of each commodity on `Buckets` (`CALC-05`).
 - **Foreign exchange risk,** gold included, by the shorthand method
   (`CALC-06`).
 - **The requirement:** the four charges and the non-delta option charges you
@@ -207,12 +210,13 @@ says how to open it, how to compile it and how to record an Excel run.
 ## What it does not do
 
 - **Interest rate risk by the duration method,** commodities risk by the
-  maturity ladder approach, and the delta-plus and scenario methods for
-  options: the workbook uses the maturity method and the simplified
-  approach, and you enter the non-delta charge of options.
+  maturity ladder of MAR40.68 to MAR40.70 under the Basel regime, and the
+  delta-plus and scenario methods for options: the workbook uses the maturity
+  method and the simplified approach, and you enter the non-delta charge of
+  options.
 - **Under the CRR regime,** the cap of Article 335, the reversal of the first
   two offsets of Article 339(6), the collective investment undertakings of
-  Article 348, the maturity ladders of Articles 359 and 361, the ancillary
+  Article 348, the optional netting of Article 359(2), the ancillary
   agricultural business of Article 356, the closely correlated currencies of
   Article 354 and the exclusions of Article 104c.
 - **Securitisation positions,** credit derivatives and the correlation

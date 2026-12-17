@@ -57,7 +57,7 @@ CALC_HEADERS = {"IRCalc": "NM_IR_CALC_HEADER", "EQCalc": "NM_EQ_CALC_HEADER",
                 "COCalc": "NM_CO_CALC_HEADER", "FXCalc": "NM_FX_CALC_HEADER"}
 # Quantity of the whole calculation that a workbook name holds: how the module names it.
 NAMES = {"FX_ONOP": "NM_FX_ONOP", "SSA_Requirement": '"SSA_Requirement"',
-         "SSA_RWA": '"SSA_RWA"'}
+         "SSA_RWA": '"SSA_RWA"', "CO_Spread": "NM_CO_SPREAD", "CO_Carry": "NM_CO_CARRY"}
 
 
 class SuiteError(ValueError):
@@ -499,8 +499,9 @@ FIXED_HEADER = [
      "certification log as evidence of an Excel run\n"
      "\n"
      "Each case replaces the inputs of the workbook with those of its test case: the "
-     "reporting date and currency, the regime and the total own funds, the FX table, the "
-     "option charges, the four position sheets and the month ends of Eligibility. It "
+     "reporting date and currency, the regime, the total own funds and the approach to "
+     "commodities risk, the FX table, the option charges, the four position sheets and "
+     "the month ends of Eligibility. It "
      "rewrites the output sheets through RunSSA_Silent, puts back "
      "the inputs the workbook had, on the success and the error path, and asserts it. "
      "It clears the output sheets when it puts the inputs back."),
@@ -960,7 +961,7 @@ def helpers() -> list[str]:
     lines += procedure(["Private Sub ClearInputs()"], "CLEAR INPUTS", fields(
         "Empty every input area a test case fills: the position sheets, the FX table, the "
         "option charges, the total own funds and the month ends. The reporting date and "
-        "currency and the regime are always set by the case.",
+        "currency, the regime and the approach to commodities risk are always set by the case.",
         "A case replaces the inputs of the workbook with those of its test case, so the "
         "areas it fills must be empty before it types.",
         "Clears the contents of every input area except 6, 7 and 12, the reporting date "

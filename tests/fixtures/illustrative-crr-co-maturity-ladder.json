@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "kind": "test-fixture",
+  "id": "illustrative-crr-co-maturity-ladder",
+  "synthetic": true,
+  "description": "Copper in every maturity band of Article 359, among them a physical stock and terms of exactly one and three years, which stay in the lower band: band 1 matches a short against the stock, its unmatched long is carried to band 4, where the rest turns short and is carried to band 5, and the short of band 7 is matched against the open long of band 5 before that of band 6; and Brent long in band 2 and short in band 3, matched between the two bands. Different commodities are not offset",
+  "category": "boundary",
+  "calculation": "CALC-05",
+  "reporting_date": "2026-09-30",
+  "reporting_currency_code": "EUR",
+  "parameters": {"regime_code": "CRR", "total_own_funds_amount": 50000000, "commodity_approach_code": "Maturity ladder"},
+  "datasets": {
+    "DS-05": [
+      {"id": "EUR", "inputs": {"fx_rate": 1.0}},
+      {"id": "USD", "inputs": {"fx_rate": 0.9}}
+    ],
+    "DS-08": [
+      {"id": "ML-1", "inputs": {"commodity_code": "Copper", "direction_code": "Long", "quantity_count": 100, "spot_price_amount": 9000, "currency_code": "EUR", "maturity_date": null, "book_code": null}},
+      {"id": "ML-2", "inputs": {"commodity_code": "Copper", "direction_code": "Short", "quantity_count": 50, "spot_price_amount": 9000, "currency_code": "EUR", "maturity_date": "2026-10-30", "book_code": null}},
+      {"id": "ML-3", "inputs": {"commodity_code": "Copper", "direction_code": "Short", "quantity_count": 80, "spot_price_amount": 9000, "currency_code": "EUR", "maturity_date": "2027-09-30", "book_code": null}},
+      {"id": "ML-4", "inputs": {"commodity_code": "Copper", "direction_code": "Long", "quantity_count": 40, "spot_price_amount": 9000, "currency_code": "EUR", "maturity_date": "2027-10-01", "book_code": null}},
+      {"id": "ML-5", "inputs": {"commodity_code": "Copper", "direction_code": "Long", "quantity_count": 10, "spot_price_amount": 9000, "currency_code": "EUR", "maturity_date": "2029-09-29", "book_code": null}},
+      {"id": "ML-6", "inputs": {"commodity_code": "Copper", "direction_code": "Short", "quantity_count": 10, "spot_price_amount": 9000, "currency_code": "EUR", "maturity_date": "2029-09-30", "book_code": null}},
+      {"id": "ML-7", "inputs": {"commodity_code": "Brent", "direction_code": "Long", "quantity_count": 1000, "spot_price_amount": 80, "currency_code": "USD", "maturity_date": "2026-12-30", "book_code": null}},
+      {"id": "ML-8", "inputs": {"commodity_code": "Brent", "direction_code": "Short", "quantity_count": 1000, "spot_price_amount": 80, "currency_code": "USD", "maturity_date": "2027-03-31", "book_code": null}},
+      {"id": "ML-9", "inputs": {"commodity_code": "Copper", "direction_code": "Long", "quantity_count": 1, "spot_price_amount": 9000, "currency_code": "EUR", "maturity_date": "2027-03-31", "book_code": null}}
+    ]
+  }
+}

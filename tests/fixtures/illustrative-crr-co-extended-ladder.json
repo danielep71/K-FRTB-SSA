@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "kind": "test-fixture",
+  "id": "illustrative-crr-co-extended-ladder",
+  "synthetic": true,
+  "description": "One commodity of each category of Table 2 of Article 361, the category and the approach typed in other cases, each with a match in its band and a residual position: the rates of its category apply",
+  "category": "nominal",
+  "calculation": "CALC-05",
+  "reporting_date": "2026-09-30",
+  "reporting_currency_code": "EUR",
+  "parameters": {"regime_code": "CRR", "total_own_funds_amount": 50000000, "commodity_approach_code": "extended ladder"},
+  "datasets": {
+    "DS-05": [
+      {"id": "EUR", "inputs": {"fx_rate": 1.0}},
+      {"id": "USD", "inputs": {"fx_rate": 0.9}}
+    ],
+    "DS-08": [
+      {"id": "XL-1", "inputs": {"commodity_code": "Silver", "direction_code": "Long", "quantity_count": 2000, "spot_price_amount": 30, "currency_code": "USD", "maturity_date": null, "book_code": null, "category_code": "precious metals"}},
+      {"id": "XL-2", "inputs": {"commodity_code": "Silver", "direction_code": "Short", "quantity_count": 500, "spot_price_amount": 30, "currency_code": "USD", "maturity_date": "2026-11-30", "book_code": null, "category_code": "Precious metals"}},
+      {"id": "XL-3", "inputs": {"commodity_code": "Copper", "direction_code": "Long", "quantity_count": 100, "spot_price_amount": 9000, "currency_code": "EUR", "maturity_date": "2027-06-30", "book_code": null, "category_code": "BASE METALS"}},
+      {"id": "XL-4", "inputs": {"commodity_code": "Copper", "direction_code": "Short", "quantity_count": 60, "spot_price_amount": 9000, "currency_code": "EUR", "maturity_date": "2027-06-30", "book_code": null, "category_code": "Base metals"}},
+      {"id": "XL-5", "inputs": {"commodity_code": "Wheat", "direction_code": "Short", "quantity_count": 500, "spot_price_amount": 250, "currency_code": "EUR", "maturity_date": "2027-01-15", "book_code": null, "category_code": "Agricultural products"}},
+      {"id": "XL-6", "inputs": {"commodity_code": "Wheat", "direction_code": "Long", "quantity_count": 200, "spot_price_amount": 250, "currency_code": "EUR", "maturity_date": null, "book_code": null, "category_code": "Agricultural products"}},
+      {"id": "XL-7", "inputs": {"commodity_code": "Brent", "direction_code": "Long", "quantity_count": 1000, "spot_price_amount": 80, "currency_code": "USD", "maturity_date": "2026-12-30", "book_code": null, "category_code": " other "}},
+      {"id": "XL-8", "inputs": {"commodity_code": "Brent", "direction_code": "Short", "quantity_count": 400, "spot_price_amount": 80, "currency_code": "USD", "maturity_date": "2028-12-29", "book_code": null, "category_code": "Other"}}
+    ]
+  }
+}

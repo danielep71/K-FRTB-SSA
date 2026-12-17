@@ -107,6 +107,22 @@ Read from the sheet `Params`.
 | `eligibility_cap_325a` | Decimal | Euro | Yes | ≥ 0 | Name EligibilityCap325a. Amount that the size of the business may not exceed for the simplified standardised approach, Article 325a(1); a number greater than 0. Reference value 500000000 |
 | `eligibility_share_94` | Decimal | Decimal fraction | Yes | 0 to 1 | Name EligibilityShare94. Share of the total assets that the size of the business may not exceed for the small trading book derogation, Article 94(1); a rate, 0 to 1. Reference value 0.05 |
 | `eligibility_cap_94` | Decimal | Euro | Yes | ≥ 0 | Name EligibilityCap94. Amount that the size of the business may not exceed for the small trading book derogation, Article 94(1); a number greater than 0. Reference value 50000000 |
+| `commodity_approach` | Text | — | Yes | `Simplified`, `Maturity ladder`, `Extended ladder` | Name CommodityApproach. The approach to commodities risk: Simplified (MAR40.72 and MAR40.73, Article 360 of the CRR), or under the CRR the maturity ladder of Article 359 or the extended maturity ladder of Article 361; read without regard to case. Reference value Simplified |
+| `com_spread_rate` | Decimal | Decimal fraction | Yes | 0 to 1 | Name COMSpreadRate. Spread rate of the maturity ladder, Article 359(1), Table 1. Reference value 0.015 |
+| `com_carry_rate` | Decimal | Decimal fraction | Yes | 0 to 1 | Name COMCarryRate. Carry rate of the maturity ladder, Article 359(5)(b). Reference value 0.006 |
+| `com_outright_rate` | Decimal | Decimal fraction | Yes | 0 to 1 | Name COMOutrightRate. Outright rate of the maturity ladder, Article 359(5)(c). Reference value 0.15 |
+| `com_spread_precious` | Decimal | Decimal fraction | Yes | 0 to 1 | Name COMSpreadPrecious. Spread rate of the extended maturity ladder for precious metals, Article 361, Table 2. Reference value 0.01 |
+| `com_spread_base` | Decimal | Decimal fraction | Yes | 0 to 1 | Name COMSpreadBase. Spread rate of the extended maturity ladder for base metals, Article 361, Table 2. Reference value 0.012 |
+| `com_spread_agricultural` | Decimal | Decimal fraction | Yes | 0 to 1 | Name COMSpreadAgricultural. Spread rate of the extended maturity ladder for agricultural products, Article 361, Table 2. Reference value 0.015 |
+| `com_spread_other` | Decimal | Decimal fraction | Yes | 0 to 1 | Name COMSpreadOther. Spread rate of the extended maturity ladder for other commodities, energy included, Article 361, Table 2. Reference value 0.015 |
+| `com_carry_precious` | Decimal | Decimal fraction | Yes | 0 to 1 | Name COMCarryPrecious. Carry rate of the extended maturity ladder for precious metals, Article 361, Table 2. Reference value 0.003 |
+| `com_carry_base` | Decimal | Decimal fraction | Yes | 0 to 1 | Name COMCarryBase. Carry rate of the extended maturity ladder for base metals, Article 361, Table 2. Reference value 0.005 |
+| `com_carry_agricultural` | Decimal | Decimal fraction | Yes | 0 to 1 | Name COMCarryAgricultural. Carry rate of the extended maturity ladder for agricultural products, Article 361, Table 2. Reference value 0.006 |
+| `com_carry_other` | Decimal | Decimal fraction | Yes | 0 to 1 | Name COMCarryOther. Carry rate of the extended maturity ladder for other commodities, energy included, Article 361, Table 2. Reference value 0.006 |
+| `com_outright_precious` | Decimal | Decimal fraction | Yes | 0 to 1 | Name COMOutrightPrecious. Outright rate of the extended maturity ladder for precious metals, Article 361, Table 2. Reference value 0.08 |
+| `com_outright_base` | Decimal | Decimal fraction | Yes | 0 to 1 | Name COMOutrightBase. Outright rate of the extended maturity ladder for base metals, Article 361, Table 2. Reference value 0.1 |
+| `com_outright_agricultural` | Decimal | Decimal fraction | Yes | 0 to 1 | Name COMOutrightAgricultural. Outright rate of the extended maturity ladder for agricultural products, Article 361, Table 2. Reference value 0.12 |
+| `com_outright_other` | Decimal | Decimal fraction | Yes | 0 to 1 | Name COMOutrightOther. Outright rate of the extended maturity ladder for other commodities, energy included, Article 361, Table 2. Reference value 0.15 |
 
 ### `DS-03` Specific-risk charges
 
@@ -199,8 +215,9 @@ Read from the sheet `COPositions`.
 | `unit` | Text | — | No | Any | Column Unit. The standard unit of the quantity; not read |
 | `spot_price` | Decimal | Currency in field `currency` | Yes | Any | Column Spot price (ccy per unit). The current spot price of one unit, used as entered |
 | `currency` | Currency code, ISO 4217 | — | Yes | Any | Column Currency. A code of DS-05, the gold code excepted |
-| `maturity_date` | Date, `YYYY-MM-DD` | — | No | Any | Column Maturity date. For the maturity ladder approach, which is not supported; not read |
+| `maturity_date` | Date, `YYYY-MM-DD` | — | No | Any | Column Maturity date. Read under a maturity ladder only: the expiry date of a future or forward, blank for a physical stock, which goes in the first band. Must not be before AsOfDate |
 | `book` | Text | — | No | `Trading`, `Non-trading` | Column Book. Blank reads as Trading. A Non-trading row is calculated as a trading book row: Article 325(1) of the CRR and MAR12.6 put the foreign exchange and commodity risk of the non-trading book in the scope of the market risk requirement |
+| `category` | Text | — | No | `Precious metals`, `Base metals`, `Agricultural products`, `Other` | Column Category. Read under the extended maturity ladder only, without regard to case: the category of Table 2 of Article 361, the same for every row of a commodity |
 | `comment` | Text | — | No | Any | Column Comment. Not read |
 
 ### `DS-09` FX positions

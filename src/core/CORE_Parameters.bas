@@ -29,8 +29,8 @@ Option Private Module
 '
 ' BEHAVIOR
 '   Builds and validates, from raw cell values:
-'     - the scalar parameters: BuildParameters, BuildRegime and
-'       TransitionalFactor
+'     - the scalar parameters: BuildParameters, BuildRegime,
+'       BuildCommodityApproach and TransitionalFactor
 '     - the maturity ladder: BuildLadder
 '     - the lookup tables: BuildSpecificRiskTable, BuildFxTable and
 '       BuildOptionCharges
@@ -48,7 +48,8 @@ Option Private Module
 '   CORE_Config, CORE_Util
 '
 '   Reference: BCBS MAR40.1-40.2 (scaling, RWA), 40.6 Table 1, 40.26 Table 4,
-'   40.27-40.28 Table 5, 40.43-40.47, 40.60-40.61, 40.72-40.73
+'   40.27-40.28 Table 5, 40.43-40.47, 40.60-40.61, 40.72-40.73; Articles 355
+'   to 361 of Regulation (EU) No 575/2013
 '
 ' NOTES
 '   Private module (Option Private Module): none of its members is visible
@@ -387,6 +388,109 @@ Public Function BuildRegime( _
 '------------------------------------------------------------------------------
     'Return the number of unusable values
         BuildRegime = ErrorCount
+
+End Function
+
+Public Function BuildCommodityApproach( _
+    ByVal RawApproach As Variant, _
+    ByVal Regime As String, _
+    ByRef Approach As Long, _
+    ByRef Findings() As String, _
+    ByRef FindingCount As Long) _
+    As Long
+'
+'------------------------------------------------------------------------------
+'                         VALIDATE COMMODITY APPROACH
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Validate the approach to commodities risk and return its flag
+'
+' WHY THIS EXISTS
+'   Article 355 of the CRR lets the institution calculate commodities risk by
+'   the simplified approach or by one of two maturity ladders; the Basel regime
+'   of the workbook offers the simplified approach only. The choice is read and
+'   checked once, before any calculation
+'
+' INPUTS
+'   RawApproach
+'     Cell value of CommodityApproach; Simplified, Maturity ladder or Extended
+'     ladder, without regard to case
+'
+'   Regime
+'     REGIME_BASEL or REGIME_CRR, from BuildRegime
+'
+'   Approach
+'     Output: CO_FLAG_SIMPLIFIED, CO_FLAG_LADDER or CO_FLAG_EXTENDED
+'
+'   Findings
+'     Findings list, appended to (CORE_Util.AddFinding)
+'
+'   FindingCount
+'     Findings in use; incremented
+'
+' RETURNS
+'   Number of unusable values, 0 or 1. Output parameter: Approach as the flag
+'   of the approach, CO_FLAG_SIMPLIFIED when the value is unusable
+'
+' BEHAVIOR
+'   Reads the approach and reports a value that is none of the three, or a
+'   maturity ladder under the Basel regime
+'
+' ERROR POLICY
+'   Never raises: an unusable value becomes a finding and is counted
+'
+' DEPENDENCIES
+'   CORE_Util: CodeText; AddError of this module; CORE_Config: CO_SIMPLIFIED,
+'   CO_LADDER, CO_EXTENDED, the CO_FLAG_ values, REGIME_CRR and
+'   PRM_CO_APPROACH
+'
+'   Reference: Articles 355, 359, 360 and 361 of Regulation (EU) No 575/2013;
+'   MAR40.72-40.73
+'
+' NOTES
+'   A blank cell is unusable, as a blank Regime is
+'
+' UPDATED
+'   2026-12-17
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim ErrorCount  As Long 'Unusable values found
+
+'------------------------------------------------------------------------------
+' INITIALIZE OUTPUT
+'------------------------------------------------------------------------------
+    'Default to the simplified approach
+        Approach = CO_FLAG_SIMPLIFIED
+
+'------------------------------------------------------------------------------
+' READ APPROACH
+'------------------------------------------------------------------------------
+    'Accept a ladder under the CRR only, and report any other value
+        Select Case CodeText(RawApproach)
+            Case CO_SIMPLIFIED
+                Approach = CO_FLAG_SIMPLIFIED
+            Case CO_LADDER, CO_EXTENDED
+                If Regime <> REGIME_CRR Then
+                    AddError Findings, FindingCount, ErrorCount, PRM_CO_APPROACH, _
+                        "must be Simplified under the Basel regime"
+                ElseIf CodeText(RawApproach) = CO_LADDER Then
+                    Approach = CO_FLAG_LADDER
+                Else
+                    Approach = CO_FLAG_EXTENDED
+                End If
+            Case Else
+                AddError Findings, FindingCount, ErrorCount, PRM_CO_APPROACH, _
+                    "must be Simplified, Maturity ladder or Extended ladder"
+        End Select
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'Return the number of unusable values
+        BuildCommodityApproach = ErrorCount
 
 End Function
 

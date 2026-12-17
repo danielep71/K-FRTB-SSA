@@ -86,7 +86,7 @@ Option Explicit
     Private Const OP_CLEAR              As Long = 2                                 'Operation: clear outputs
     Private Const OP_CHECK              As Long = 3                                 'Operation: check the status line
 
-    Private Const CLEAR_PARTS           As Long = 20                                'Parts ClearPart clears
+    Private Const CLEAR_PARTS           As Long = 21                                'Parts ClearPart clears
     Private Const CHECKS_COUNT_COLUMN   As Long = 4                                 'Count, from the rule column (F)
     Private Const CHECKS_RESULT_COLUMN  As Long = 5                                 'Result, from the rule column (G)
 
@@ -1462,7 +1462,7 @@ Private Sub ReadInputs( _
 '
 ' BEHAVIOR
 '   Sizes Inputs, then reads the numeric parameters and the other Params
-'   values, the ladder matrix and its labels, the specific-risk and foreign
+'   values, among them the approach to commodities risk, the ladder matrix and its labels, the specific-risk and foreign
 '   exchange tables, the option charges, the four position tables with the
 '   sheet row of each first data row, the capacity of the equity and
 '   commodity blocks of Buckets, and the ELIGIBILITY_ROWS rows of Eligibility
@@ -1523,6 +1523,8 @@ Private Sub ReadInputs( _
         Inputs(IN_REGIME) = NamedRange(PRM_REGIME).Value2
         Inputs(IN_TRANSITION_END) = NamedRange(PRM_TRANSITION_END).Value2
         Inputs(IN_OWN_FUNDS) = NamedRange(PRM_OWN_FUNDS).Value2
+    'Read the approach to commodities risk
+        Inputs(IN_CO_APPROACH) = NamedRange(PRM_CO_APPROACH).Value2
 
 '------------------------------------------------------------------------------
 ' READ LADDER
@@ -1937,8 +1939,9 @@ Private Sub WriteResults( _
 '
 ' BEHAVIOR
 '   Writes the IRCalc, EQCalc, COCalc and FXCalc tables, the ladder, the zones
-'   and the Results table, then the equity and commodity blocks of Buckets, the
-'   currency block and the FX ONOP and charge cells, and last the calculated
+'   and the Results table, then the equity and commodity blocks of Buckets,
+'   the commodity maturity ladders, the currency block and the FX ONOP and
+'   charge cells, and last the calculated
 '   columns of Eligibility, right of its input columns, and its result block
 '
 ' ERROR POLICY
@@ -1965,6 +1968,7 @@ Private Sub WriteResults( _
     Dim Header          As Range    'Header cell of a table
     Dim MarketTable     As Variant  'Buckets equity block
     Dim CommodityTable  As Variant  'Buckets commodity block
+    Dim LadderTable     As Variant  'Buckets commodity maturity ladder block
     Dim SummaryTable    As Variant  'FX ONOP and charge
     Dim Capacity        As Long     'Rows of a Buckets block
     Dim Shown           As Long     'Rows written to a Buckets block
@@ -1999,6 +2003,11 @@ Private Sub WriteResults( _
         Capacity = NamedRange(NM_CO_DIRECTIONAL).Row - Header.Row - 1
         CommodityTable = Outputs(OUT_COMMODITIES)
         Shown = WriteBuckets(Header, CommodityTable, Capacity)
+    'Write the commodity maturity ladders the same way
+        Set Header = NamedRange(NM_BK_COL_HEADER)
+        Capacity = NamedRange(NM_CO_SPREAD).Row - Header.Row - 1
+        LadderTable = Outputs(OUT_CO_LADDER)
+        Shown = WriteBuckets(Header, LadderTable, Capacity)
     'Write the currency block
         WriteBlock NamedRange(NM_BK_FX_HEADER).Offset(1, 0), Outputs(OUT_CURRENCIES)
     'Write the FX ONOP and charge cells
@@ -2032,10 +2041,10 @@ Private Function WriteBuckets( _
 '                             WRITE BUCKETS BLOCK
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Writes an equity or commodity block of Buckets: up to Capacity bucket rows
-'   below the header, and the total row (the table's last row) on the row after
-'   the capacity. Totals include every bucket; rule C10 / C11 reports buckets
-'   not shown
+'   Writes an equity or commodity block of Buckets, or the commodity maturity
+'   ladders: up to Capacity bucket rows below the header, and the total row
+'   (the table's last row) on the row after the capacity. Totals include every
+'   bucket; rule C10 / C11 reports buckets not shown
 '
 ' WHY THIS EXISTS
 '   The block has a fixed number of bucket rows and a total row below them, and
@@ -2411,8 +2420,8 @@ Private Function ClearPart( _
 '   Clears the part that Part selects: the status line, the fingerprint, the
 '   calculation tables, the findings, the zones, the Buckets blocks (with the
 '   label of each total row put back), the FX ONOP and charge cells, the
-'   Results table, the Checks cells, and the calculated columns and the result
-'   block of Eligibility
+'   Results table, the Checks cells, the calculated columns and the result
+'   block of Eligibility, and the commodity maturity ladders of Buckets
 '
 ' ERROR POLICY
 '   Contains its own error; never raises
@@ -2510,6 +2519,11 @@ Private Function ClearPart( _
                                                                           EL_CALC_WIDTH).ClearContents
             Case 20
                 NamedRange(NM_EL_RESULTS).ClearContents
+            'Clear the commodity maturity ladders and put the label of their total row back
+            Case 21
+                ClearRows NM_BK_COL_HEADER, NamedRange(NM_CO_SPREAD).Row, BK_COL_WIDTH
+                NamedRange(NM_BK_COL_HEADER).Worksheet.Cells(NamedRange(NM_CO_SPREAD).Row, _
+                    NamedRange(NM_BK_COL_HEADER).Column + 1).Value = LBL_TOTAL_COL
         End Select
 
 '------------------------------------------------------------------------------
