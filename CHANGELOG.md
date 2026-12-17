@@ -65,14 +65,11 @@ Use only the categories an entry needs.
 
 ### Added
 
-- **A worksheet function with a native declaration**
-  ([issue 168](https://github.com/danielep71/K-FRTB-SSA/issues/168)):
-  `FRTBSSA_ProcessId` returns the process identifier of the Excel instance
-  that calculates the workbook. It calls `GetCurrentProcessId` of `kernel32`,
-  the first export registered in `docs/native-declarations.json`, with its
-  ABI. A fifth suite of the harness, `host`, checks it in Excel, and the
-  evidence policy lists it. `SECURITY.md` lists the function and the suite
-  in the runtime risk surface, with the native call.
+- **`FRTBSSA_ProcessId`**
+  ([issue 168](https://github.com/danielep71/K-FRTB-SSA/issues/168)): a
+  worksheet function that returns the process identifier of the Excel
+  instance that calculates the workbook. It is the workbook's only call to a
+  native library, `GetCurrentProcessId` of `kernel32`.
 
 ### Changed
 
