@@ -54,12 +54,15 @@
 </div>
 
 > [!IMPORTANT]
-> **Version 0.3.0 is prepared but not published, and the workbook is a
-> prototype.** Its tag and GitHub Release do not exist yet. I have
-> compiled and run it in Excel on one host, Excel 16.0 build 20527, 64-bit, on
-> Windows 11, at commit `2a195ee`; the
-> [tested environments](INSTALLATION.md#%EF%B8%8F-host-policy) list it with its
-> evidence. No release has been certified in Excel yet. The Basel rules
+> **Version 0.3.0 is published, and the workbook is a prototype.** Its
+> [GitHub Release](https://github.com/danielep71/K-FRTB-SSA/releases/tag/v0.3.0)
+> holds the source bundle and the production workbook. I have compiled and run
+> it in Excel on one host, Excel 16.0 build 20527, 64-bit, on Windows 11: at
+> commit `2a195ee`, which the
+> [tested environments](INSTALLATION.md#%EF%B8%8F-host-policy) list with its
+> evidence, and at `f8168db`, the commit of the release, which its
+> [certification](https://github.com/danielep71/K-FRTB-SSA/issues/166) records.
+> No other host has been run. The Basel rules
 > are checked against the values MAR40 and the Basel Committee publish; the
 > **CRR regime is implemented but not validated**, because I found no
 > published worked example and no independent implementation to compare it
@@ -127,7 +130,10 @@ supported, what you must enter, and what is out of scope.
 
 # ⚡ Quick start
 
-No workbook is released: you build one from source.
+The [release of 0.3.0](https://github.com/danielep71/K-FRTB-SSA/releases/tag/v0.3.0)
+holds the production workbook, `Workbook-production.xlsm`. Before you unblock
+or open it, check that its SHA-256 is the one the release notes give. To work
+on any other commit, build the workbook from source.
 
 ## 1. Clone and check
 
@@ -274,12 +280,15 @@ delta already deducted.
   implementation, recorded in [`SOURCES.md`](docs/methodology/SOURCES.md), found
   none. The draft accuracy contract `ACC-04` cannot be frozen until three
   holdout cases hold `published` or `independent` values.
-- **Excel is tested on one host only.** The workbook built from `2a195ee`
+- **Excel is tested on one host only.** The workbooks built from `2a195ee`
+  ([tested environments](INSTALLATION.md#%EF%B8%8F-host-policy)) and from
+  `f8168db`, the commit of version 0.3.0
+  ([certification](https://github.com/danielep71/K-FRTB-SSA/issues/166)),
   compiled in Excel 16.0 build 20527, 64-bit, on Windows 11, and the five
-  certifications of the harness passed there, the `cases` suite included
-  ([tested environments](INSTALLATION.md#%EF%B8%8F-host-policy)). That commit
-  is not a release, so no rule is *Validated* by it, and no other
-  Excel build, channel or bitness has been run. The
+  certifications of the harness passed there, the `cases` suite included. No
+  row of the [traceability table](docs/methodology/VALIDATION_PLAN.md#traceability)
+  is *Validated* ([issue 183](https://github.com/danielep71/K-FRTB-SSA/issues/183)),
+  and no other Excel build, channel or bitness has been run. The
   [host behaviour](docs/methodology/VALIDATION_PLAN.md#host-behaviour) table
   lists what the code relies on Excel to do, which of it was measured on that
   host, and which is still assumed.
@@ -388,9 +397,9 @@ repository tooling. LibreOffice is an early warning, not a supported host.
 
 # ⚠️ Known limitations
 
-- **Prototype.** Version 0.3.0 is not published, Excel has run one commit on
-  one host ([tested environments](INSTALLATION.md#%EF%B8%8F-host-policy)), and
-  no rule is validated for regulatory reporting.
+- **Prototype.** Version 0.3.0 is certified in Excel on one host only
+  ([tested environments](INSTALLATION.md#%EF%B8%8F-host-policy)), and no rule
+  is validated for regulatory reporting.
 - **The CRR regime is not validated.** Its values are `illustrative`, so their
   passing in Excel validates nothing, and some of its rules rest on my reading
   of the text:
@@ -416,10 +425,11 @@ The full list is in the
 
 ## 📌 Status
 
-Version 0.3.0, the milestone *v0.3.0 - CRR regime*, is prepared: its
-changelog section is dated and `VERSION` names it. It is not published: its
-tag and GitHub Release do not exist until its candidate passes the release
-gates of [`RELEASING.md`](RELEASING.md). The release state is recorded in one
+Version 0.3.0, the milestone *v0.3.0 - CRR regime*, is published: its
+changelog section is dated, `VERSION` names it, and its candidate passed the
+release gates of [`RELEASING.md`](RELEASING.md) before the tag `v0.3.0` and its
+[GitHub Release](https://github.com/danielep71/K-FRTB-SSA/releases/tag/v0.3.0)
+were created on 2026-12-12. The release state is recorded in one
 place: the [*Current status*](RELEASING.md#current-status) of `RELEASING.md`,
 which **Repository integrity** checks against [`CHANGELOG.md`](CHANGELOG.md).
 Changes reach `main` through task branches and pull requests, and only a

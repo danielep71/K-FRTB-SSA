@@ -73,6 +73,30 @@ Use only the categories an entry needs.
   ABI. A fifth suite of the harness, `host`, checks it in Excel, and the
   evidence policy lists it.
 
+### Changed
+
+- **The status documents say that 0.3.0 is published**
+  ([issue 182](https://github.com/danielep71/K-FRTB-SSA/issues/182)): the
+  *Current status* of `RELEASING.md`, the README, the structure guide and the
+  website name the tag `v0.3.0` and its GitHub Release, and the README says
+  that the release was certified in Excel at its commit `f8168db`, on the one
+  host run so far. Its *Quick start* points to the production workbook of the
+  release, whose SHA-256 you check before opening it, instead of saying that
+  no workbook is released. The validation plan, the test cases guide and the
+  prototype guide name the Excel run of `f8168db` next to that of `2a195ee`,
+  and no longer say that the only run is not of a release candidate; whether
+  the `published` cases that passed there validate their rules is
+  [issue 183](https://github.com/danielep71/K-FRTB-SSA/issues/183).
+
+### Fixed
+
+- **The public API check names an untracked module**
+  ([issue 172](https://github.com/danielep71/K-FRTB-SSA/issues/172)): when
+  a module listed in `docs/PUBLIC_API.txt` is in its source directory but not
+  yet tracked by Git, `tools/check_vba_public_api.py` says so and gives the
+  `git add` to run, instead of reporting its declarations as missing from
+  `src/modules/` and their signature records as stale.
+
 ## [0.3.0] - 2026-12-07
 
 ### Added
