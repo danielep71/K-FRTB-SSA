@@ -71,7 +71,8 @@ Use only the categories an entry needs.
   that calculates the workbook. It calls `GetCurrentProcessId` of `kernel32`,
   the first export registered in `docs/native-declarations.json`, with its
   ABI. A fifth suite of the harness, `host`, checks it in Excel, and the
-  evidence policy lists it.
+  evidence policy lists it. `SECURITY.md` lists the function and the suite
+  in the runtime risk surface, with the native call.
 
 ### Changed
 
