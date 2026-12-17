@@ -28,9 +28,9 @@ closed, with a *Resolution* section.
   you ran, and for a defect fix its [negative control](#-negative-controls);
   write NOT RUN or NOT APPLICABLE with a reason instead of claiming
   evidence that was not produced.
-- Add the `CHANGELOG.md` entry under `[Unreleased]` in the same pull request,
-  as its [maintenance policy](CHANGELOG.md#-maintenance-policy) describes; a
-  fix for a failed release gate before the tag goes in the dated section
+- When the [maintenance policy](CHANGELOG.md#-maintenance-policy) of
+  `CHANGELOG.md` asks for an entry, add it under `[Unreleased]` in the same
+  pull request; a fix for a failed release gate before the tag goes in the dated section
   being released instead.
   `tools/check_changelog.py` checks the format, not that the change is
   recorded.

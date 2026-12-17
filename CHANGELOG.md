@@ -7,12 +7,14 @@ neither a commit log nor release evidence.
 
 ## 🧭 Maintenance policy
 
-- Add a material change under `[Unreleased]` in the pull request that makes
-  it. A change nobody would notice, such as a typo or a refactor with no
-  effect, needs no entry.
-- Describe the observable result: what exists, what a user or contributor
-  can now do, what changed in a contract, and what to do about it.
-- Link the issue or pull request that holds the detail.
+- Write for someone outside the project who reads the release. Add an entry
+  under `[Unreleased]`, in the pull request that makes the change, only when
+  it changes what that reader gets or has to do: a calculation, an input or
+  output, the supported VBA API, the supported host, or how to install, open
+  or check the workbook. Changes to guides, status documents, tests, checks
+  and internal tooling need no entry, nor does a typo or a refactor.
+- In one or two sentences, say what changed for the reader and what to do
+  about it. Link the issue or pull request that holds the detail.
 - Record only evidence that was produced. A static check is not an Excel run:
   say what was and was not run in Excel.
 - Once a version has been released, edit an existing entry of the next
@@ -52,8 +54,8 @@ in review.
 
 | Category | Use for |
 | --- | --- |
-| **Added** | New capabilities, files, checks or tests |
-| **Changed** | Changes to existing behaviour, contracts, tooling or documentation |
+| **Added** | New capabilities of the workbook |
+| **Changed** | Changes to existing behaviour, contracts, or how you install, open or check the workbook |
 | **Fixed** | Corrected defects |
 | **Security** | Safely disclosed security corrections |
 | **Validation** | Evidence actually produced |
@@ -65,27 +67,10 @@ Use only the categories an entry needs.
 
 ### Changed
 
-- **The status documents say that 0.3.0 is published**
-  ([issue 182](https://github.com/danielep71/K-FRTB-SSA/issues/182)): the
-  *Current status* of `RELEASING.md`, the README, the structure guide and the
-  website name the tag `v0.3.0` and its GitHub Release, and the README says
-  that the release was certified in Excel at its commit `f8168db`, on the one
-  host run so far. Its *Quick start* points to the production workbook of the
-  release, whose SHA-256 you check before opening it, instead of saying that
-  no workbook is released. The validation plan, the test cases guide and the
-  prototype guide name the Excel run of `f8168db` next to that of `2a195ee`,
-  and no longer say that the only run is not of a release candidate; whether
-  the `published` cases that passed there validate their rules is
-  [issue 183](https://github.com/danielep71/K-FRTB-SSA/issues/183).
-
-### Fixed
-
-- **The public API check names an untracked module**
-  ([issue 172](https://github.com/danielep71/K-FRTB-SSA/issues/172)): when
-  a module listed in `docs/PUBLIC_API.txt` is in its source directory but not
-  yet tracked by Git, `tools/check_vba_public_api.py` says so and gives the
-  `git add` to run, instead of reporting its declarations as missing from
-  `src/modules/` and their signature records as stale.
+- **The README points to the released workbook**
+  ([issue 182](https://github.com/danielep71/K-FRTB-SSA/issues/182)): its
+  *Quick start* links the production workbook of v0.3.0 and tells you to
+  check its SHA-256 before you open it.
 
 ## [0.3.0] - 2026-12-07
 
