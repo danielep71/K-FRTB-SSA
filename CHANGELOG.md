@@ -65,6 +65,14 @@ Use only the categories an entry needs.
 
 ## [Unreleased]
 
+### Added
+
+- **`FRTBSSA_ProcessId`**
+  ([issue 168](https://github.com/danielep71/K-FRTB-SSA/issues/168)): a
+  worksheet function that returns the process identifier of the Excel
+  instance that calculates the workbook. It is the workbook's only call to a
+  native library, `GetCurrentProcessId` of `kernel32`.
+
 ### Changed
 
 - **The README points to the released workbook**
