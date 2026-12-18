@@ -1,16 +1,23 @@
 name: Keep milestones issue-only
 
 # Milestones belong to issues only (docs/repo_governance/ISSUE_LABELS.md).
-# Removes any milestone set on a pull request: on each pull-request event, and
-# for every pull request on a daily scan, a manual run, or a change to this
-# file on the default branch. The job summary lists each removal.
+# Removes any milestone set on a pull request: at once, on each pull-request
+# event of a pull request from this repository; and for every pull request on
+# the daily scan, a manual run, or a change to this file on the default branch.
+# The job summary lists each removal. The job never checks out or runs
+# pull-request code. docs/repo_governance/MILESTONE_WORKFLOW.md states the
+# standard and why it is built this way.
 #
-# Pull-request events use pull_request, not pull_request_target, which GitHub
-# blocks in public repositories unless an Actions event policy allows it. A
-# pull_request run gets a token that can write only for a pull request whose
-# head branch is in this repository, so the job skips pull requests from
-# forks; the daily scan, which runs with the default branch's token, removes
-# their milestones. The job never checks out or runs pull-request code.
+# The pull request event is pull_request, not pull_request_target: GitHub
+# blocks pull_request_target by default in a public repository, which ended
+# each run in startup_failure with no job. The job needs no secret, so
+# pull_request is enough. A pull request from a fork is skipped by the job
+# condition. A run that Dependabot starts gets a read-only token unless the
+# permissions raise it, so the job only reads there and never sends the
+# change. The daily scan removes the milestones of both. No refusal is
+# expected, so every HTTP error, 403 included, fails the job with its cause.
+#
+# The watch job fails when the scheduled scan is missing, late or unsuccessful.
 
 on:
   push:
@@ -18,6 +25,7 @@ on:
   pull_request:
     types: [opened, reopened, edited, milestoned]
   schedule:
+    # Daily, off the hour; GitHub may start scheduled runs late.
     - cron: "17 3 * * *"
   workflow_dispatch:
 
@@ -32,11 +40,11 @@ concurrency:
 jobs:
   reconcile:
     name: Remove PR milestone assignments
-    # Pull requests from forks are left to the daily scan. Pushes and manual
+    # A pull request from a fork is left to the daily scan. Pushes and manual
     # runs use only the default branch's reviewed copy.
     if: >-
       (github.event_name == 'pull_request' &&
-       github.event.pull_request.head.repo.full_name == github.repository) ||
+      github.event.pull_request.head.repo.full_name == github.repository) ||
       github.event_name == 'schedule' ||
       github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-24.04
@@ -113,25 +121,85 @@ jobs:
                       lines.append(f"| #{number} | {cell} |")
               return "\n".join(lines) + "\n"
 
-          def run(request, repository, event, publish):
-              """Reconcile, then publish the job summary."""
+          def body_of(error):
+              """The response body of an HTTP error, on one line and bounded."""
+              try:
+                  text = error.read().decode("utf-8", "replace")
+              except Exception:
+                  text = ""
+              text = " ".join((text or str(error.reason or "")).split())
+              return text[:300]
+
+          def read_only(repository, event, actor):
+              """Why a pull-request run must not send the change, or None.
+
+              GitHub gives a run for a pull request from a fork a read-only
+              token, and a run that Dependabot starts one unless the
+              permissions raise it. The job decides from the event, before
+              any request, so that it never sends a change such a token may
+              refuse: no HTTP 403 is ever expected.
+              """
+              if "pull_request" not in event:
+                  return None
+              head = (event["pull_request"].get("head") or {}).get("repo") or {}
+              if head.get("full_name") != repository:
+                  return "a pull request from a fork"
+              if "dependabot[bot]" in (actor, (event.get("sender") or {}).get("login")):
+                  return "a run that Dependabot started"
+              return None
+
+          def one_line(text):
+              """A text on one line, so that it cannot start a workflow command."""
+              return " ".join(str(text).split())
+
+          def defer(request, repository, number, reason):
+              """Read one pull request and say what the scan will do; change nothing."""
+              item = request("GET", f"/repos/{repository}/issues/{number}")
+              if "pull_request" not in item:
+                  raise ValueError("Refusing to read an issue as a pull request")
+              scope = f"pull request #{number}"
+              if item.get("milestone") is None:
+                  return (f"{TITLE}\n\nScope: {scope}.\n\nNo milestone is set. This run only reads: "
+                          f"it is {reason}.\n"), None
+              title = one_line(item["milestone"].get("title", ""))
+              message = (f"PR #{number} carries the milestone {title!r}. This run does not change it: "
+                         f"it is {reason}, whose token may be read-only. "
+                         "The daily scan or a manual run of this workflow removes it.")
+              return f"{TITLE}\n\nScope: {scope}.\n\n{message}\n", message
+
+          def refusal(error, body):
+              """The kind of an unexpected HTTP error, for the annotation."""
+              body = body.lower()
+              limited = error.headers is not None and error.headers.get("X-RateLimit-Remaining") == "0"
+              if error.code == 429 or "rate limit" in body or limited:
+                  return "rate limit"
+              if error.code in (401, 403):
+                  return "authorization failure"
+              return "request failure"
+
+          def run(request, repository, event, publish, actor=""):
+              """Reconcile, or only read where the token may be read-only; then publish the job summary."""
               if "pull_request" in event:
                   scope = f"pull request #{int(event['number'])}"
               else:
                   scope = "every pull request"
+              reason = read_only(repository, event, actor)
               try:
-                  removed = reconcile(request, repository, event)
+                  if reason is not None:
+                      text, message = defer(request, repository, int(event["number"]), reason)
+                  else:
+                      removed = reconcile(request, repository, event)
               except HTTPError as error:
-                  # GitHub can give a pull-request run a read-only token, as
-                  # it does for Dependabot's pull requests. The scan runs with
-                  # the default branch's token and removes the milestone, so
-                  # one pull request only warns.
-                  if error.code != 403 or "pull_request" not in event:
-                      raise
-                  message = (f"The workflow token cannot change {scope} (HTTP 403, read-only token). "
-                             "The daily scan or a manual run of this workflow removes its milestone.")
-                  print(f"::warning title=Milestone not removed::{message}")
-                  publish(f"{TITLE}\n\n{message}\n")
+                  # Every refusal is unexpected. The body can be read once:
+                  # read it here, and print it on one line.
+                  body = body_of(error)
+                  print(f"::error title=Milestone change failed ({refusal(error, body)})::"
+                        f"HTTP {error.code} for {one_line(error.url)}: {body}")
+                  raise
+              if reason is not None:
+                  if message is not None:
+                      print(f"::notice title=Milestone left to the daily scan::{message}")
+                  publish(text)
                   return
               publish(summary(removed, scope))
               print(f"Removed {len(removed)} pull request milestone(s); scope: {scope}")
@@ -156,7 +224,98 @@ jobs:
                   with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
                       handle.write(text)
 
-              run(request, repository, event, publish)
+              run(request, repository, event, publish, os.environ.get("GITHUB_ACTOR", ""))
+
+          if __name__ == "__main__":
+              main()
+          PY
+
+  watch:
+    name: Check the scheduled scan
+    # The scan is the only repair for a pull request that the event could not
+    # change, and a stopped schedule leaves no run to fail. Each pull request
+    # event and each manual run therefore looks at the scheduled runs.
+    if: >-
+      github.event_name != 'schedule' && (
+      (github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository) ||
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    steps:
+      - name: Check the scheduled runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+          from datetime import datetime, timedelta, timezone
+          from urllib.request import Request, urlopen
+
+          TITLE = "## Scheduled scan of the milestone workflow"
+          # GitHub can start a scheduled run many hours late, so two runs can be
+          # 40 hours apart; three days tolerate that and one dropped run.
+          MAX_AGE = timedelta(hours=72)
+
+          def moment(text):
+              return datetime.fromisoformat(text.replace("Z", "+00:00"))
+
+          def check(request, repository, workflow, now):
+              """Return (problems, facts) about the scheduled runs of a workflow."""
+              base = f"/repos/{repository}/actions/workflows/{workflow}"
+              info = request("GET", base)
+              state = info.get("state")
+              if state != "active":
+                  return [f"The workflow is {state}, so its schedule does not run. "
+                          "Enable it in the Actions tab."], []
+              page = request("GET", f"{base}/runs?event=schedule&per_page=20")
+              runs = sorted(page.get("workflow_runs", []), key=lambda run: run["created_at"], reverse=True)
+              hours = int(MAX_AGE.total_seconds() // 3600)
+              if not runs:
+                  age = now - moment(info["created_at"])
+                  if age < MAX_AGE:
+                      return [], [f"No scheduled run yet; the workflow is {int(age.total_seconds() // 3600)} hours old."]
+                  return [f"No scheduled run exists, and the workflow is more than {hours} hours old."], []
+              newest = runs[0]
+              problems = []
+              facts = [f"Latest scheduled run: {newest['created_at']} ({newest['html_url']})."]
+              if now - moment(newest["created_at"]) > MAX_AGE:
+                  problems.append(f"The latest scheduled run started {newest['created_at']}, "
+                                  f"more than {hours} hours ago: {newest['html_url']}")
+              finished = next((run for run in runs if run.get("status") == "completed"), None)
+              if finished is not None and finished.get("conclusion") != "success":
+                  problems.append(f"The latest finished scheduled run ended {finished.get('conclusion')}: "
+                                  f"{finished['html_url']}")
+              return problems, facts
+
+          def main():
+              repository = os.environ["GITHUB_REPOSITORY"]
+              workflow = os.environ["GITHUB_WORKFLOW_REF"].split("@", 1)[0].rsplit("/", 1)[1]
+
+              def request(method, path):
+                  headers = {
+                      "Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                      "Accept": "application/vnd.github+json",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                  }
+                  req = Request(os.environ["GITHUB_API_URL"] + path, headers=headers, method=method)
+                  with urlopen(req, timeout=30) as response:
+                      return json.load(response)
+
+              problems, facts = check(request, repository, workflow, datetime.now(timezone.utc))
+              lines = [TITLE, ""] + [f"- {line}" for line in problems + facts]
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
+                  handle.write("\n".join(lines) + "\n")
+              for problem in problems:
+                  print(f"::error title=Scheduled scan is not healthy::{problem}")
+              for fact in facts:
+                  print(fact)
+              if problems:
+                  sys.exit(1)
 
           if __name__ == "__main__":
               main()
