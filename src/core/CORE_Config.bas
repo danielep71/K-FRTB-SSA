@@ -116,6 +116,7 @@ Option Private Module
     Public Const NM_BK_EQ_HEADER    As String = "Buckets_EQ_Header"         'Header "#", equity block
     Public Const NM_BK_CO_HEADER    As String = "Buckets_CO_Header"         'Header "#", commodity block
     Public Const NM_BK_FX_HEADER    As String = "Buckets_FX_Header"         'Header "#", FX block
+    Public Const NM_BK_COL_HEADER   As String = "Buckets_COL_Header"        'Header "#", commodity ladder block
     Public Const NM_RESULTS_HEADER  As String = "Results_Header"            'Header "Risk class"
     Public Const NM_RESULTS_STATUS  As String = "Results_Status"            'Run status line
     Public Const NM_FINGERPRINT     As String = "Results_Fingerprint"       'Fingerprint of the run's inputs
@@ -126,6 +127,8 @@ Option Private Module
     Public Const NM_IR_GMR_TOTAL    As String = "IR_GMR_Total"              'IR_Zones total row, GMR
     Public Const NM_EQ_GENERAL      As String = "EQ_General"                'Buckets equity total row
     Public Const NM_CO_DIRECTIONAL  As String = "CO_Directional"            'Buckets commodity total row
+    Public Const NM_CO_SPREAD       As String = "CO_Spread"                 'Buckets ladder total row, spread
+    Public Const NM_CO_CARRY        As String = "CO_Carry"                  'Buckets ladder total row, carry
     Public Const NM_FX_ONOP         As String = "FX_ONOP"                   'Overall net open position
     Public Const NM_FX_CHARGE       As String = "FX_Charge"                 'FX requirement
     Public Const NM_LADDER_ZONE     As String = "Ladder_Zone"               'Ladder: zone column
@@ -193,8 +196,10 @@ Option Private Module
     Public Const CO_QUANTITY    As Long = 5     'Quantity, units of the commodity
     Public Const CO_PRICE       As Long = 7     'Spot price, currency per unit
     Public Const CO_CCY         As Long = 8     'Currency of the price
+    Public Const CO_MATURITY    As Long = 9     'Maturity date; blank for a physical stock
     Public Const CO_BOOK        As Long = 10    'Trading, Non-trading or blank (Trading)
-    Public Const CO_INPUT_WIDTH As Long = 11    'Columns read
+    Public Const CO_CATEGORY    As Long = 11    'Category of Table 2 of CRR Article 361
+    Public Const CO_INPUT_WIDTH As Long = 12    'Columns read
 
     'FX and gold positions (FXPositions).
     Public Const FX_ID          As Long = 1     'PositionID
@@ -220,12 +225,13 @@ Option Private Module
     'from column E). They match the template headers.
     Public Const IR_CALC_WIDTH  As Long = 22    'IRCalc C:X
     Public Const EQ_CALC_WIDTH  As Long = 12    'EQCalc C:N
-    Public Const CO_CALC_WIDTH  As Long = 8     'COCalc C:J
+    Public Const CO_CALC_WIDTH  As Long = 10    'COCalc C:L
     Public Const FX_CALC_WIDTH  As Long = 7     'FXCalc C:I
     Public Const LADDER_WIDTH   As Long = 13    'IR_Ladder C:O
     Public Const ZONES_WIDTH    As Long = 30    'IR_Zones C:AF
     Public Const BK_EQ_WIDTH    As Long = 10    'Buckets equity block C:L
     Public Const BK_CO_WIDTH    As Long = 10    'Buckets commodity block C:L
+    Public Const BK_COL_WIDTH   As Long = 10    'Buckets commodity maturity ladder block C:L
     Public Const BK_FX_WIDTH    As Long = 9     'Buckets FX block C:K
     Public Const RESULTS_WIDTH  As Long = 11    'Results E:O
     Public Const RESULTS_ROWS   As Long = 6     'Results rows: 4 classes, the total and the transitional row
@@ -285,7 +291,8 @@ Option Private Module
     Public Const IN_TRANSITION_END      As Long = 21    'TransitionalEndDate cell
     Public Const IN_OWN_FUNDS           As Long = 22    'TotalOwnFunds cell
     Public Const IN_EL_ROWS             As Long = 23    'Eligibility cells (1 To ELIGIBILITY_ROWS, 1 To EL_INPUT_WIDTH)
-    Public Const IN_COUNT               As Long = 23    'Size of the input vector
+    Public Const IN_CO_APPROACH         As Long = 24    'CommodityApproach cell
+    Public Const IN_COUNT               As Long = 24    'Size of the input vector
 
     'Outputs.
     Public Const OUT_IR_CALC            As Long = 1     'IRCalc table
@@ -311,7 +318,8 @@ Option Private Module
     Public Const OUT_REQUIREMENT_BEFORE As Long = 21    'Own funds requirement before the transitional multiplier
     Public Const OUT_EL_CALC            As Long = 22    'Eligibility I:U (1 To ELIGIBILITY_ROWS, 1 To EL_CALC_WIDTH)
     Public Const OUT_EL_RESULTS         As Long = 23    'Eligibility_Results (1 To EL_BLOCK_ROWS, 1 To EL_BLOCK_WIDTH)
-    Public Const OUT_COUNT              As Long = 23    'Size of the output vector
+    Public Const OUT_CO_LADDER          As Long = 24    'Buckets commodity ladder rows and total row
+    Public Const OUT_COUNT              As Long = 24    'Size of the output vector
 
 '------------------------------------------------------------------------------
 ' RISK CLASSES
@@ -333,10 +341,20 @@ Option Private Module
     Public Const PRM_REGIME         As String = "Regime"                'Regime: Basel or CRR
     Public Const PRM_TRANSITION_END As String = "TransitionalEndDate"   'Last date of the transitional multiplier
     Public Const PRM_OWN_FUNDS      As String = "TotalOwnFunds"         'Total own funds, de minimis of CRR Article 351
+    Public Const PRM_CO_APPROACH    As String = "CommodityApproach"     'Approach to commodities risk, CRR Article 355
 
     'The regimes, as the engine compares them (upper case).
     Public Const REGIME_BASEL   As String = "BASEL"     'MAR40, the default
     Public Const REGIME_CRR     As String = "CRR"       'Article 325(2) of Regulation (EU) No 575/2013
+
+    'The approaches to commodities risk, as the engine compares them (upper
+    'case), and the flag the engine sets for each in PI_CO_APPROACH.
+    Public Const CO_SIMPLIFIED      As String = "SIMPLIFIED"        'MAR40.72-40.73 and CRR Article 360, the default
+    Public Const CO_LADDER          As String = "MATURITY LADDER"   'CRR Article 359, CRR regime only
+    Public Const CO_EXTENDED        As String = "EXTENDED LADDER"   'CRR Article 361, CRR regime only
+    Public Const CO_FLAG_SIMPLIFIED As Long = 0                     'PI_CO_APPROACH: simplified approach
+    Public Const CO_FLAG_LADDER     As Long = 1                     'PI_CO_APPROACH: maturity ladder
+    Public Const CO_FLAG_EXTENDED   As Long = 2                     'PI_CO_APPROACH: extended maturity ladder
 
     'Numeric parameters: index in the parameter vector, in the order of
     'PRM_NUMERIC_CODES; PRM_REFERENCE_VALUES gives the MAR40 value of each
@@ -368,9 +386,16 @@ Option Private Module
     Public Const PI_EL_CAP_325A         As Long = 25        'Amount in euro, CRR Article 325a(1)
     Public Const PI_EL_SHARE_94         As Long = 26        'Share of total assets, CRR Article 94(1)
     Public Const PI_EL_CAP_94           As Long = 27        'Amount in euro, CRR Article 94(1)
-    Public Const PI_COUNT               As Long = 27        'Parameters read from the sheet
-    Public Const PI_REGIME_FLAG         As Long = 28        'Set by the engine: 1 under the CRR regime, 0 under Basel
-    Public Const PI_VECTOR              As Long = 28        'Size of the parameter vector
+    Public Const PI_CO_SPREAD           As Long = 28        'Spread rate, CRR Article 359(1) Table 1
+    Public Const PI_CO_CARRY            As Long = 29        'Carry rate, CRR Article 359(5)(b)
+    Public Const PI_CO_OUTRIGHT         As Long = 30        'Outright rate, CRR Article 359(5)(c)
+    Public Const PI_CO_SPREAD_361       As Long = 31        'Spread rates of CRR Article 361 Table 2, 4 categories
+    Public Const PI_CO_CARRY_361        As Long = 35        'Carry rates of CRR Article 361 Table 2, 4 categories
+    Public Const PI_CO_OUTRIGHT_361     As Long = 39        'Outright rates of CRR Article 361 Table 2, 4 categories
+    Public Const PI_COUNT               As Long = 42        'Parameters read from the sheet
+    Public Const PI_REGIME_FLAG         As Long = 43        'Set by the engine: 1 under the CRR regime, 0 under Basel
+    Public Const PI_CO_APPROACH         As Long = 44        'Set by the engine: a CO_FLAG_ value
+    Public Const PI_VECTOR              As Long = 44        'Size of the parameter vector
 
     Public Const PRM_NUMERIC_CODES      As String = _
         "DaysPerYear|CouponThreshold|ScalingIR|ScalingEQ|ScalingCO|ScalingFX|" & _
@@ -378,19 +403,38 @@ Option Private Module
         "HorizontalZone3|HorizontalAdjacent|HorizontalZone13|EQSpecificRate|" & _
         "EQIndexRate|EQGeneralRate|FXChargeRate|COMDirectionalRate|COMGrossRate|" & _
         "TransitionalMultiplier|FXDeMinimisRate|HorizontalZone13CRR|EQIndexRateCRR|" & _
-        "EligibilityShare325a|EligibilityCap325a|EligibilityShare94|EligibilityCap94" 'Parameter names, vector order
+        "EligibilityShare325a|EligibilityCap325a|EligibilityShare94|EligibilityCap94|" & _
+        "COMSpreadRate|COMCarryRate|COMOutrightRate|" & _
+        "COMSpreadPrecious|COMSpreadBase|COMSpreadAgricultural|COMSpreadOther|" & _
+        "COMCarryPrecious|COMCarryBase|COMCarryAgricultural|COMCarryOther|" & _
+        "COMOutrightPrecious|COMOutrightBase|COMOutrightAgricultural|COMOutrightOther" 'Parameter names, vector order
 
     'Reference values, same order
     Public Const PRM_REFERENCE_VALUES   As String = _
         "365|0.03|1.3|3.5|1.9|1.2|12.5|0.1|0.4|0.3|0.3|0.4|1|0.08|0.02|0.08|0.08|0.15|0.03|0.9|0.02|1.5|0|" & _
-        "0.1|500000000|0.05|50000000"
+        "0.1|500000000|0.05|50000000|0.015|0.006|0.15|" & _
+        "0.01|0.012|0.015|0.015|0.003|0.005|0.006|0.006|0.08|0.1|0.12|0.15"
 
     Public Const PRM_REFERENCE_GOLD     As String = "XAU"   'MAR40.60 reference gold code
     Public Const PRM_REFERENCE_END_DATE As Double = 47483   '2029-12-31, the last date of Article 495s(2)
 
     'Kind of check applied to each numeric parameter, in the same order:
     'P = > 0, R = rate in [0, 1], N = >= 0.
-    Public Const PRM_DOMAINS    As String = "PNPPPPPRRRRRRRRRRRRRRNRRPRP"   'Check kind per parameter, same order
+    Public Const PRM_DOMAINS    As String = "PNPPPPPRRRRRRRRRRRRRRNRRPRPRRRRRRRRRRRRRRR"    'Check kind per parameter, same order
+
+'------------------------------------------------------------------------------
+' COMMODITY MATURITY LADDER (CRR ARTICLES 359 AND 361)
+'------------------------------------------------------------------------------
+    'The maturity bands of Table 1 of Article 359(1): upper bounds in years,
+    'inclusive, of each band but the last, which is open; a month is a twelfth
+    'of a year, and CommodityBand takes the bound of band 1 as 1/12
+    'exactly. The categories of Table 2 of Article 361, as CodeText reads
+    'them, in the order of their rates in the parameter vector.
+    Public Const CO_BAND_COUNT      As Long = 7                                     'Maturity bands
+    Public Const CO_BAND_UPPER      As String = "0.0833333333333333|0.25|0.5|1|2|3" 'Upper bounds, bands 1 to 6
+    Public Const CO_CATEGORY_COUNT  As Long = 4                                     'Categories of Table 2
+    Public Const CO_CATEGORIES      As String = _
+        "PRECIOUS METALS|BASE METALS|AGRICULTURAL PRODUCTS|OTHER"                   'Category codes, rate order
 
 '------------------------------------------------------------------------------
 ' MATURITY LADDER (MAR40.26 TABLE 4)
@@ -468,6 +512,7 @@ Option Private Module
     Public Const LBL_TOTAL_EQ       As String = "Total equity"                  'Buckets equity total row
     Public Const LBL_TOTAL_CO       As String = "Total commodities"             'Buckets commodity total row
     Public Const LBL_TOTAL_FX       As String = "Totals"                        'Buckets FX total row
+    Public Const LBL_TOTAL_COL      As String = "Total maturity ladders"        'Buckets commodity ladder total row
 
 '------------------------------------------------------------------------------
 ' CHECKS RULES

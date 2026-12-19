@@ -55,7 +55,8 @@ POSITIONS: dict[str, tuple[str, tuple[str | None, ...]]] = {
     "DS-07": ("EQPositions", (None, "market_code", "type_code", "identifier_code", "currency_code",
                               "direction_code", "market_value_amount", "book_code", None)),
     "DS-08": ("COPositions", (None, "commodity_code", "direction_code", "quantity_count", None,
-                              "spot_price_amount", "currency_code", None, "book_code", None)),
+                              "spot_price_amount", "currency_code", "maturity_date", "book_code",
+                              "category_code", None)),
     "DS-09": ("FXPositions", (None, "currency_code", "direction_code", "net_position_amount",
                               "book_code", None)),
 }
@@ -63,7 +64,7 @@ POSITIONS: dict[str, tuple[str, tuple[str | None, ...]]] = {
 ROW_OUTPUTS = {"ir_position_status": ("IRCalc", 4), "ir_time_band": ("IRCalc", 11),
                "ir_weighted_position": ("IRCalc", 14), "eq_position_status": ("EQCalc", 4),
                "eq_net_position": ("EQCalc", 11), "co_position_status": ("COCalc", 4),
-               "fx_position_status": ("FXCalc", 4)}
+               "co_time_band": ("COCalc", 11), "fx_position_status": ("FXCalc", 4)}
 # A quantity of one currency: the columns of its row of IR_Zones that add up to it.
 ZONES_OUTPUTS = {"ir_vertical_disallowance": (5,), "ir_horizontal_disallowance_within_zones": (9, 14, 19),
                  "ir_horizontal_disallowance_between_zones": (28,), "ir_net_position_charge": (29,),
@@ -76,7 +77,7 @@ TOTALS = {"ir_specific_risk_charge": ("IR", 5), "ir_general_market_risk_charge":
           "co_gross_charge": ("CO", 7), "fx_charge": ("FX", 6)}
 BY_CLASS = {"option_charge": 8, "requirement_before_scaling": 9, "requirement_after_scaling": 11}
 NAMED = {"fx_overall_net_open_position": "FX_ONOP", "own_funds_requirement": "SSA_Requirement",
-         "risk_weighted_assets": "SSA_RWA"}
+         "risk_weighted_assets": "SSA_RWA", "co_spread_charge": "CO_Spread", "co_carry_charge": "CO_Carry"}
 # A quantity of the whole calculation in a cell of Results without a name: its row and column.
 RESULTS_CELLS = {"transitional_factor": (12, 10)}
 # The status line of the run: the quantity, the workbook name of its cell, and the words
@@ -85,8 +86,10 @@ RUN_STATUS, STATUS_NAME, RUN_TIME = "run_status", "Results_Status", " Run "
 # The currencies of the FX block of Buckets: the column of the code and of the net position.
 FX_BLOCK_CODE, FX_BLOCK_NET = 4, 8
 # A parameter a fixture may set: the workbook name of its cell, and its value when the
-# fixture does not set it (the regime's reference value; no total own funds).
-PARAMETERS = {"regime_code": ("Regime", "Basel"), "total_own_funds_amount": ("TotalOwnFunds", None)}
+# fixture does not set it (the regime's reference value; no total own funds; the simplified
+# approach to commodities risk).
+PARAMETERS = {"regime_code": ("Regime", "Basel"), "total_own_funds_amount": ("TotalOwnFunds", None),
+              "commodity_approach_code": ("CommodityApproach", "Simplified")}
 # The Eligibility sheet (DS-11): its rows, the fixture keys of its input columns in their
 # order, the column of the status of a month and, for each approach, the column of each
 # figure; the result block, one row per approach, and the column of each of its outputs.

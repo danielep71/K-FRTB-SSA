@@ -29,8 +29,9 @@ IrRow = tuple[str, str, str, str, str, float, str, float | None, date, date | No
               str, str, str, str]
 # (ID, portfolio, market, type, identifier, currency, direction, value, comment)
 EqRow = tuple[str, str, str, str, str, str, str, float, str]
-# (ID, portfolio, commodity, direction, quantity, unit, spot, currency, maturity, comment)
-CoRow = tuple[str, str, str, str, float, str, float, str, date, str]
+# (ID, portfolio, commodity, direction, quantity, unit, spot, currency, maturity, category,
+#  comment)
+CoRow = tuple[str, str, str, str, float, str, float, str, date, str, str]
 # (ID, portfolio, currency, direction, amount, comment)
 FxRow = tuple[str, str, str, str, float, str]
 # (month end, total assets, long and short totals of Article 325a, long and
@@ -55,8 +56,12 @@ class Equity(TypedDict):
 
 
 class Commodity(TypedDict):
+    """The directional or outright charge, and the charge on gross positions or the sum of
+    the spread and carry charges; under a maturity ladder, the spread and carry charges."""
     directional: float
     gross: float
+    spread: float
+    carry: float
 
 
 class ForeignExchange(TypedDict):
@@ -140,14 +145,14 @@ EQ: list[EqRow] = [
 ]
 
 # ---- Commodity positions -------------------------------------------------
-# (ID, portfolio, commodity, dir, quantity, unit, spot, ccy, maturity, comment)
+# (ID, portfolio, commodity, dir, quantity, unit, spot, ccy, maturity, category, comment)
 CO: list[CoRow] = [
-    ("CO-001", "Energy", "Brent crude", "Long", 50_000, "bbl", 72.0, "USD", date(2026, 12, 31), "Futures, front month"),
-    ("CO-002", "Energy", "Brent crude", "Short", 20_000, "bbl", 72.0, "USD", date(2027, 6, 30), ""),
-    ("CO-003", "Energy", "WTI crude", "Long", 10_000, "bbl", 68.0, "USD", date(2026, 12, 31), "Separate commodity from Brent"),
-    ("CO-004", "Metals", "Copper", "Long", 200, "t", 9_800.0, "USD", date(2027, 3, 31), "LME"),
-    ("CO-005", "Metals", "Copper", "Short", 50, "t", 9_800.0, "USD", date(2026, 12, 31), ""),
-    ("CO-006", "Energy", "TTF natural gas", "Short", 100_000, "MWh", 35.0, "EUR", date(2027, 1, 31), ""),
+    ("CO-001", "Energy", "Brent crude", "Long", 50_000, "bbl", 72.0, "USD", date(2026, 12, 31), "Other", "Futures, front month"),
+    ("CO-002", "Energy", "Brent crude", "Short", 20_000, "bbl", 72.0, "USD", date(2027, 6, 30), "Other", ""),
+    ("CO-003", "Energy", "WTI crude", "Long", 10_000, "bbl", 68.0, "USD", date(2026, 12, 31), "Other", "Separate commodity from Brent"),
+    ("CO-004", "Metals", "Copper", "Long", 200, "t", 9_800.0, "USD", date(2027, 3, 31), "Base metals", "LME"),
+    ("CO-005", "Metals", "Copper", "Short", 50, "t", 9_800.0, "USD", date(2026, 12, 31), "Base metals", ""),
+    ("CO-006", "Energy", "TTF natural gas", "Short", 100_000, "MWh", 35.0, "EUR", date(2027, 1, 31), "Other", ""),
 ]
 
 # ---- FX positions (reproduce MAR40.61 Table 9 in EUR millions) ----------
@@ -213,6 +218,14 @@ LADDER: list[tuple[int, int, float | None, float | None, float]] = [
     (14, 3, None, 20.0, 0.0800),
     (15, 3, None, None, 0.1250),
 ]
+# Article 359 of the CRR: the upper limits of the maturity bands of its Table 1 but the last, in
+# years, inclusive; the spread, carry and outright rates.
+CO_BAND_LIMITS: tuple[float, ...] = (1 / 12, 0.25, 0.5, 1.0, 2.0, 3.0)
+CO_LADDER_RATES: tuple[float, float, float] = (0.015, 0.006, 0.15)
+# Table 2 of Article 361: the spread, carry and outright rates of each category.
+CO_CATEGORY_RATES: dict[str, tuple[float, float, float]] = {
+    "Precious metals": (0.010, 0.003, 0.08), "Base metals": (0.012, 0.005, 0.10),
+    "Agricultural products": (0.015, 0.006, 0.12), "Other": (0.015, 0.006, 0.15)}
 # (category, grade, maturity band or 'Any') -> charge
 SR: dict[tuple[str, str, str], float] = {
     ("GOV", "AAA to AA-", "Any"): 0.0,
@@ -364,16 +377,61 @@ def calc_eq(index_rate: float = 0.02) -> Equity:
     return {"specific": specific, "general": general, "index": index}
 
 
-def calc_co() -> Commodity:
+def co_band(maturity: date | None) -> int:
+    """The maturity band of Article 359(1); a physical stock, without a date, is in the first."""
+    if maturity is None:
+        return 1
+    term = years(maturity)
+    return 1 + sum(1 for limit in CO_BAND_LIMITS if limit < term)
+
+
+def co_ladder_charges(bands: list[float], matched: float, rates: tuple[float, float, float]
+                   ) -> tuple[float, float, float]:
+    """The spread, carry and outright charges of one commodity's ladder from the unmatched
+    position of each band and the positions matched within the bands.
+
+    The bands are matched from the nearest, a carried position before one that a band
+    further out adds to it, so the position carried into band b and matched there or
+    further out is the lesser of the cumulative unmatched position of the bands before b
+    and the unmatched positions of opposite sign from band b on."""
+    spread_rate, carry_rate, outright_rate = rates
+    carried = 0.0
+    for b in range(1, len(bands)):
+        before = sum(bands[:b])
+        later = bands[b:]
+        opposite = (-sum(u for u in later if u < 0) if before > 0 else sum(u for u in later if u > 0))
+        carried += min(abs(before), opposite)
+    return spread_rate * 2 * matched, carry_rate * carried, outright_rate * abs(sum(bands))
+
+
+def calc_co(approach: str = "Simplified") -> Commodity:
+    """The commodity charges of the sample by the simplified approach, or under the CRR by the
+    maturity ladder of Article 359 ("Maturity ladder") or of Article 361 ("Extended ladder")."""
     net: dict[str, float] = {}
     gross: dict[str, float] = {}
-    for (_, _, commodity, direction, quantity, _, price, ccy, _, _) in CO:
+    longs: dict[str, list[float]] = {}
+    shorts: dict[str, list[float]] = {}
+    category: dict[str, str] = {}
+    for (_, _, commodity, direction, quantity, _, price, ccy, maturity, kind, _) in CO:
         signed = sign(direction) * quantity * price * FX_RATE[ccy]
         name = commodity.upper()
         net[name] = net.get(name, 0.0) + signed
         gross[name] = gross.get(name, 0.0) + abs(signed)
-    return {"directional": sum(0.15 * abs(value) for value in net.values()),
-            "gross": sum(0.03 * value for value in gross.values())}
+        band = co_band(maturity) - 1
+        longs.setdefault(name, [0.0] * 7)[band] += max(signed, 0.0)
+        shorts.setdefault(name, [0.0] * 7)[band] += max(-signed, 0.0)
+        category.setdefault(name, kind)
+    if approach == "Simplified":
+        return {"directional": sum(0.15 * abs(value) for value in net.values()),
+                "gross": sum(0.03 * value for value in gross.values()), "spread": 0.0, "carry": 0.0}
+    spread = carry = outright = 0.0
+    for name in net:
+        rates = CO_CATEGORY_RATES[category[name]] if approach == "Extended ladder" else CO_LADDER_RATES
+        unmatched = [long_ - short for long_, short in zip(longs[name], shorts[name])]
+        matched = sum(min(long_, short) for long_, short in zip(longs[name], shorts[name]))
+        charges = co_ladder_charges(unmatched, matched, rates)
+        spread, carry, outright = spread + charges[0], carry + charges[1], outright + charges[2]
+    return {"directional": outright, "gross": spread + carry, "spread": spread, "carry": carry}
 
 
 def calc_fx() -> ForeignExchange:
@@ -389,10 +447,11 @@ def calc_fx() -> ForeignExchange:
     return {"longs": longs, "shorts": shorts, "gold": gold, "onop": onop, "charge": 0.08 * onop}
 
 
-def calc_all(zone13: float = 1.00, index_rate: float = 0.02) -> Requirement:
+def calc_all(zone13: float = 1.00, index_rate: float = 0.02,
+             co_approach: str = "Simplified") -> Requirement:
     ir = calc_ir(zone13)
     eq = calc_eq(index_rate)
-    co = calc_co()
+    co = calc_co(co_approach)
     fx = calc_fx()
     k_ir = sum(currency["gmr"] + currency["sr"] for currency in ir.values())
     k_eq = eq["specific"] + eq["general"] + eq["index"]

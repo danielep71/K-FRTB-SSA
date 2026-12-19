@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "kind": "test-fixture",
+  "id": "illustrative-invalid-co-approach",
+  "synthetic": true,
+  "description": "Commodity positions under the CRR regime with an approach to commodities risk that is none of the three: the run stops, and no result is calculated",
+  "category": "invalid",
+  "calculation": "CALC-05",
+  "reporting_date": "2026-09-30",
+  "reporting_currency_code": "EUR",
+  "parameters": {"regime_code": "CRR", "total_own_funds_amount": 50000000, "commodity_approach_code": "Ladder"},
+  "datasets": {
+    "DS-05": [
+      {"id": "EUR", "inputs": {"fx_rate": 1.0}},
+      {"id": "USD", "inputs": {"fx_rate": 0.9}}
+    ],
+    "DS-08": [
+      {"id": "IA-1", "inputs": {"commodity_code": "Copper", "direction_code": "Long", "quantity_count": 100, "spot_price_amount": 9000, "currency_code": "EUR", "maturity_date": "2027-06-30", "book_code": null}}
+    ]
+  }
+}

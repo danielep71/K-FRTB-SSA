@@ -130,7 +130,8 @@ Public Sub Calculate( _
 '   unchanged. The procedure has no error handler
 '
 ' DEPENDENCIES
-'   BuildParameters, BuildRegime, BuildLadder, BuildSpecificRiskTable,
+'   BuildParameters, BuildRegime, BuildCommodityApproach, BuildLadder,
+'   BuildSpecificRiskTable,
 '   BuildOptionCharges, BuildFxTable, ChangedParameterCount, TransitionalFactor
 '   (through ResultsTable), CalculateInterestRate, CalculateEquity,
 '   CalculateCommodity, CalculateForeignExchange, DeMinimisWaived, PositionVolumeErrors,
@@ -139,21 +140,23 @@ Public Sub Calculate( _
 '
 '   Reference: MAR40.2: requirement = 1.30 IR + 3.50 EQ + 1.90 CO + 1.20 FX, each
 '   class including its non-delta option charge; MAR40.1: RWA = 12.5 x it; CRR
-'   Article 351 for the foreign exchange de minimis; CRR Articles 94 and 325a
-'   for the eligibility (CALC-09)
+'   Article 351 for the foreign exchange de minimis; CRR Articles 355 and 359 to
+'   361 for the approach to commodities risk; CRR Articles 94 and 325a for the
+'   eligibility (CALC-09)
 '
 ' NOTES
 '   Each table has its own variable: LibreOffice (the test host) keeps arrays in
 '   a Variant by reference, so an array stored in Outputs must not be reused
 '
 ' UPDATED
-'   2026-11-21
+'   2026-12-17
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
     Dim Parameters()                As Double   'Validated parameter vector
+    Dim CoApproach                  As Long     'CO_FLAG_ value of the approach to commodities risk
     Dim AsOfDate                    As Double   'Reporting date serial
     Dim ReportingCcy                As String   'Reporting currency
     Dim GoldCode                    As String   'Gold code
@@ -187,6 +190,7 @@ Public Sub Calculate( _
     Dim MarketTable()               As Variant  'Buckets equity block
     Dim CoCalc()                    As Variant  'COCalc table
     Dim CommodityTable()            As Variant  'Buckets commodity block
+    Dim CommodityLadders()          As Variant  'Buckets commodity maturity ladder block
     Dim FxCalc()                    As Variant  'FXCalc table
     Dim CurrencyTable()             As Variant  'Buckets FX block
     Dim ResultTable                 As Variant  'Results table
@@ -228,6 +232,9 @@ Public Sub Calculate( _
         ParameterErrors = ParameterErrors + BuildRegime(Inputs(IN_REGIME), Inputs(IN_TRANSITION_END), _
             Inputs(IN_OWN_FUNDS), Regime, TransitionEnd, _
             OwnFunds, Findings, FindingCount)
+    'Add the error of the approach to commodities risk, which a ladder makes unusable under the Basel regime
+        ParameterErrors = ParameterErrors + BuildCommodityApproach(Inputs(IN_CO_APPROACH), Regime, _
+            CoApproach, Findings, FindingCount)
 
 '------------------------------------------------------------------------------
 ' VALIDATE TABLES
@@ -283,8 +290,9 @@ Public Sub Calculate( _
 '------------------------------------------------------------------------------
 ' APPLY REGIME
 '------------------------------------------------------------------------------
-    'Flag the CRR regime in the parameter vector
+    'Flag the CRR regime and the approach to commodities risk in the parameter vector
         If Regime = REGIME_CRR Then Parameters(PI_REGIME_FLAG) = 1#
+        Parameters(PI_CO_APPROACH) = CoApproach
 
 '------------------------------------------------------------------------------
 ' CALCULATE INTEREST RATE
@@ -316,12 +324,14 @@ Public Sub Calculate( _
 '------------------------------------------------------------------------------
 ' CALCULATE COMMODITY
 '------------------------------------------------------------------------------
-    'Read the commodity position rows and calculate the commodity charges, the commodity table and the totals
+    'Read the commodity position rows and calculate the commodity charges, the tables and the totals
         CoRows = Inputs(IN_CO_ROWS)
-        CalculateCommodity CoRows, Parameters, FxCodes, FxRates, GoldCode, CoCalc, CommodityTable, CoTotals
+        CalculateCommodity CoRows, AsOfDate, Parameters, FxCodes, FxRates, GoldCode, CoCalc, _
+            CommodityTable, CommodityLadders, CoTotals
     'Store the commodity tables in the outputs
         Outputs(OUT_CO_CALC) = CoCalc
         Outputs(OUT_COMMODITIES) = CommodityTable
+        Outputs(OUT_CO_LADDER) = CommodityLadders
     'Record a finding for each rejected commodity row
         AddRowFindings CoCalc, SH_CO_POS, CLng(Inputs(IN_CO_FIRST_ROW)), Findings, FindingCount
 
