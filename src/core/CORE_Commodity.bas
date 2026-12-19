@@ -310,9 +310,10 @@ Public Sub CalculateCommodity( _
                 For c = 1 To CO_CATEGORY_COUNT
                     If Category = ListItem(CO_CATEGORIES, c) Then CategoryNumber = c
                 Next c
-                'Keep the first category of the commodity and mark a different one
-                If CategoryNumber > 0 Then
-                    Commodity = CodeText(InputRows(r, CO_COMMODITY))
+                'Keep the first category of the commodity and mark a different one;
+                'a row without a commodity has no key and is left to the row tests
+                Commodity = CodeText(InputRows(r, CO_COMMODITY))
+                If CategoryNumber > 0 And Len(Commodity) > 0 Then
                     Position = KeyPosition(CheckNames, CheckCount, Commodity, False)
                     If Position = 0 Then
                         Position = KeyPosition(CheckNames, CheckCount, Commodity, True)

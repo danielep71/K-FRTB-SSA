@@ -7922,7 +7922,8 @@ Private Sub InputsIllustrativeInvalidCoPositions()
             "USD", Empty, "Banking")
         PutRow NM_CO_POS_HEADER, 4, Array("X-NTBOOK", Empty, "Copper", "Long", 1, Empty, 1, _
             "ZAR", Empty, "Non-trading")
-        PutRow NM_CO_POS_HEADER, 5, Array("X-NAME", Empty, Empty, "Long", 1, Empty, 1, "USD")
+        PutRow NM_CO_POS_HEADER, 5, Array("X-NAME", Empty, Empty, "Long", 1, Empty, 1, "USD", _
+            Empty, Empty, "Base metals")
         PutRow NM_CO_POS_HEADER, 6, Array("X-GOLDNAME", Empty, "XAU", "Long", 1, Empty, 1, _
             "USD")
         PutRow NM_CO_POS_HEADER, 7, Array("X-DIR", Empty, "Copper", "Sell", 1, Empty, 1, "USD")
@@ -7947,7 +7948,9 @@ Private Sub CaseIllustrativeInvalidCoPositions()
 ' PURPOSE
 '   Test case illustrative-invalid-co-positions, on CALC-05: Commodity rows
 '   that each break one input rule of DS-08, in the order of the contract's
-'   list. A non-trading book row is tested as a trading book one.
+'   list. A non-trading book row is tested as a trading book one, and the
+'   row without a commodity gives a category, which the check of mixed
+'   categories must pass over.
 '
 ' WHY THIS EXISTS
 '   A registered test case is one case of the suite: the workbook calculates
