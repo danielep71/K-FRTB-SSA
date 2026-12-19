@@ -90,7 +90,7 @@ Option Private Module
     Private Const EXPECTED_ASSERTIONS As Long = 937         'Assertions a complete run evaluates
 
     'The inputs a test case replaces (InputArea)
-    Private Const INPUT_AREAS   As Long = 14    'Areas kept and put back
+    Private Const INPUT_AREAS   As Long = 15    'Areas kept and put back
     Private Const INPUT_ROWS    As Long = 500   'Fewest rows of a position sheet kept
 
     'Where a result per currency is found
@@ -111,13 +111,13 @@ Option Private Module
 '------------------------------------------------------------------------------
 ' PRIVATE STATE
 '------------------------------------------------------------------------------
-    Private mRows(1 To 4)       As Long     'Rows of each position sheet kept
-    Private mKept(1 To 14)      As Variant  'What each input area held: values
-    Private mFormulas(1 To 14)  As Variant  'What each input area held: formulas
-    Private mTiming             As String   'Times of the cases that ended
-    Private mTimedCase          As String   'Case being timed
-    Private mPhase(1 To 7)      As Double   'Seconds of each phase of the case
-    Private mLap                As Double   'Timer at the last lap
+    Private mRows(1 To 4)               As Long     'Rows of each position sheet kept
+    Private mKept(1 To INPUT_AREAS)     As Variant  'What each input area held: values
+    Private mFormulas(1 To INPUT_AREAS) As Variant  'What each input area held: formulas
+    Private mTiming                     As String   'Times of the cases that ended
+    Private mTimedCase                  As String   'Case being timed
+    Private mPhase(1 To 7)              As Double   'Seconds of each phase of the case
+    Private mLap                        As Double   'Timer at the last lap
 
 
 '
@@ -15602,17 +15602,18 @@ Private Function InputArea( _
 '     PositionRows gives; 5: the FX table, with its descriptions; 6 and 7:
 '     the reporting date and currency; 8 to 11: the option charges; 12 and
 '     13: the regime and the total own funds; 14: the input columns of the
-'     rows of Eligibility.
+'     rows of Eligibility; 15: the approach to commodities risk.
 '
 ' RETURNS
-'   The range of the area. Nothing for an Index outside 1 to 14, since the
+'   The range of the area. Nothing for an Index outside 1 to 15, since the
 '   selection has no other branch.
 '
 ' BEHAVIOR
 '   Returns the range of the area that Index names: the table of a position
 '   sheet with the rows PositionRows gives, the FX table, the reporting
 '   date, the reporting currency, the option charge of a risk class, the
-'   regime, the total own funds or the month ends of Eligibility.
+'   regime, the total own funds, the month ends of Eligibility or the
+'   approach to commodities risk.
 '
 ' ERROR POLICY
 '   None
@@ -15663,6 +15664,7 @@ Private Function InputArea( _
             Case 13: Set InputArea = ThisWorkbook.Names("TotalOwnFunds").RefersToRange
             Case 14: Set InputArea = ThisWorkbook.Names(NM_EL_HEADER).RefersToRange _
                         .Offset(1, 0).Resize(ELIGIBILITY_ROWS, EL_INPUT_WIDTH)
+            Case 15: Set InputArea = ThisWorkbook.Names("CommodityApproach").RefersToRange
         End Select
 
 End Function
@@ -16286,8 +16288,9 @@ Private Sub ClearInputs()
 '   Nothing
 '
 ' BEHAVIOR
-'   Clears the contents of every input area except 6, 7 and 12, the
-'   reporting date and currency and the regime.
+'   Clears the contents of every input area except 6, 7, 12 and 15, the
+'   reporting date and currency, the regime and the approach to commodities
+'   risk.
 '
 ' ERROR POLICY
 '   None
@@ -16310,9 +16313,9 @@ Private Sub ClearInputs()
 '------------------------------------------------------------------------------
 ' CLEAR AREAS
 '------------------------------------------------------------------------------
-    'Empty every area but the reporting date and currency and the regime
+    'Empty every area but the reporting date and currency, the regime and the approach
         For i = 1 To INPUT_AREAS
-            If i <> 6 And i <> 7 And i <> 12 Then InputArea(i).ClearContents
+            If i <> 6 And i <> 7 And i <> 12 And i <> 15 Then InputArea(i).ClearContents
         Next i
 
 End Sub

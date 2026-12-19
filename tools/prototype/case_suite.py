@@ -684,14 +684,14 @@ def helpers() -> list[str]:
         "Returns the range of the area that Index names: the table of a position sheet "
         "with the rows PositionRows gives, the FX table, the reporting date, the "
         "reporting currency, the option charge of a risk class, the regime, the total own "
-        "funds or the month ends of Eligibility.",
+        "funds, the month ends of Eligibility or the approach to commodities risk.",
         inputs=arguments(("Index", "Long: 1 to 4: the rows of the four position sheets, "
                                    "as many as PositionRows gives; 5: the FX table, with its "
                                    "descriptions; 6 and 7: the reporting date and currency; "
                                    "8 to 11: the option charges; 12 and 13: the regime and "
                                    "the total own funds; 14: the input columns of the rows "
-                                   "of Eligibility.")),
-        returns="The range of the area. Nothing for an Index outside 1 to 14, since the "
+                                   "of Eligibility; 15: the approach to commodities risk.")),
+        returns="The range of the area. Nothing for an Index outside 1 to 15, since the "
                 "selection has no other branch.",
         deps="PositionHeader; PositionRows; the IR_, EQ_ and FX_ and CO_INPUT_WIDTH, "
              "NM_EL_HEADER, ELIGIBILITY_ROWS and EL_INPUT_WIDTH constants of CORE_Config; "
@@ -723,6 +723,7 @@ def helpers() -> list[str]:
             '    Case 13: Set InputArea = ThisWorkbook.Names("TotalOwnFunds").RefersToRange',
             "    Case 14: Set InputArea = ThisWorkbook.Names(NM_EL_HEADER).RefersToRange _",
             "                .Offset(1, 0).Resize(ELIGIBILITY_ROWS, EL_INPUT_WIDTH)",
+            '    Case 15: Set InputArea = ThisWorkbook.Names("CommodityApproach").RefersToRange',
             "End Select"])])
     lines += procedure(["Private Function PositionHeader( _", "    ByVal Index As Long) _",
                         "    As Range"], "GET POSITION HEADER", fields(
@@ -964,14 +965,14 @@ def helpers() -> list[str]:
         "currency, the regime and the approach to commodities risk are always set by the case.",
         "A case replaces the inputs of the workbook with those of its test case, so the "
         "areas it fills must be empty before it types.",
-        "Clears the contents of every input area except 6, 7 and 12, the reporting date "
-        "and currency and the regime.",
+        "Clears the contents of every input area except 6, 7, 12 and 15, the reporting date "
+        "and currency, the regime and the approach to commodities risk.",
         deps="InputArea; INPUT_AREAS",
         notes="Clears the contents of those areas; their formats stay."),
         [("i", "Long", "Input area")], [
-        ("CLEAR AREAS", ["'Empty every area but the reporting date and currency and the regime",
+        ("CLEAR AREAS", ["'Empty every area but the reporting date and currency, the regime and the approach",
                          "For i = 1 To INPUT_AREAS",
-                         "    If i <> 6 And i <> 7 And i <> 12 Then InputArea(i).ClearContents",
+                         "    If i <> 6 And i <> 7 And i <> 12 And i <> 15 Then InputArea(i).ClearContents",
                          "Next i"])])
     lines += procedure(["Private Sub SetNamed( _", "    ByVal CellName As String, _",
                         "    ByVal Value As Variant)"], "SET NAMED VALUE", fields(
@@ -1471,7 +1472,7 @@ def module() -> str:
                       ("Private Const EXPECTED_ASSERTIONS", f"As Long = {assertions}",
                        "Assertions a complete run evaluates")], tight=True),
             "", "    'The inputs a test case replaces (InputArea)",
-            *aligned([("Private Const INPUT_AREAS", "As Long = 14", "Areas kept and put back"),
+            *aligned([("Private Const INPUT_AREAS", "As Long = 15", "Areas kept and put back"),
                       ("Private Const INPUT_ROWS", f"As Long = {run_cases.CAPACITY}",
                        "Fewest rows of a position sheet kept")]),
             "", "    'Where a result per currency is found",
@@ -1488,9 +1489,9 @@ def module() -> str:
                      + [("Private Const PHASES", f"As Long = {len(PHASES)}", "Phases timed")]),
             "", *section("PRIVATE STATE"),
             *aligned([("Private mRows(1 To 4)", "As Long", "Rows of each position sheet kept"),
-                      ("Private mKept(1 To 14)", "As Variant",
+                      ("Private mKept(1 To INPUT_AREAS)", "As Variant",
                        "What each input area held: values"),
-                      ("Private mFormulas(1 To 14)", "As Variant",
+                      ("Private mFormulas(1 To INPUT_AREAS)", "As Variant",
                        "What each input area held: formulas"),
                       ("Private mTiming", "As String", "Times of the cases that ended"),
                       ("Private mTimedCase", "As String", "Case being timed"),
