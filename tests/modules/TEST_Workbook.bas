@@ -32,16 +32,18 @@ Option Private Module
 '   error, as tools/devbuild/lo_macro.py. CertifyWorkbook certifies the run and
 '   saves its log and its certification log as evidence of an Excel run
 '
-'   RunSuite runs five cases in a fixed order between BeginRun and EndRun:
+'   RunSuite runs six cases in a fixed order between BeginRun and EndRun:
 '     - CaseSamplePortfolio: the sample data against the totals of the test case
 '     - CaseFailedRun: runs that fail while they write and before they write
 '     - CaseVolume: a position sheet with more rows than the workbook supports
 '     - CaseEligibility: the months of Eligibility under the Basel regime and
 '       under the CRR, and an invalid month
+'     - CaseCover: the status block of the Cover before and after a run, its
+'       notice for a reader without macros and the open on it
 '     - CaseOutdatedResults: a parameter and a position changed after a run
 '
 '   The private helpers are AllowWritingToSheets, RunError, CheckOutcome,
-'   StatusLine, NamedText and NumberOf
+'   StatusLine, CoverLine, NoticeHidden, NamedText and NumberOf
 '
 ' ERROR POLICY
 '   As TEST_Harness.EndRun: a run that does not pass raises ERR_TEST_FAILED, or
@@ -66,9 +68,10 @@ Option Private Module
 '
 '   State ownership: rewrites the output sheets through RunSSA_Silent, and
 '   leaves them cleared: the last case ends with ClearOutputs_Silent, so no
-'   result of a test run stays in the workbook. Two cases change a cell or a
-'   workbook name for one operation and put it back before they assert;
-'   CaseEligibility changes three input cells for two runs and puts them back
+'   result of a test run stays in the workbook. Three cases change a cell or
+'   a workbook name for one operation and put it back before they assert;
+'   CaseEligibility changes three input cells for two runs and puts them back.
+'   CaseCover activates the Cover and leaves ThisWorkbook.Saved as it found it
 '   Excel's settings are those the entry points restore; the harness compares
 '   them with their values at the start of the run
 '
@@ -87,7 +90,7 @@ Option Private Module
 '   Author: Daniele Penza
 '
 ' UPDATED
-'   2026-11-21
+'   2026-12-20
 '==============================================================================
 
 '------------------------------------------------------------------------------
@@ -95,8 +98,16 @@ Option Private Module
 '------------------------------------------------------------------------------
     'A complete run starts every case and evaluates every assertion once
     Private Const SUITE_NAME          As String = "workbook"    'Name of the suite in its records
-    Private Const EXPECTED_CASES      As Long = 5               'Cases of a complete run
-    Private Const EXPECTED_ASSERTIONS As Long = 56              'Assertions of a complete run
+    Private Const EXPECTED_CASES      As Long = 6               'Cases of a complete run
+    Private Const EXPECTED_ASSERTIONS As Long = 80              'Assertions of a complete run
+
+    'The lines of the status block of the Cover (the range Cover_Status)
+    Private Const COVER_DATE          As Long = 1               'Reporting date
+    Private Const COVER_LAST_RUN      As Long = 4               'Last run
+    Private Const COVER_RESULTS       As Long = 5               'Results
+    Private Const COVER_REQUIREMENT   As Long = 6               'Own funds requirement
+    Private Const COVER_RWA           As Long = 7               'Risk-weighted assets
+    Private Const COVER_ERRORS        As Long = 8               'Errors on Checks
 
     'Tolerances of a derived value (docs/methodology/CALCULATION_CONTRACTS.md, Decisions)
     Private Const TOL_ABSOLUTE        As Double = 0.000001      'Absolute tolerance
@@ -331,7 +342,7 @@ Private Sub RunSuite()
 '   Nothing
 '
 ' BEHAVIOR
-'   Begins the run, allows writing to the sheets, runs the five cases and ends
+'   Begins the run, allows writing to the sheets, runs the six cases and ends
 '   the run, passing EndRun the error that escaped a case, if any
 '
 ' ERROR POLICY
@@ -340,14 +351,14 @@ Private Sub RunSuite()
 '
 ' DEPENDENCIES
 '   TEST_Harness.BeginRun and EndRun; AllowWritingToSheets, CaseSamplePortfolio,
-'   CaseFailedRun, CaseVolume, CaseEligibility and CaseOutdatedResults; SUITE_NAME,
-'   EXPECTED_CASES and EXPECTED_ASSERTIONS
+'   CaseFailedRun, CaseVolume, CaseEligibility, CaseCover and
+'   CaseOutdatedResults; SUITE_NAME, EXPECTED_CASES and EXPECTED_ASSERTIONS
 '
 ' NOTES
 '   None
 '
 ' UPDATED
-'   2026-11-21
+'   2026-12-20
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -374,6 +385,7 @@ Private Sub RunSuite()
         CaseFailedRun
         CaseVolume
         CaseEligibility
+        CaseCover
         CaseOutdatedResults
 
 '------------------------------------------------------------------------------
@@ -958,6 +970,180 @@ CaseFailed:
 
 End Sub
 
+Private Sub CaseCover()
+
+'
+'------------------------------------------------------------------------------
+'                                  CASE COVER
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The Cover is the first sheet; its status block says what the status line
+'   of Results says, before a run, after it and after an input changed; its
+'   notice for a reader without macros is hidden while macros run; and opening
+'   the workbook activates it
+'
+' WHY THIS EXISTS
+'   The status block is made of formulas that read the status line, so a
+'   change of the texts of M_Main would break it without an error; the notice
+'   and the open are event procedures that must not mark the workbook changed.
+'   The links of GO TO are static content, which tests/test_prototype.py
+'   checks in the template
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Begins the case cover. Asserts that the Cover is the first sheet. Clears
+'   the outputs and asserts the block before a run; runs the calculation and
+'   asserts the block after it; changes the IR scaling factor, checks the
+'   status, puts the factor back and checks again, asserting the block each
+'   time.
+'   Shows and hides the notice, then runs OpenOnCover_OnEvent from Home, and
+'   asserts the rows of the notice, the active sheet and ThisWorkbook.Saved.
+'   Puts ThisWorkbook.Saved back as it found it
+'
+' ERROR POLICY
+'   An unexpected error is recorded as a failure of the case by
+'   TEST_Harness.RecordCaseError; the run continues
+'
+' DEPENDENCIES
+'   TEST_Harness; ClearOutputs_Silent, RunSSA_Silent, CheckOutcome,
+'   StatusLine, CoverLine, NoticeHidden, NumberOf, CoverNotice_OnEvent and
+'   OpenOnCover_OnEvent; the names Cover_Status, NM_COVER_NOTICE, ScalingIR,
+'   AsOfDate, SSA_Requirement, SSA_RWA and Checks_Errors
+'
+' NOTES
+'   Rewrites the output sheets and leaves the results of a run on them, which
+'   CaseOutdatedResults replaces. Changes the IR scaling factor for one check
+'   and puts it back; leaves the Cover active
+'
+' UPDATED
+'   2026-12-20
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Cover       As Worksheet    'The Cover
+    Dim Target      As Range        'Input cell changed
+    Dim Saved       As Variant      'Its value before the test
+    Dim WasSaved    As Boolean      'ThisWorkbook.Saved at the start of the case
+    Dim Status      As String       'Status line of Results
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Record an error of the case as a failure of the case, and begin the case
+        On Error GoTo CaseFailed
+        TEST_Harness.BeginCase "cover"
+    'Find the Cover through its notice, and remember the saved flag
+        Set Cover = ThisWorkbook.Names(NM_COVER_NOTICE).RefersToRange.Worksheet
+        WasSaved = ThisWorkbook.Saved
+
+'------------------------------------------------------------------------------
+' FIRST SHEET
+'------------------------------------------------------------------------------
+    'Assert that the Cover is the first sheet of the workbook
+        TEST_Harness.AssertEqualDouble "cover-is-the-first-sheet", 1, Cover.Index
+
+'------------------------------------------------------------------------------
+' BEFORE A RUN
+'------------------------------------------------------------------------------
+    'Clear the outputs and assert that the block shows no run and no result
+        ClearOutputs_Silent
+        TEST_Harness.AssertEqualText "results-before-a-run", "No run yet", CoverLine(COVER_RESULTS)
+        TEST_Harness.AssertEqualText "last-run-before-a-run", "No run yet", CoverLine(COVER_LAST_RUN)
+        TEST_Harness.AssertEqualText "requirement-before-a-run", ChrW$(8211), _
+            CoverLine(COVER_REQUIREMENT)
+        TEST_Harness.AssertEqualText "errors-before-a-run", ChrW$(8211), CoverLine(COVER_ERRORS)
+
+'------------------------------------------------------------------------------
+' AFTER A RUN
+'------------------------------------------------------------------------------
+    'Run the calculation
+        TEST_Harness.AssertEqualText "run-for-the-cover", "RESULT=OK", Left$(RunSSA_Silent(), 9)
+    'Assert that the block says the results are current, with the time of the status line
+        Status = StatusLine()
+        TEST_Harness.AssertEqualText "results-after-the-run", "Current", CoverLine(COVER_RESULTS)
+        TEST_Harness.AssertTrue "status-line-gives-a-run-time", InStr(Status, " Run ") > 0, Status
+        TEST_Harness.AssertEqualText "last-run-after-the-run", _
+            Mid$(Status, InStr(Status, " Run ") + 5, 19), CoverLine(COVER_LAST_RUN)
+    'Assert that the block shows the totals, the errors and the reporting date of the sheets
+        TEST_Harness.AssertNear "requirement-after-the-run", SAMPLE_REQUIREMENT, _
+            NumberOf(ThisWorkbook.Names("Cover_Status").RefersToRange.Cells(COVER_REQUIREMENT, 1).Value), _
+            TOL_ABSOLUTE, TOL_RELATIVE
+        TEST_Harness.AssertNear "rwa-after-the-run", SAMPLE_RWA, _
+            NumberOf(ThisWorkbook.Names("Cover_Status").RefersToRange.Cells(COVER_RWA, 1).Value), _
+            TOL_ABSOLUTE, TOL_RELATIVE
+        TEST_Harness.AssertEqualText "errors-after-the-run", NamedText("Checks_Errors"), _
+            CoverLine(COVER_ERRORS)
+        TEST_Harness.AssertEqualDouble "reporting-date-after-the-run", _
+            NumberOf(ThisWorkbook.Names("AsOfDate").RefersToRange.Value2), _
+            NumberOf(ThisWorkbook.Names("Cover_Status").RefersToRange.Cells(COVER_DATE, 1).Value2)
+
+'------------------------------------------------------------------------------
+' CHANGE PARAMETER
+'------------------------------------------------------------------------------
+    'Change the IR scaling factor, check the status and assert that the block says Outdated
+        Set Target = ThisWorkbook.Names("ScalingIR").RefersToRange
+        Saved = Target.Value
+        Target.Value = Saved + 0.1
+        TEST_Harness.AssertEqualText "check-for-the-cover-after-a-change", _
+            "RESULT=OUTDATED; cleanup=PASS", CheckOutcome()
+        TEST_Harness.AssertEqualText "results-after-a-parameter-changed", "Outdated", _
+            CoverLine(COVER_RESULTS)
+    'Put the factor back, check again and assert that the block says Current
+        Target.Value = Saved
+        TEST_Harness.AssertEqualText "check-for-the-cover-after-the-put-back", _
+            "RESULT=CURRENT; cleanup=PASS", CheckOutcome()
+        TEST_Harness.AssertEqualText "results-after-the-parameter-is-put-back", "Current", _
+            CoverLine(COVER_RESULTS)
+
+'------------------------------------------------------------------------------
+' NOTICE
+'------------------------------------------------------------------------------
+    'Show the notice, as before a save, from a saved workbook
+        ThisWorkbook.Saved = True
+        CoverNotice_OnEvent True
+        TEST_Harness.AssertTrue "notice-shown-before-a-save", Not NoticeHidden(), "rows hidden"
+        TEST_Harness.AssertTrue "showing-keeps-the-saved-flag", ThisWorkbook.Saved, "Saved=False"
+    'Hide the notice, as after a save
+        CoverNotice_OnEvent False
+        TEST_Harness.AssertTrue "notice-hidden-after-a-save", NoticeHidden(), "rows shown"
+        TEST_Harness.AssertTrue "hiding-keeps-the-saved-flag", ThisWorkbook.Saved, "Saved=False"
+
+'------------------------------------------------------------------------------
+' OPEN ON COVER
+'------------------------------------------------------------------------------
+    'From another sheet and a shown notice, run what the open of the workbook runs
+        CoverNotice_OnEvent True
+        ThisWorkbook.Worksheets("Home").Activate
+        OpenOnCover_OnEvent
+    'Assert that the Cover is active, its notice hidden and the saved flag kept
+        TEST_Harness.AssertEqualText "open-activates-the-cover", Cover.Name, ActiveSheet.Name
+        TEST_Harness.AssertTrue "open-hides-the-notice", NoticeHidden(), "rows shown"
+        TEST_Harness.AssertTrue "open-keeps-the-saved-flag", ThisWorkbook.Saved, "Saved=False"
+    'Put the saved flag back as the case found it
+        ThisWorkbook.Saved = WasSaved
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Leave before the error handler
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+    'Record an error of the case as a failure of the case; the run continues
+CaseFailed:
+        TEST_Harness.RecordCaseError
+
+End Sub
+
 Private Sub CaseOutdatedResults()
 
 '
@@ -1321,6 +1507,115 @@ Private Function StatusLine() As String
 '------------------------------------------------------------------------------
     'Return the text of the cell named NM_RESULTS_STATUS
         StatusLine = NamedText(NM_RESULTS_STATUS)
+
+End Function
+
+Private Function CoverLine( _
+    ByVal Index As Long) _
+    As String
+'
+'------------------------------------------------------------------------------
+'                               READ COVER LINE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Return the text of one line of the status block of the Cover, after the
+'   Cover is calculated
+'
+' WHY THIS EXISTS
+'   CaseCover reads the lines of the block in many assertions, and each line is
+'   a formula that must reflect the last change of the sheets
+'
+' INPUTS
+'   Index
+'     The line of the range Cover_Status, from 1
+'
+' RETURNS
+'   The text of the line, as PlainText gives it
+'
+' BEHAVIOR
+'   Calculates the sheet of Cover_Status, then returns PlainText of the value
+'   of the line
+'
+' ERROR POLICY
+'   None; a missing name raises the error of the host, which the calling case
+'   records
+'
+' DEPENDENCIES
+'   CORE_Util.PlainText; the name Cover_Status
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-20
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Block   As Range    'The status block
+
+'------------------------------------------------------------------------------
+' READ LINE
+'------------------------------------------------------------------------------
+    'Calculate the Cover, then return the text of the line
+        Set Block = ThisWorkbook.Names("Cover_Status").RefersToRange
+        Block.Worksheet.Calculate
+        CoverLine = PlainText(Block.Cells(Index, 1).Value)
+
+End Function
+
+Private Function NoticeHidden() As Boolean
+
+'
+'------------------------------------------------------------------------------
+'                              READ NOTICE STATE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Return True when the rows of the notice of the Cover are hidden
+'
+' WHY THIS EXISTS
+'   CaseCover asserts the rows of the notice after each event procedure
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   True when every row of the merged notice is hidden
+'
+' BEHAVIOR
+'   Reads Hidden of the entire rows of the merged area of NM_COVER_NOTICE; a
+'   mixed state is not True
+'
+' ERROR POLICY
+'   None; a missing name raises the error of the host, which the calling case
+'   records
+'
+' DEPENDENCIES
+'   NM_COVER_NOTICE
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-20
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Hidden  As Variant  'Hidden of the rows; Null when they differ
+
+'------------------------------------------------------------------------------
+' READ ROWS
+'------------------------------------------------------------------------------
+    'Return True only when all the rows of the notice are hidden
+        Hidden = ThisWorkbook.Names(NM_COVER_NOTICE).RefersToRange.MergeArea.EntireRow.Hidden
+        If IsNull(Hidden) Then
+            NoticeHidden = False
+        Else
+            NoticeHidden = CBool(Hidden)
+        End If
 
 End Function
 

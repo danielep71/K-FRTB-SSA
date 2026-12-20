@@ -116,7 +116,10 @@ In a task pull request into the release branch:
   day in UTC on which this pull request is merged, and add its link reference, `[X.Y.Z]: https://github.com/OWNER/REPOSITORY/releases/tag/vX.Y.Z`;
 - keep an empty `## [Unreleased]` section, with its link reference changed to
   `https://github.com/OWNER/REPOSITORY/compare/vX.Y.Z...HEAD`;
-- create `VERSION`, or update it, to `X.Y.Z`;
+- create `VERSION`, or update it, to `X.Y.Z`, then rebuild the template with
+  `python tools/prototype/build_prototype.py src/workbook/Template.xlsx --template`,
+  because the label of its `Cover` reads `VERSION` and `tests/test_prototype.py`
+  fails while the two disagree;
 - update *Current status* above, and remove the changelog's "No version has
   been released" sentence for the first release.
 

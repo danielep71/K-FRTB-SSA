@@ -23,7 +23,10 @@ Excel run, and never needs Trust access to the VBA project object model:
    it: no registry value, Trust Center setting or other Excel changes. Where
    the macros are still disabled, you click Enable Content once, which
    enables them without reopening the workbook (HB-04), and the command
-   waits for that, up to --enable-timeout seconds. Then it runs the certification entry
+   waits for that, up to --enable-timeout seconds. Then it prints the sheet the
+   workbook opened on and saves a picture of the Cover, as it opened, as
+   cover.pdf in the evidence folder, for you to look at: no check reads it,
+   and a picture that cannot be saved stops nothing. Then it runs the certification entry
    point of the example suite and of each project suite the policy lists, in
    order, qualified with the workbook's name so that Application.Run reaches
    an Option Private Module module (HB-03), with the evidence folder and
@@ -92,6 +95,10 @@ DEFAULT_EVIDENCE = Path("test-results") / "excel-run"
 SMOKE_EVIDENCE = Path("test-results") / "excel-smoke"
 WORKBOOK = Path("test-results") / "build" / "Workbook-development.xlsm"
 FIXTURES = Path("tests") / "fixtures"
+# The first sheet, which the workbook opens on, and the picture of it the run saves in
+# the evidence folder for a person to look at; no check reads it.
+COVER_SHEET = "Cover"
+COVER_PICTURE = "cover.pdf"
 # References every VBA project in Excel has, besides those the build writes.
 IMPLICIT_REFERENCES = ("Visual Basic For Applications", "Microsoft Excel 16.0 Object Library")
 WINDOWS_KEY = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion"
@@ -262,6 +269,24 @@ def excel_host(output: str) -> dict[str, str]:
         except ImportError:
             pass
     return fields
+
+
+def cover_line(output: str) -> str:
+    """The line that says which sheet the workbook opened on and where the picture of
+    the Cover is, from the EXCEL-OPENED-ON= and EXCEL-COVER= lines the script prints;
+    empty when it printed neither (the macros were never enabled)."""
+    found = {}
+    for line in output.splitlines():
+        name, separator, value = line.strip().partition("=")
+        if separator and name in ("EXCEL-OPENED-ON", "EXCEL-COVER"):
+            found[name] = value.strip()
+    if not found:
+        return ""
+    opened = found.get("EXCEL-OPENED-ON", "UNKNOWN")
+    cover = found.get("EXCEL-COVER", "FAILED")
+    picture = (f"picture saved as {COVER_PICTURE}: look at it" if cover == "SAVED"
+               else f"no picture ({cover})")
+    return f"cover: opened on {opened}; {picture}"
 
 
 def excel_quit(output: str) -> str:
@@ -462,6 +487,16 @@ public static class ExcelRunWindow {{
     if (-not $enabled) {{
         $failure = "NOT-ENABLED"
     }} else {{
+        # The sheet the workbook opened on, and a picture of the Cover as it opened,
+        # for a person to look at; a picture that cannot be saved stops nothing.
+        try {{
+            Write-Output ("EXCEL-OPENED-ON=" + $book.ActiveSheet.Name)
+            $cover = $book.Worksheets.Item({quoted(COVER_SHEET)})
+            $cover.ExportAsFixedFormat(0, (Join-Path $evidence {quoted(COVER_PICTURE)}))
+            Write-Output "EXCEL-COVER=SAVED"
+        }} catch {{
+            Write-Output ("EXCEL-COVER=FAILED; " + $_.Exception.Message)
+        }}
 {calls}
     }}
 }} catch {{
@@ -674,6 +709,8 @@ def record(root: Path, folder: Path, timeout: int, enable_timeout: int = 300,
         # PowerShell was ended before it could end Excel: end that instance, and only it.
         quit_result = end_instance(output)
     print(quit_line(quit_result))
+    if cover_line(output):
+        print(cover_line(output))
     timing = folder / check_excel_run.TIMING_FILE
     if timing.is_file():
         print(timing_line(timing.read_text(encoding="utf-8", errors="replace")))

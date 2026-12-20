@@ -71,12 +71,12 @@ worked example and no independent implementation to compare it with.
 
 ## The sheets
 
-The workbook has 19 sheets, all visible, in this order
+The workbook has 20 sheets, all visible, in this order
 ([workbook contract](methodology/WORKBOOK_CONTRACT.md#sheets)):
 
 | Kind | Sheets | What you do |
 | --- | --- | --- |
-| Reference | `Home`, `README` | Read them. `Home` says what to do; `README` holds the conventions, the limits and the build stamp |
+| Reference | `Cover`, `Home`, `README` | Read them. `Cover` says what the file holds and whether its results are current; `Home` says what to do; `README` holds the conventions, the limits and the build stamp |
 | Input | `Params`, `IRPositions`, `EQPositions`, `COPositions`, `FXPositions`, `OptionCharges`, `Eligibility` | Type in them. No code writes them, except the calculated columns and the result block of `Eligibility` |
 | Output | `Results`, `IR_Zones`, `IR_Ladder`, `Buckets`, `IRCalc`, `EQCalc`, `COCalc`, `FXCalc` | Read them. A run replaces their content |
 | Diagnostics | `Checks`, `TestCatalogue` | Read them: the findings of a run, and the comparison of the sample data with expected values |
@@ -97,7 +97,9 @@ unit, its allowed values and how a cell is read.
 
 - **`Params`:** the reporting date and currency, the regime, the MAR40
   constants, the specific-risk table, the time bands and the FX rates, one per
-  currency and one for gold. The constants hold the reference values of MAR40;
+  currency and one for gold. Below the parameters, `Entity` and
+  `Classification` are optional and blank: what you type there appears at the
+  foot of `Cover`, and no calculation reads them. The constants hold the reference values of MAR40;
   a value you change is a what-if, and `Checks` reports it. `Regime` is `Basel`
   by default. Set it to `CRR` and the requirement is multiplied by 0.9, the
   transitional multiplier of Article 495s(2) of Regulation (EU) No 575/2013, on

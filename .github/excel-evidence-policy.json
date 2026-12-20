@@ -23,8 +23,8 @@
       "name": "workbook",
       "source": "tests/modules/TEST_Workbook.bas",
       "certification_entry_point": "CertifyWorkbook",
-      "expected_cases": 5,
-      "expected_assertions": 56,
+      "expected_cases": 6,
+      "expected_assertions": 80,
       "log": "workbook.log",
       "certification_log": "workbook-certification.log"
     },

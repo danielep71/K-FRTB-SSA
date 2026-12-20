@@ -78,6 +78,10 @@ Use only the categories an entry needs.
   is matched against the oldest open one first: my assumption, as the article
   does not say. A ladder under the Basel regime stops the run.
   Its values are `illustrative`, and they have not run in Excel yet.
+- **A `Cover` sheet** ([issue 198](https://github.com/danielep71/K-FRTB-SSA/issues/198)):
+  the workbook opens on it. It shows the version, the reporting date, currency
+  and regime, whether the results are current and their totals, also without
+  macros. Code that addresses sheets by index now reaches `Cover` first.
 
 ### Changed
 
