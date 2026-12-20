@@ -3,6 +3,7 @@
   "description": "What tools/devbuild/build_workbook.py builds: the sheets and one-cell defined names of docs/methodology/WORKBOOK_CONTRACT.md, the names that carry the build stamp, and the source directories of each configuration. Each sheet's role is the contract's. src/workbook/Template.xlsx holds these sheets, in this order, and defines these names on the same cells; it also defines the range names the contract lists separately. tests/test_devbuild.py keeps the sheets and names equal to the contract's tables.",
   "workbook_code_name": "ThisWorkbook",
   "sheets": [
+    {"tab": "Cover", "code_name": "shCover", "role": "Reference"},
     {"tab": "Home", "code_name": "shHome", "role": "Reference"},
     {"tab": "Params", "code_name": "shParams", "role": "Input"},
     {"tab": "IRPositions", "code_name": "shIRPositions", "role": "Input"},
@@ -24,9 +25,10 @@
     {"tab": "README", "code_name": "shREADME", "role": "Reference"}
   ],
   "names": [
-    {"name": "build_commit", "sheet": "shREADME", "cell": "D38"},
-    {"name": "build_time", "sheet": "shREADME", "cell": "D39"},
-    {"name": "build_configuration", "sheet": "shREADME", "cell": "D40"},
+    {"name": "build_commit", "sheet": "shREADME", "cell": "D39"},
+    {"name": "build_time", "sheet": "shREADME", "cell": "D40"},
+    {"name": "build_configuration", "sheet": "shREADME", "cell": "D41"},
+    {"name": "Cover_Notice", "sheet": "shCover", "cell": "B26"},
     {"name": "AsOfDate", "sheet": "shParams", "cell": "E6"},
     {"name": "ReportingCcy", "sheet": "shParams", "cell": "E7"},
     {"name": "DaysPerYear", "sheet": "shParams", "cell": "E8"},
@@ -76,6 +78,8 @@
     {"name": "COMOutrightBase", "sheet": "shParams", "cell": "E52"},
     {"name": "COMOutrightAgricultural", "sheet": "shParams", "cell": "E53"},
     {"name": "COMOutrightOther", "sheet": "shParams", "cell": "E54"},
+    {"name": "Entity", "sheet": "shParams", "cell": "E57"},
+    {"name": "Classification", "sheet": "shParams", "cell": "E58"},
     {"name": "IRPositions_Header", "sheet": "shIRPositions", "cell": "C4"},
     {"name": "EQPositions_Header", "sheet": "shEQPositions", "cell": "C4"},
     {"name": "COPositions_Header", "sheet": "shCOPositions", "cell": "C4"},

@@ -264,9 +264,11 @@ is a finding about Excel or about the code, never a test to loosen.
   saved workbook saved when the results are current, and unsaved when it
   writes `OUTDATED:`.
 
-The events `Workbook_Open` and `Workbook_BeforeSave` cannot be raised by a
-procedure: [the checks by hand](../../INSTALLATION.md#host-checks-by-hand)
-cover them. In LibreOffice a cell given an error value by VBA stays empty,
+The events `Workbook_Open`, `Workbook_BeforeSave` and `Workbook_AfterSave`
+cannot be raised by a procedure: [the checks by hand](../../INSTALLATION.md#host-checks-by-hand)
+cover them. The case `cover` of the `workbook` suite calls the procedures they
+run for `Cover`, `OpenOnCover_OnEvent` and `CoverNotice_OnEvent`, and asserts
+the notice, the active sheet and `ThisWorkbook.Saved`. In LibreOffice a cell given an error value by VBA stays empty,
 so eight assertions of the first two cases fail there. Its VBA mode also
 ignores `UserInterfaceOnly`, so `AllowWriting` unprotects a sheet there, and
 three assertions of `sheet-protection` fail. `tools/devbuild/lo_smoke.py`

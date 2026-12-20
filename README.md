@@ -156,7 +156,7 @@ python tools/devbuild/build_workbook.py --configuration production
 ```
 
 It writes `test-results/build/Workbook-production.xlsm`, which Git ignores:
-the 19 sheets of the template, the VBA modules of `src/` and a build stamp with
+the 20 sheets of the template, the VBA modules of `src/` and a build stamp with
 the commit. The `development` configuration adds the test modules. Open the
 workbook, enable macros and compile it (**Alt+F11**, then **Debug → Compile
 VBAProject**); [`INSTALLATION.md`](INSTALLATION.md) gives the host policy, the
@@ -204,11 +204,14 @@ flowchart LR
     O --> S["Status line<br/>OK, INCOMPLETE, STOPPED..."]
 ```
 
-The workbook has 19 sheets, all visible and protected without a password:
+The workbook has 20 sheets, all visible and protected without a password. It
+opens on `Cover`, which shows on one screen what the file is, its reporting
+date, currency and regime, whether the results are current and their totals,
+with links to the other sheets; these work without macros:
 
 | Kind | Sheets | What you do |
 | --- | --- | --- |
-| Reference | `Home`, `README` | Read them. They hold the conventions, the limits and the build stamp |
+| Reference | `Cover`, `Home`, `README` | Read them. They hold the status of the last run, the conventions, the limits and the build stamp |
 | Input | `Params`, `IRPositions`, `EQPositions`, `COPositions`, `FXPositions`, `OptionCharges`, `Eligibility` | Type in the yellow cells, and on `Params` the grey cells of the constants |
 | Output | `Results`, `IR_Zones`, `IR_Ladder`, `Buckets`, `IRCalc`, `EQCalc`, `COCalc`, `FXCalc` | Read them. A run replaces their content |
 | Diagnostics | `Checks`, `TestCatalogue` | Read them: the findings of a run, and the sample data against expected values |

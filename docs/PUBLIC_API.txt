@@ -94,6 +94,8 @@ CORE_Config	Const	NM_CHECKS_ERRORS
 # SIG	CORE_Config	Const	NM_CHECKS_ERRORS	Public Const NM_CHECKS_ERRORS As String = "Checks_Errors"
 CORE_Config	Const	NM_CHECKS_WARNINGS
 # SIG	CORE_Config	Const	NM_CHECKS_WARNINGS	Public Const NM_CHECKS_WARNINGS As String = "Checks_Warnings"
+CORE_Config	Const	NM_COVER_NOTICE
+# SIG	CORE_Config	Const	NM_COVER_NOTICE	Public Const NM_COVER_NOTICE As String = "Cover_Notice"
 CORE_Config	Const	NM_IR_GMR_TOTAL
 # SIG	CORE_Config	Const	NM_IR_GMR_TOTAL	Public Const NM_IR_GMR_TOTAL As String = "IR_GMR_Total"
 CORE_Config	Const	NM_EQ_GENERAL
@@ -752,5 +754,9 @@ M_Main	Function	CheckStatus_Silent
 # SIG	M_Main	Function	CheckStatus_Silent	Public Function CheckStatus_Silent() As String
 M_Main	Sub	CheckStatus_OnEvent
 # SIG	M_Main	Sub	CheckStatus_OnEvent	Public Sub CheckStatus_OnEvent()
+M_Main	Sub	OpenOnCover_OnEvent
+# SIG	M_Main	Sub	OpenOnCover_OnEvent	Public Sub OpenOnCover_OnEvent()
+M_Main	Sub	CoverNotice_OnEvent
+# SIG	M_Main	Sub	CoverNotice_OnEvent	Public Sub CoverNotice_OnEvent(ByVal Shown As Boolean)
 M_Main	Sub	AllowWriting
 # SIG	M_Main	Sub	AllowWriting	Public Sub AllowWriting(ByVal Sheet As Worksheet)

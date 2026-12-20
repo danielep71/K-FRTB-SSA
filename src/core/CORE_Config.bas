@@ -124,6 +124,7 @@ Option Private Module
     Public Const NM_FINDINGS_HEADER As String = "Checks_Findings_Header"    'Header "#", findings
     Public Const NM_CHECKS_ERRORS   As String = "Checks_Errors"             'Error count cell
     Public Const NM_CHECKS_WARNINGS As String = "Checks_Warnings"           'Warning count cell
+    Public Const NM_COVER_NOTICE    As String = "Cover_Notice"              'Cover: notice for no macros
     Public Const NM_IR_GMR_TOTAL    As String = "IR_GMR_Total"              'IR_Zones total row, GMR
     Public Const NM_EQ_GENERAL      As String = "EQ_General"                'Buckets equity total row
     Public Const NM_CO_DIRECTIONAL  As String = "CO_Directional"            'Buckets commodity total row

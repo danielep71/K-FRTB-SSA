@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import random
 import re
 import sys
 import zipfile
@@ -62,6 +63,7 @@ Sheet = Any
 Cell = Any
 
 DEFAULT_OUTPUT = "K-FRTB-SSA_Prototype.xlsx"
+ROOT = Path(__file__).resolve().parents[2]
 PRODUCT = "K-FRTB-SSA"
 REPOSITORY = "danielep71/K-FRTB-SSA"
 # The labels of the build stamp on the README sheet and the names of its cells.
@@ -88,8 +90,8 @@ LAD_F, LAD_L = 6, 6 + NFX * NBANDS - 1
 ZF, ZL = 6, 6 + NFX - 1
 ZT = ZL + 1
 
-# Sheet order: home, inputs, outputs, tests, readme.
-SHEET_ORDER = ["Home", "Params", "IRPositions", "EQPositions", "COPositions", "FXPositions", "OptionCharges", "Eligibility",
+# Sheet order: cover, home, inputs, outputs, tests, readme.
+SHEET_ORDER = ["Cover", "Home", "Params", "IRPositions", "EQPositions", "COPositions", "FXPositions", "OptionCharges", "Eligibility",
                "Results", "IR_Zones", "IR_Ladder", "Buckets", "IRCalc", "EQCalc", "COCalc", "FXCalc", "Checks", "TestCatalogue", "README"]
 
 # ---------------------------------------------------------------- styles
@@ -462,6 +464,185 @@ def SUMR(sh: str) -> str:
 
 
 # =================================================================== Home
+# ================================================================= Cover
+# The texts of the status line that the Cover reads: the STATUS_ constants of M_Main and the
+# words of the line of a run (tests/test_prototype.py keeps them equal to M_Main).
+STATUS_EMPTY, STATUS_FAILED, STATUS_OUTDATED = "Not calculated: run RunSSA.", "FAILED: ", "OUTDATED: "
+STATUS_RUN, STATUS_FAILED_RUN = " Run ", "the run of "
+# The layout of the Cover: the columns of the text block, the columns and rows of the mosaic,
+# the height of every row, and the seed that draws the mosaic.
+COVER_ROWS, COVER_ROW_HEIGHT = 29, 16.5
+COVER_MOSAIC_FIRST, COVER_MOSAIC_COLUMNS, COVER_MOSAIC_WIDTH = CI("F"), 24, 3.1
+COVER_SEED = 198
+# The rows of the status block, of the links and of the notice and footer.
+COVER_STATUS_FIRST, COVER_LINKS_FIRST, COVER_NOTICE, COVER_FOOTER = 11, 21, 26, 28
+COVER_LINKS = (("Home", "Start here: Home", "How to use it, every sheet"),
+               ("Results", "Results", "Requirement by risk class, RWA"),
+               ("Checks", "Checks", "Errors and rejected rows"),
+               ("README", "README", "Methodology and limitations"))
+
+
+def version() -> str:
+    """The version of the repository, from VERSION."""
+    return (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+
+
+def mix(first: str, second: str, share: float) -> str:
+    """The colour share of the way from first to second, as RRGGBB."""
+    channels = (round(int(first[k:k + 2], 16) * (1 - share) + int(second[k:k + 2], 16) * share)
+                for k in (0, 2, 4))
+    return "".join(f"{c:02X}" for c in channels)
+
+
+# The shades of the mosaic, from light to dark: white towards BAND2, then BAND2 towards NAVY.
+MOSAIC_SHADES = (*(mix("FFFFFF", BAND2, a) for a in (0.12, 0.3, 0.5, 0.72, 0.88)), BAND2,
+                 mix(BAND2, NAVY, 0.5), NAVY)
+
+
+def mosaic(rows: int, columns: int, seed: int) -> list[list[int | None]]:
+    """The shade of each cell of the mosaic, None for a cell left empty. The shade darkens from
+    left to right; the cells thin out towards the edges, most towards the left, where the
+    mosaic opens behind the text block. random.Random(seed) draws it, so it never changes."""
+    draw = random.Random(seed)
+    top = len(MOSAIC_SHADES) - 1
+    cells: list[list[int | None]] = []
+    for r in range(rows):
+        row: list[int | None] = []
+        for c in range(columns):
+            across = c / (columns - 1)
+            edge = min(across / 0.45, (columns - 1 - c) / 2.5, (r + 0.5) / 3.0, (rows - 0.5 - r) / 3.0, 1.0)
+            filled, jitter = draw.random(), draw.random()
+            shade = max(0, min(top, round(across * top + (jitter - 0.5) * 3)))
+            row.append(shade if filled < 0.08 + 0.92 * edge ** 1.3 else None)
+        cells.append(row)
+    return cells
+
+
+def status_text(cell: str) -> str:
+    """The Results line of the status block: what the status line says of the last run."""
+    return (f'IF(OR(TRIM({cell})="",{cell}="{STATUS_EMPTY}"),"No run yet",'
+            f'IF(LEFT({cell},{len(STATUS_OUTDATED)})="{STATUS_OUTDATED}","Outdated",'
+            f'IF(LEFT({cell},{len(STATUS_FAILED)})="{STATUS_FAILED}","Failed","Current")))')
+
+
+def run_time(cell: str) -> str:
+    """The Last run line of the status block: the time the status line gives, of a run or of
+    a failed run."""
+    return (f'IF(LEFT({cell},{len(STATUS_FAILED)})="{STATUS_FAILED}",'
+            f'IFERROR(MID({cell},FIND("{STATUS_FAILED_RUN}",{cell})+{len(STATUS_FAILED_RUN)},19),"No run yet"),'
+            f'IFERROR(MID({cell},FIND("{STATUS_RUN}",{cell})+{len(STATUS_RUN)},19),"No run yet"))')
+
+
+def build_cover(ctx: Context) -> None:
+    """The first sheet: what the workbook is, the status of its last run, links, a notice for a
+    reader without macros and, right of them, a mosaic of filled cells."""
+    wb, template = ctx.wb, ctx.template
+    ws = wb.create_sheet("Cover")
+    ws.sheet_properties.tabColor = "FF" + TAB["home"]
+    ws.sheet_view.showGridLines = False
+    ws.sheet_view.showRowColHeaders = False
+    ws.sheet_view.zoomScale = 100
+    for col, width in (("A", 2.7), ("B", 24), ("C", 24), ("D", 9), ("E", 3)):
+        ws.column_dimensions[col].width = width
+    for c in range(COVER_MOSAIC_FIRST, COVER_MOSAIC_FIRST + COVER_MOSAIC_COLUMNS):
+        ws.column_dimensions[COL(c)].width = COVER_MOSAIC_WIDTH
+    for r in range(1, COVER_ROWS + 1):
+        ws.row_dimensions[r].height = COVER_ROW_HEIGHT
+    last = COL(COVER_MOSAIC_FIRST + COVER_MOSAIC_COLUMNS - 1)
+    left = Alignment(horizontal="left", vertical="center", wrap_text=True)
+
+    def text(ref: str, value: str, size: float, colour: str, bold: bool = False, italic: bool = False,
+             merge: str | None = None) -> Cell:
+        cell = ws[ref]
+        cell.value = value
+        cell.font = font(size, b=bold, i=italic, color=colour)
+        cell.alignment = left
+        if merge:
+            ws.merge_cells(merge)
+        return cell
+
+    # The text block.
+    text("B2", f"{PRODUCT} · VERSION {version()}", 9, BAND2, bold=True)
+    text("B3", PRODUCT, 28, NAVY, bold=True, merge="B3:D4")
+    text("B5", "Market risk own funds requirement under the simplified standardised approach", 12, "404040",
+         merge="B5:D6")
+    text("B7", "Basel MAR40 (default) and CRR Article 325(2), from positions to RWA", 10, GREY_TXT, italic=True,
+         merge="B7:D8")
+    rule = Border(bottom=Side(style="medium", color="FF" + NAVY))
+    dashed = Border(bottom=Side(style="dashed", color="FFBFBFBF"))
+
+    def heading(row: int, label: str) -> None:
+        text(f"B{row}", label, 9, BAND2, bold=True)
+        for col in "BCD":
+            ws[f"{col}{row}"].border = rule
+
+    # The status block: formulas only, so that it works with macros disabled.
+    heading(COVER_STATUS_FIRST - 1, "STATUS")
+    status = "Results_Status"
+    lines = [
+        ("Reporting date", '=IF(TRIM(AsOfDate)="","Not set",AsOfDate)', NF_DATE, None),
+        ("Reporting currency", '=IF(TRIM(ReportingCcy)="","Not set",ReportingCcy)', "@", None),
+        ("Regime", '=IF(UPPER(TRIM(Regime))="CRR","CRR",IF(UPPER(TRIM(Regime))="BASEL","Basel",Regime))', "@", None),
+        ("Last run", "=" + run_time(status) if template else "Not applicable: live formulas", "@", None),
+        ("Results", "=" + status_text(status) if template else '="Current"', "@", None),
+        ("Own funds requirement", '=IF(ISNUMBER(SSA_Requirement),SSA_Requirement,"–")', NF_AMT,
+         '=IF(ISNUMBER(SSA_Requirement),ReportingCcy,"")'),
+        ("RWA", '=IF(ISNUMBER(SSA_RWA),SSA_RWA,"–")', NF_AMT, '=IF(ISNUMBER(SSA_RWA),ReportingCcy,"")'),
+        ("Errors on Checks", '=IF(ISNUMBER(Checks_Errors),Checks_Errors,"–")', "0", None),
+    ]
+    for k, (label, formula, number, unit) in enumerate(lines):
+        row = COVER_STATUS_FIRST + k
+        text(f"B{row}", label, 10, "404040")
+        value = text(f"C{row}", formula, 10, NAVY, bold=True)
+        value.number_format = number
+        if unit:
+            text(f"D{row}", unit, 9, GREY_TXT)
+        for col in "BCD":
+            ws[f"{col}{row}"].border = dashed
+    results = f"$C${COVER_STATUS_FIRST + 4}"
+    ws.conditional_formatting.add(results, FormulaRule(formula=[f'OR({results}="Outdated",{results}="Failed")'], **RED))
+    ws.conditional_formatting.add(results, FormulaRule(formula=[f'{results}="Current"'], **GREEN))
+    name(wb, "Cover_Status", f"Cover!$C${COVER_STATUS_FIRST}:$C${COVER_STATUS_FIRST + len(lines) - 1}")
+
+    # The links, which work without macros.
+    heading(COVER_LINKS_FIRST - 1, "GO TO")
+    for k, (sheet, label, note) in enumerate(COVER_LINKS):
+        row = COVER_LINKS_FIRST + k
+        link(ws, f"B{row}", sheet, label)
+        ws[f"B{row}"].font = font(10, b=k == 0, color=LINK)
+        text(f"C{row}", note, 9, GREY_TXT, merge=f"C{row}:D{row}")
+
+    # The notice for a reader without macros: the VBA hides it at open and shows it in every
+    # saved file. The prototype has no macros.
+    notice = text(f"B{COVER_NOTICE}",
+                  "Macros are disabled: the workbook can be read and every link works, but RunSSA, ClearOutputs "
+                  "and CheckStatus need macros." if template else
+                  "Macro-free prototype: every figure is a live formula and nothing needs macros.",
+                  9, "9C5700", merge=f"B{COVER_NOTICE}:D{COVER_NOTICE + 1}")
+    notice.fill = fill("FFEB9C")
+    name(wb, "Cover_Notice", f"Cover!$B${COVER_NOTICE}")
+
+    # The footer: the entity and the classification set on Params.
+    text(f"B{COVER_FOOTER}",
+         '=IF(AND(TRIM(Entity)="",TRIM(Classification)=""),"Entity and classification: set them on Params.",'
+         'TRIM(Entity)&IF(AND(TRIM(Entity)<>"",TRIM(Classification)<>"")," · ","")&TRIM(Classification))',
+         9, GREY_TXT, merge=f"B{COVER_FOOTER}:D{COVER_FOOTER}")
+
+    # The mosaic: cell fills only, drawn from a fixed seed.
+    for r, shades in enumerate(mosaic(COVER_ROWS, COVER_MOSAIC_COLUMNS, COVER_SEED), 1):
+        for c, shade in enumerate(shades, COVER_MOSAIC_FIRST):
+            if shade is not None:
+                ws.cell(r, c).fill = fill(MOSAIC_SHADES[shade])
+
+    # One landscape page, centred.
+    ws.print_area = f"A1:{last}{COVER_ROWS}"
+    ws.page_setup.orientation = "landscape"
+    ws.page_setup.fitToWidth = ws.page_setup.fitToHeight = 1
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.print_options.horizontalCentered = True
+    ws.print_options.verticalCentered = True
+
+
 def build_home_frame(ctx: Context) -> None:
     """Create the Home sheet first; fill_home writes its content last."""
     new_sheet(ctx.wb, "Home", "Home", "", "E", "home", {"C": 30, "D": 130, "E": 4.8}, 33.95)
@@ -478,7 +659,8 @@ def build_params(ctx: Context) -> None:
     ctx.param_last = params_list(ctx.wb, ws)
     ws.conditional_formatting.add(f"H6:H{ctx.param_last}", CellIsRule(operator="equal", formula=['"CHANGED"'], **AMBER))
     ws.freeze_panes = "A6"
-    r = params_sr_table(ctx.wb, ws, ctx.param_last + 2)
+    r = params_identity(ctx.wb, ws, ctx.param_last + 2)
+    r = params_sr_table(ctx.wb, ws, r)
     r = params_ladder(ctx.wb, ws, r)
     params_fx_table(ctx.wb, ws, r)
 
@@ -560,6 +742,21 @@ def params_list(wb: Book, ws: Sheet) -> int:
             dv_list(ws, f"E{r}", '"' + ",".join(CO_APPROACHES) + '"')
         r += 1
     return r - 1
+
+
+def params_identity(wb: Book, ws: Sheet, r: int) -> int:
+    """The entity and the classification that the Cover shows, below the parameter list: they
+    are not read by the calculation. Return the row two below the table."""
+    header(ws, r, "C", ["Code", "Description", "Value"], "input", 12, 30, 2)
+    for k, (code, desc) in enumerate((("Entity", "Optional: the entity the workbook reports for, shown on the Cover"),
+                                      ("Classification", "Optional: the classification of the file, shown on the Cover"))):
+        row = r + 1 + k
+        put(ws, f"C{row}", code, b=True, kind=None, sz=10)
+        put(ws, f"D{row}", desc, kind=None)
+        put(ws, f"E{row}", None, "@", "input", align="center")
+        name(wb, code, f"Params!$E${row}")
+        ws.row_dimensions[row].height = 20.1
+    return r + 4
 
 
 def params_sr_table(wb: Book, ws: Sheet, r: int) -> int:
@@ -1776,6 +1973,9 @@ def build_readme(ctx: Context) -> None:
     r = 5
     section(ws, r, "How to use", "C", "D")
     r = text_block(ws, r + 1, [
+        ("Cover", "The first sheet: the reporting date, currency and regime, the last run and whether its results are "
+         "current, the requirement, the RWA and the errors on Checks, with links. Its status block is made of formulas "
+         "and works without macros. Entity and Classification on Params fill its footer."),
         ("1. Parameters", "Params: reporting date, reporting currency and FX rates (yellow). The grey cells are MAR40 constants; "
          "changing one makes the run a what-if, flagged on Checks."),
         ("2. Positions", "IRPositions, EQPositions, COPositions and FXPositions: one row per position, up to 500 per sheet. "
@@ -1896,6 +2096,7 @@ def fill_home(ctx: Context) -> None:
     r += 1
     section(home, r, "Sheets", "C", "D")
     sheet_desc = [
+        ("Cover", "Reference. What the file is, the status of the last run, the requirement and links."),
         ("Params", "Inputs. Reporting date, currency, MAR40 constants, specific-risk table, time bands and FX rates."),
         ("IRPositions", "Inputs. Debt positions and interest rate derivative legs."),
         ("EQPositions", "Inputs. Equity and index positions."),
@@ -2091,6 +2292,7 @@ def assemble(template: bool) -> Book:
     ctx = Context(wb, template)
     # The order of the calls is the order in which openpyxl numbers styles,
     # strings and names: keep it.
+    build_cover(ctx)
     build_home_frame(ctx)
     build_params(ctx)
     build_ir_positions(ctx)
