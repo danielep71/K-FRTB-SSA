@@ -41,7 +41,7 @@ two forms:
 Every case of this repository is a JSON fixture: no dataset is read from a
 file yet, so no case has the file-based form.
 
-The project's cases are 47 JSON fixtures, on the calculations `CALC-02` to
+The project's cases are 52 JSON fixtures, on the calculations `CALC-02` to
 `CALC-09`:
 
 | Cases | Category | Expected values |
@@ -61,6 +61,9 @@ The project's cases are 47 JSON fixtures, on the calculations `CALC-02` to
 | `illustrative-invalid-regime` and `illustrative-invalid-crr-own-funds` | `invalid` | `illustrative`: the positions of `mar40-61-table-9` with a regime that is neither `Basel` nor `CRR`, and under the `CRR` regime with no total own funds; each run stops. A stopped case expects one output, `run_status`: the status line of `Results` without the time of the run that ends it |
 | `illustrative-eligibility-sample-months` and `illustrative-eligibility-basel-regime` | `nominal` | `illustrative`: under the `CRR` regime, the template's 24 sample months, `CALC-09`, with the status of every month, the figures of the last and the status and restart condition of each approach; under the Basel regime, the status that assesses nothing |
 | `illustrative-eligibility-limits` and `illustrative-eligibility-events` | `boundary` | `illustrative`: a size of the business equal to the share of the total assets or to the amount, and one euro above it; a run of two and of three months, and a count of six and of seven |
+| `illustrative-crr-co-maturity-ladder` and `illustrative-crr-co-extended-ladder` | `boundary` and `nominal` | `illustrative`: under the `CRR` regime, the maturity ladder of Article 359, `CALC-05`: a row in each band, terms of exactly one and three years, a position carried over several bands, an open position that changes sign, and the open positions of two bands matched against a later one, the older first; and the extended ladder of Article 361, a commodity of each category of its Table 2, with the approach and the categories typed in other cases |
+| `illustrative-invalid-crr-co-ladder-rows` | `invalid` | `illustrative`: under the extended ladder, the status of a row for each test of the maturity date and the category, both rows of a commodity given two categories, and the charges of the rows that remain, a row maturing on `AsOfDate` among them |
+| `illustrative-invalid-co-approach` and `illustrative-invalid-co-ladder-under-basel` | `invalid` | `illustrative`: an approach to commodities risk that is none of the three, and the maturity ladder under the Basel regime; each run stops |
 | `illustrative-invalid-eligibility-months` | `invalid` | `illustrative`: the status of a month for each test of a row of `DS-11` a JSON value can break, and the status of each approach while a row is invalid |
 
 `tests/derivations/ssa.py` computes every expected value from the

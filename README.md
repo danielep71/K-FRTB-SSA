@@ -14,6 +14,7 @@
 [![Status](https://img.shields.io/badge/Status-prototype_%C2%B7_not_validated-d97706?style=for-the-badge)](#-status)
 [![Python](https://img.shields.io/badge/Tooling-Python_3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](#-quality-gates)
 [![GitHub Actions](https://img.shields.io/badge/CI-GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)](#-quality-gates)
+[![OpenSSF Best Practices](https://img.shields.io/cii/level/18321?style=for-the-badge&label=OpenSSF%20Best%20Practices)](https://www.bestpractices.dev/projects/18321)
 [![License](https://img.shields.io/badge/License-MPL_2.0-2ea44f?style=for-the-badge)](#-license)
 <br>[![Clones, including CI](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/danielep71/K-FRTB-SSA/traffic-history/data/badges/clones.json&style=flat-square)](docs/repo_governance/TRAFFIC.md#badges)
 [![Unique visitors, last 14 days](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/danielep71/K-FRTB-SSA/traffic-history/data/badges/visitors.json&style=flat-square)](docs/repo_governance/TRAFFIC.md#badges)
@@ -120,7 +121,7 @@ built for people who need to **check** a number as well as produce one:
 | Status and staleness | A status line on every output sheet, and a check that says whether the results shown are those of the inputs now on the sheets |
 | Worksheet functions | Four `FRTBSSA_*` functions for the building blocks, returning Excel errors for invalid inputs |
 | Deployment | Plain exported VBA and a macro-free template; no add-in, COM component, DLL or extra VBA reference |
-| Testing | 49 registered numerical cases, VBA suites under a test harness, static checks of the VBA in CI, and an offline check that the evidence of an Excel run matches one commit |
+| Testing | 54 registered numerical cases, VBA suites under a test harness, static checks of the VBA in CI, and an offline check that the evidence of an Excel run matches one commit |
 | Reproducibility | Tools that build the workbook from the source of one commit, byte for byte |
 
 The [support matrix](docs/methodology/README.md#support-matrix) lists what is
@@ -155,7 +156,7 @@ python tools/devbuild/build_workbook.py --configuration production
 ```
 
 It writes `test-results/build/Workbook-production.xlsm`, which Git ignores:
-the 19 sheets of the template, the VBA modules of `src/` and a build stamp with
+the 20 sheets of the template, the VBA modules of `src/` and a build stamp with
 the commit. The `development` configuration adds the test modules. Open the
 workbook, enable macros and compile it (**Alt+F11**, then **Debug → Compile
 VBAProject**); [`INSTALLATION.md`](INSTALLATION.md) gives the host policy, the
@@ -203,11 +204,14 @@ flowchart LR
     O --> S["Status line<br/>OK, INCOMPLETE, STOPPED..."]
 ```
 
-The workbook has 19 sheets, all visible and protected without a password:
+The workbook has 20 sheets, all visible and protected without a password. It
+opens on `Cover`, which shows on one screen what the file is, its reporting
+date, currency and regime, whether the results are current and their totals,
+with links to the other sheets; these work without macros:
 
 | Kind | Sheets | What you do |
 | --- | --- | --- |
-| Reference | `Home`, `README` | Read them. They hold the conventions, the limits and the build stamp |
+| Reference | `Cover`, `Home`, `README` | Read them. They hold the status of the last run, the conventions, the limits and the build stamp |
 | Input | `Params`, `IRPositions`, `EQPositions`, `COPositions`, `FXPositions`, `OptionCharges`, `Eligibility` | Type in the yellow cells, and on `Params` the grey cells of the constants |
 | Output | `Results`, `IR_Zones`, `IR_Ladder`, `Buckets`, `IRCalc`, `EQCalc`, `COCalc`, `FXCalc` | Read them. A run replaces their content |
 | Diagnostics | `Checks`, `TestCatalogue` | Read them: the findings of a run, and the sample data against expected values |
@@ -247,7 +251,7 @@ shows what the EU text changes, and every result says which regime it used.
 | Equity index | A further 2% | No charge of its own (Article 344) |
 | Foreign exchange | 8% of the overall net open position, gold included | Zero while that position is at most 2% of your total own funds (Article 351) |
 | Size of the business | Not read | Articles 325a and 94: from the months you enter, each approach is `MET`, `NOT MET` or `CEASE`, a finding that changes no requirement |
-| Commodities | Simplified approach: 15% of the net and 3% of the gross position | The same, Article 360 |
+| Commodities | Simplified approach: 15% of the net and 3% of the gross position | The same, Article 360, by default; or, as you choose, the maturity ladder of Article 359 or the extended maturity ladder of Article 361, by maturity band and, for the extended ladder, by category of commodity |
 
 [`CRR_COMPARISON.md`](docs/methodology/CRR_COMPARISON.md) compares every rule
 of the contracts with the CRR and names the issue that takes each difference.
@@ -255,8 +259,8 @@ of the contracts with the CRR and names the issue that takes each difference.
 **Not supported under the CRR, and reported rather than calculated silently
 where an input can say so:** the duration method (Article 340), the cap of
 Article 335, the reversal of the first two zone offsets (Article 339(6)), the
-collective investment undertakings of Article 348, the commodity maturity
-ladders (Articles 359 and 361), ancillary agricultural business (Article 356),
+collective investment undertakings of Article 348, the optional netting of
+Article 359(2), ancillary agricultural business (Article 356),
 the closely correlated currencies of Article 354, the exclusions of Article
 104c, securitisation and credit derivatives. Under the CRR you enter the
 delta-equivalent position of every option, and the non-delta charge with the
@@ -269,10 +273,10 @@ delta already deducted.
 | Class | Meaning | Used for |
 | --- | --- | --- |
 | `published` | A value printed in MAR40 or in the Basel Committee's 2005 update of its 1996 market risk amendment, checked against the text | Three cases: the example of table 9 of MAR40.61, the vertical disallowance of MAR40.27 and the maturity-method example |
-| `illustrative` | A derivation of mine, separate from the code under test, written from the contracts | The other 46 cases; it never counts as validation |
+| `illustrative` | A derivation of mine, separate from the code under test, written from the contracts | The other 51 cases; it never counts as validation |
 
-- **49 registered cases** cover the calculations, the limits, the invalid
-  inputs and the CRR rules; 47 run in the workbook's `cases` suite, with 874
+- **54 registered cases** cover the calculations, the limits, the invalid
+  inputs and the CRR rules; 52 run in the workbook's `cases` suite, with 937
   assertions, and the same cases run against the formula workbook and the
   Python derivation, which must agree.
 - **No CRR value is validated.** Every value of the `CRR` regime is
@@ -350,7 +354,7 @@ flowchart LR
 | **Sync issue labels** · **Detect issue-label drift** | Catalogue changes · daily | The live labels against `.github/labels.json`, never deleting one in use |
 | **Detect settings drift** | Daily | The live rulesets and the other settings a read-only token can read against `docs/setup/repository-settings.json`; the rest is listed as not checked |
 | **Issue triage** | Issue and milestone events | Assignee, one priority, an open milestone, a target end date and a dependency section on every open issue |
-| **Keep milestones issue-only** | Pull request events and daily | Removes any milestone set on a pull request, and lists each removal |
+| **Keep milestones issue-only** | Pull request events and daily | Removes any milestone set on a pull request, lists each removal, and fails when its daily scan is missing, late or unsuccessful |
 | **Release** | A pushed `vX.Y.Z` tag | Verifies the tag, builds a reproducible source bundle, attests it where the repository allows it and drafts the release |
 | **Traffic history** | Daily | Collects clones and visitors for the badges above |
 

@@ -17,7 +17,7 @@ FRTBSSA_Host	Function	FRTBSSA_ProcessId
 
 [project-public]
 CORE_Commodity	Sub	CalculateCommodity
-# SIG	CORE_Commodity	Sub	CalculateCommodity	Public Sub CalculateCommodity(ByRef InputRows() As Variant, ByRef Parameters() As Double, ByRef FxCodes() As String, ByRef FxRates() As Double, ByVal GoldCode As String, ByRef RowOutput() As Variant, ByRef CommodityOutput() As Variant, ByRef Totals() As Double)
+# SIG	CORE_Commodity	Sub	CalculateCommodity	Public Sub CalculateCommodity(ByRef InputRows() As Variant, ByVal AsOfDate As Double, ByRef Parameters() As Double, ByRef FxCodes() As String, ByRef FxRates() As Double, ByVal GoldCode As String, ByRef RowOutput() As Variant, ByRef CommodityOutput() As Variant, ByRef LadderOutput() As Variant, ByRef Totals() As Double)
 CORE_Config	Const	PRODUCT_NAME
 # SIG	CORE_Config	Const	PRODUCT_NAME	Public Const PRODUCT_NAME As String = "K-FRTB-SSA"
 CORE_Config	Const	ENGINE_VERSION
@@ -80,6 +80,8 @@ CORE_Config	Const	NM_BK_CO_HEADER
 # SIG	CORE_Config	Const	NM_BK_CO_HEADER	Public Const NM_BK_CO_HEADER As String = "Buckets_CO_Header"
 CORE_Config	Const	NM_BK_FX_HEADER
 # SIG	CORE_Config	Const	NM_BK_FX_HEADER	Public Const NM_BK_FX_HEADER As String = "Buckets_FX_Header"
+CORE_Config	Const	NM_BK_COL_HEADER
+# SIG	CORE_Config	Const	NM_BK_COL_HEADER	Public Const NM_BK_COL_HEADER As String = "Buckets_COL_Header"
 CORE_Config	Const	NM_RESULTS_HEADER
 # SIG	CORE_Config	Const	NM_RESULTS_HEADER	Public Const NM_RESULTS_HEADER As String = "Results_Header"
 CORE_Config	Const	NM_RESULTS_STATUS
@@ -94,12 +96,18 @@ CORE_Config	Const	NM_CHECKS_ERRORS
 # SIG	CORE_Config	Const	NM_CHECKS_ERRORS	Public Const NM_CHECKS_ERRORS As String = "Checks_Errors"
 CORE_Config	Const	NM_CHECKS_WARNINGS
 # SIG	CORE_Config	Const	NM_CHECKS_WARNINGS	Public Const NM_CHECKS_WARNINGS As String = "Checks_Warnings"
+CORE_Config	Const	NM_COVER_NOTICE
+# SIG	CORE_Config	Const	NM_COVER_NOTICE	Public Const NM_COVER_NOTICE As String = "Cover_Notice"
 CORE_Config	Const	NM_IR_GMR_TOTAL
 # SIG	CORE_Config	Const	NM_IR_GMR_TOTAL	Public Const NM_IR_GMR_TOTAL As String = "IR_GMR_Total"
 CORE_Config	Const	NM_EQ_GENERAL
 # SIG	CORE_Config	Const	NM_EQ_GENERAL	Public Const NM_EQ_GENERAL As String = "EQ_General"
 CORE_Config	Const	NM_CO_DIRECTIONAL
 # SIG	CORE_Config	Const	NM_CO_DIRECTIONAL	Public Const NM_CO_DIRECTIONAL As String = "CO_Directional"
+CORE_Config	Const	NM_CO_SPREAD
+# SIG	CORE_Config	Const	NM_CO_SPREAD	Public Const NM_CO_SPREAD As String = "CO_Spread"
+CORE_Config	Const	NM_CO_CARRY
+# SIG	CORE_Config	Const	NM_CO_CARRY	Public Const NM_CO_CARRY As String = "CO_Carry"
 CORE_Config	Const	NM_FX_ONOP
 # SIG	CORE_Config	Const	NM_FX_ONOP	Public Const NM_FX_ONOP As String = "FX_ONOP"
 CORE_Config	Const	NM_FX_CHARGE
@@ -192,10 +200,14 @@ CORE_Config	Const	CO_PRICE
 # SIG	CORE_Config	Const	CO_PRICE	Public Const CO_PRICE As Long = 7
 CORE_Config	Const	CO_CCY
 # SIG	CORE_Config	Const	CO_CCY	Public Const CO_CCY As Long = 8
+CORE_Config	Const	CO_MATURITY
+# SIG	CORE_Config	Const	CO_MATURITY	Public Const CO_MATURITY As Long = 9
 CORE_Config	Const	CO_BOOK
 # SIG	CORE_Config	Const	CO_BOOK	Public Const CO_BOOK As Long = 10
+CORE_Config	Const	CO_CATEGORY
+# SIG	CORE_Config	Const	CO_CATEGORY	Public Const CO_CATEGORY As Long = 11
 CORE_Config	Const	CO_INPUT_WIDTH
-# SIG	CORE_Config	Const	CO_INPUT_WIDTH	Public Const CO_INPUT_WIDTH As Long = 11
+# SIG	CORE_Config	Const	CO_INPUT_WIDTH	Public Const CO_INPUT_WIDTH As Long = 12
 CORE_Config	Const	FX_ID
 # SIG	CORE_Config	Const	FX_ID	Public Const FX_ID As Long = 1
 CORE_Config	Const	FX_CCY
@@ -227,7 +239,7 @@ CORE_Config	Const	IR_CALC_WIDTH
 CORE_Config	Const	EQ_CALC_WIDTH
 # SIG	CORE_Config	Const	EQ_CALC_WIDTH	Public Const EQ_CALC_WIDTH As Long = 12
 CORE_Config	Const	CO_CALC_WIDTH
-# SIG	CORE_Config	Const	CO_CALC_WIDTH	Public Const CO_CALC_WIDTH As Long = 8
+# SIG	CORE_Config	Const	CO_CALC_WIDTH	Public Const CO_CALC_WIDTH As Long = 10
 CORE_Config	Const	FX_CALC_WIDTH
 # SIG	CORE_Config	Const	FX_CALC_WIDTH	Public Const FX_CALC_WIDTH As Long = 7
 CORE_Config	Const	LADDER_WIDTH
@@ -238,6 +250,8 @@ CORE_Config	Const	BK_EQ_WIDTH
 # SIG	CORE_Config	Const	BK_EQ_WIDTH	Public Const BK_EQ_WIDTH As Long = 10
 CORE_Config	Const	BK_CO_WIDTH
 # SIG	CORE_Config	Const	BK_CO_WIDTH	Public Const BK_CO_WIDTH As Long = 10
+CORE_Config	Const	BK_COL_WIDTH
+# SIG	CORE_Config	Const	BK_COL_WIDTH	Public Const BK_COL_WIDTH As Long = 10
 CORE_Config	Const	BK_FX_WIDTH
 # SIG	CORE_Config	Const	BK_FX_WIDTH	Public Const BK_FX_WIDTH As Long = 9
 CORE_Config	Const	RESULTS_WIDTH
@@ -326,8 +340,10 @@ CORE_Config	Const	IN_OWN_FUNDS
 # SIG	CORE_Config	Const	IN_OWN_FUNDS	Public Const IN_OWN_FUNDS As Long = 22
 CORE_Config	Const	IN_EL_ROWS
 # SIG	CORE_Config	Const	IN_EL_ROWS	Public Const IN_EL_ROWS As Long = 23
+CORE_Config	Const	IN_CO_APPROACH
+# SIG	CORE_Config	Const	IN_CO_APPROACH	Public Const IN_CO_APPROACH As Long = 24
 CORE_Config	Const	IN_COUNT
-# SIG	CORE_Config	Const	IN_COUNT	Public Const IN_COUNT As Long = 23
+# SIG	CORE_Config	Const	IN_COUNT	Public Const IN_COUNT As Long = 24
 CORE_Config	Const	OUT_IR_CALC
 # SIG	CORE_Config	Const	OUT_IR_CALC	Public Const OUT_IR_CALC As Long = 1
 CORE_Config	Const	OUT_LADDER
@@ -374,8 +390,10 @@ CORE_Config	Const	OUT_EL_CALC
 # SIG	CORE_Config	Const	OUT_EL_CALC	Public Const OUT_EL_CALC As Long = 22
 CORE_Config	Const	OUT_EL_RESULTS
 # SIG	CORE_Config	Const	OUT_EL_RESULTS	Public Const OUT_EL_RESULTS As Long = 23
+CORE_Config	Const	OUT_CO_LADDER
+# SIG	CORE_Config	Const	OUT_CO_LADDER	Public Const OUT_CO_LADDER As Long = 24
 CORE_Config	Const	OUT_COUNT
-# SIG	CORE_Config	Const	OUT_COUNT	Public Const OUT_COUNT As Long = 23
+# SIG	CORE_Config	Const	OUT_COUNT	Public Const OUT_COUNT As Long = 24
 CORE_Config	Const	RC_IR
 # SIG	CORE_Config	Const	RC_IR	Public Const RC_IR As Long = 1
 CORE_Config	Const	RC_EQ
@@ -400,10 +418,24 @@ CORE_Config	Const	PRM_TRANSITION_END
 # SIG	CORE_Config	Const	PRM_TRANSITION_END	Public Const PRM_TRANSITION_END As String = "TransitionalEndDate"
 CORE_Config	Const	PRM_OWN_FUNDS
 # SIG	CORE_Config	Const	PRM_OWN_FUNDS	Public Const PRM_OWN_FUNDS As String = "TotalOwnFunds"
+CORE_Config	Const	PRM_CO_APPROACH
+# SIG	CORE_Config	Const	PRM_CO_APPROACH	Public Const PRM_CO_APPROACH As String = "CommodityApproach"
 CORE_Config	Const	REGIME_BASEL
 # SIG	CORE_Config	Const	REGIME_BASEL	Public Const REGIME_BASEL As String = "BASEL"
 CORE_Config	Const	REGIME_CRR
 # SIG	CORE_Config	Const	REGIME_CRR	Public Const REGIME_CRR As String = "CRR"
+CORE_Config	Const	CO_SIMPLIFIED
+# SIG	CORE_Config	Const	CO_SIMPLIFIED	Public Const CO_SIMPLIFIED As String = "SIMPLIFIED"
+CORE_Config	Const	CO_LADDER
+# SIG	CORE_Config	Const	CO_LADDER	Public Const CO_LADDER As String = "MATURITY LADDER"
+CORE_Config	Const	CO_EXTENDED
+# SIG	CORE_Config	Const	CO_EXTENDED	Public Const CO_EXTENDED As String = "EXTENDED LADDER"
+CORE_Config	Const	CO_FLAG_SIMPLIFIED
+# SIG	CORE_Config	Const	CO_FLAG_SIMPLIFIED	Public Const CO_FLAG_SIMPLIFIED As Long = 0
+CORE_Config	Const	CO_FLAG_LADDER
+# SIG	CORE_Config	Const	CO_FLAG_LADDER	Public Const CO_FLAG_LADDER As Long = 1
+CORE_Config	Const	CO_FLAG_EXTENDED
+# SIG	CORE_Config	Const	CO_FLAG_EXTENDED	Public Const CO_FLAG_EXTENDED As Long = 2
 CORE_Config	Const	PI_DAYS_PER_YEAR
 # SIG	CORE_Config	Const	PI_DAYS_PER_YEAR	Public Const PI_DAYS_PER_YEAR As Long = 1
 CORE_Config	Const	PI_COUPON_THRESHOLD
@@ -458,22 +490,44 @@ CORE_Config	Const	PI_EL_SHARE_94
 # SIG	CORE_Config	Const	PI_EL_SHARE_94	Public Const PI_EL_SHARE_94 As Long = 26
 CORE_Config	Const	PI_EL_CAP_94
 # SIG	CORE_Config	Const	PI_EL_CAP_94	Public Const PI_EL_CAP_94 As Long = 27
+CORE_Config	Const	PI_CO_SPREAD
+# SIG	CORE_Config	Const	PI_CO_SPREAD	Public Const PI_CO_SPREAD As Long = 28
+CORE_Config	Const	PI_CO_CARRY
+# SIG	CORE_Config	Const	PI_CO_CARRY	Public Const PI_CO_CARRY As Long = 29
+CORE_Config	Const	PI_CO_OUTRIGHT
+# SIG	CORE_Config	Const	PI_CO_OUTRIGHT	Public Const PI_CO_OUTRIGHT As Long = 30
+CORE_Config	Const	PI_CO_SPREAD_361
+# SIG	CORE_Config	Const	PI_CO_SPREAD_361	Public Const PI_CO_SPREAD_361 As Long = 31
+CORE_Config	Const	PI_CO_CARRY_361
+# SIG	CORE_Config	Const	PI_CO_CARRY_361	Public Const PI_CO_CARRY_361 As Long = 35
+CORE_Config	Const	PI_CO_OUTRIGHT_361
+# SIG	CORE_Config	Const	PI_CO_OUTRIGHT_361	Public Const PI_CO_OUTRIGHT_361 As Long = 39
 CORE_Config	Const	PI_COUNT
-# SIG	CORE_Config	Const	PI_COUNT	Public Const PI_COUNT As Long = 27
+# SIG	CORE_Config	Const	PI_COUNT	Public Const PI_COUNT As Long = 42
 CORE_Config	Const	PI_REGIME_FLAG
-# SIG	CORE_Config	Const	PI_REGIME_FLAG	Public Const PI_REGIME_FLAG As Long = 28
+# SIG	CORE_Config	Const	PI_REGIME_FLAG	Public Const PI_REGIME_FLAG As Long = 43
+CORE_Config	Const	PI_CO_APPROACH
+# SIG	CORE_Config	Const	PI_CO_APPROACH	Public Const PI_CO_APPROACH As Long = 44
 CORE_Config	Const	PI_VECTOR
-# SIG	CORE_Config	Const	PI_VECTOR	Public Const PI_VECTOR As Long = 28
+# SIG	CORE_Config	Const	PI_VECTOR	Public Const PI_VECTOR As Long = 44
 CORE_Config	Const	PRM_NUMERIC_CODES
-# SIG	CORE_Config	Const	PRM_NUMERIC_CODES	Public Const PRM_NUMERIC_CODES As String = "DaysPerYear|CouponThreshold|ScalingIR|ScalingEQ|ScalingCO|ScalingFX|" & "RWAMultiplier|VerticalDisallowance|HorizontalZone1|HorizontalZone2|" & "HorizontalZone3|HorizontalAdjacent|HorizontalZone13|EQSpecificRate|" & "EQIndexRate|EQGeneralRate|FXChargeRate|COMDirectionalRate|COMGrossRate|" & "TransitionalMultiplier|FXDeMinimisRate|HorizontalZone13CRR|EQIndexRateCRR|" & "EligibilityShare325a|EligibilityCap325a|EligibilityShare94|EligibilityCap94"
+# SIG	CORE_Config	Const	PRM_NUMERIC_CODES	Public Const PRM_NUMERIC_CODES As String = "DaysPerYear|CouponThreshold|ScalingIR|ScalingEQ|ScalingCO|ScalingFX|" & "RWAMultiplier|VerticalDisallowance|HorizontalZone1|HorizontalZone2|" & "HorizontalZone3|HorizontalAdjacent|HorizontalZone13|EQSpecificRate|" & "EQIndexRate|EQGeneralRate|FXChargeRate|COMDirectionalRate|COMGrossRate|" & "TransitionalMultiplier|FXDeMinimisRate|HorizontalZone13CRR|EQIndexRateCRR|" & "EligibilityShare325a|EligibilityCap325a|EligibilityShare94|EligibilityCap94|" & "COMSpreadRate|COMCarryRate|COMOutrightRate|" & "COMSpreadPrecious|COMSpreadBase|COMSpreadAgricultural|COMSpreadOther|" & "COMCarryPrecious|COMCarryBase|COMCarryAgricultural|COMCarryOther|" & "COMOutrightPrecious|COMOutrightBase|COMOutrightAgricultural|COMOutrightOther"
 CORE_Config	Const	PRM_REFERENCE_VALUES
-# SIG	CORE_Config	Const	PRM_REFERENCE_VALUES	Public Const PRM_REFERENCE_VALUES As String = "365|0.03|1.3|3.5|1.9|1.2|12.5|0.1|0.4|0.3|0.3|0.4|1|0.08|0.02|0.08|0.08|0.15|0.03|0.9|0.02|1.5|0|" & "0.1|500000000|0.05|50000000"
+# SIG	CORE_Config	Const	PRM_REFERENCE_VALUES	Public Const PRM_REFERENCE_VALUES As String = "365|0.03|1.3|3.5|1.9|1.2|12.5|0.1|0.4|0.3|0.3|0.4|1|0.08|0.02|0.08|0.08|0.15|0.03|0.9|0.02|1.5|0|" & "0.1|500000000|0.05|50000000|0.015|0.006|0.15|" & "0.01|0.012|0.015|0.015|0.003|0.005|0.006|0.006|0.08|0.1|0.12|0.15"
 CORE_Config	Const	PRM_REFERENCE_GOLD
 # SIG	CORE_Config	Const	PRM_REFERENCE_GOLD	Public Const PRM_REFERENCE_GOLD As String = "XAU"
 CORE_Config	Const	PRM_REFERENCE_END_DATE
 # SIG	CORE_Config	Const	PRM_REFERENCE_END_DATE	Public Const PRM_REFERENCE_END_DATE As Double = 47483
 CORE_Config	Const	PRM_DOMAINS
-# SIG	CORE_Config	Const	PRM_DOMAINS	Public Const PRM_DOMAINS As String = "PNPPPPPRRRRRRRRRRRRRRNRRPRP"
+# SIG	CORE_Config	Const	PRM_DOMAINS	Public Const PRM_DOMAINS As String = "PNPPPPPRRRRRRRRRRRRRRNRRPRPRRRRRRRRRRRRRRR"
+CORE_Config	Const	CO_BAND_COUNT
+# SIG	CORE_Config	Const	CO_BAND_COUNT	Public Const CO_BAND_COUNT As Long = 7
+CORE_Config	Const	CO_BAND_UPPER
+# SIG	CORE_Config	Const	CO_BAND_UPPER	Public Const CO_BAND_UPPER As String = "0.0833333333333333|0.25|0.5|1|2|3"
+CORE_Config	Const	CO_CATEGORY_COUNT
+# SIG	CORE_Config	Const	CO_CATEGORY_COUNT	Public Const CO_CATEGORY_COUNT As Long = 4
+CORE_Config	Const	CO_CATEGORIES
+# SIG	CORE_Config	Const	CO_CATEGORIES	Public Const CO_CATEGORIES As String = "PRECIOUS METALS|BASE METALS|AGRICULTURAL PRODUCTS|OTHER"
 CORE_Config	Const	BAND_COUNT
 # SIG	CORE_Config	Const	BAND_COUNT	Public Const BAND_COUNT As Long = 15
 CORE_Config	Const	ZONE_COUNT
@@ -570,6 +624,8 @@ CORE_Config	Const	LBL_TOTAL_CO
 # SIG	CORE_Config	Const	LBL_TOTAL_CO	Public Const LBL_TOTAL_CO As String = "Total commodities"
 CORE_Config	Const	LBL_TOTAL_FX
 # SIG	CORE_Config	Const	LBL_TOTAL_FX	Public Const LBL_TOTAL_FX As String = "Totals"
+CORE_Config	Const	LBL_TOTAL_COL
+# SIG	CORE_Config	Const	LBL_TOTAL_COL	Public Const LBL_TOTAL_COL As String = "Total maturity ladders"
 CORE_Config	Const	RULE_IR_ROWS
 # SIG	CORE_Config	Const	RULE_IR_ROWS	Public Const RULE_IR_ROWS As String = "C01"
 CORE_Config	Const	RULE_EQ_ROWS
@@ -638,6 +694,8 @@ CORE_Parameters	Function	BuildParameters
 # SIG	CORE_Parameters	Function	BuildParameters	Public Function BuildParameters(ByRef RawNumeric() As Variant, ByVal RawAsOfDate As Variant, ByVal RawReportingCcy As Variant, ByVal RawGoldCode As Variant, ByRef Parameters() As Double, ByRef AsOfDate As Double, ByRef ReportingCcy As String, ByRef GoldCode As String, ByRef Findings() As String, ByRef FindingCount As Long) As Long
 CORE_Parameters	Function	BuildRegime
 # SIG	CORE_Parameters	Function	BuildRegime	Public Function BuildRegime(ByVal RawRegime As Variant, ByVal RawEndDate As Variant, ByVal RawOwnFunds As Variant, ByRef Regime As String, ByRef EndDate As Double, ByRef OwnFunds As Double, ByRef Findings() As String, ByRef FindingCount As Long) As Long
+CORE_Parameters	Function	BuildCommodityApproach
+# SIG	CORE_Parameters	Function	BuildCommodityApproach	Public Function BuildCommodityApproach(ByVal RawApproach As Variant, ByVal Regime As String, ByRef Approach As Long, ByRef Findings() As String, ByRef FindingCount As Long) As Long
 CORE_Parameters	Function	TransitionalFactor
 # SIG	CORE_Parameters	Function	TransitionalFactor	Public Function TransitionalFactor(ByVal Regime As String, ByVal AsOfDate As Double, ByVal EndDate As Double, ByVal Multiplier As Double) As Double
 CORE_Parameters	Function	ChangedParameterCount
@@ -698,5 +756,9 @@ M_Main	Function	CheckStatus_Silent
 # SIG	M_Main	Function	CheckStatus_Silent	Public Function CheckStatus_Silent() As String
 M_Main	Sub	CheckStatus_OnEvent
 # SIG	M_Main	Sub	CheckStatus_OnEvent	Public Sub CheckStatus_OnEvent()
+M_Main	Sub	OpenOnCover_OnEvent
+# SIG	M_Main	Sub	OpenOnCover_OnEvent	Public Sub OpenOnCover_OnEvent()
+M_Main	Sub	CoverNotice_OnEvent
+# SIG	M_Main	Sub	CoverNotice_OnEvent	Public Sub CoverNotice_OnEvent(ByVal Shown As Boolean)
 M_Main	Sub	AllowWriting
 # SIG	M_Main	Sub	AllowWriting	Public Sub AllowWriting(ByVal Sheet As Worksheet)

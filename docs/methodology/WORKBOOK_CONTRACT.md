@@ -61,25 +61,26 @@ Tab order is the order of the table. Every sheet is visible.
 
 | # | Tab name | Code name | Role | Code writes | Content |
 | ---: | --- | --- | --- | --- | --- |
-| 1 | `Home` | `shHome` | Reference | No | What the workbook calculates, how to use it and what each sheet holds |
-| 2 | `Params` | `shParams` | Input | No | Reporting date and currency, the MAR40 constants, the specific-risk table, the time bands and the FX rates |
-| 3 | `IRPositions` | `shIRPositions` | Input | No | Debt positions and interest rate derivative legs, one row per position |
-| 4 | `EQPositions` | `shEQPositions` | Input | No | Equity and index positions, one row per position |
-| 5 | `COPositions` | `shCOPositions` | Input | No | Commodity positions, one row per position |
-| 6 | `FXPositions` | `shFXPositions` | Input | No | Net currency and gold positions |
-| 7 | `OptionCharges` | `shOptionCharges` | Input | No | Non-delta option charges per risk class, calculated outside the workbook |
-| 8 | `Eligibility` | `shEligibility` | Input | In its calculated columns | The size of the business at each month end, and the finding on the simplified standardised approach and the small trading book derogation under the CRR regime |
-| 9 | `Results` | `shResults` | Output | Yes | Requirement per risk class, scaling, total and RWA, with the status line of the run |
-| 10 | `IR_Zones` | `shIRZones` | Output | Yes | Interest rate charges per currency, with every offset of the maturity method |
-| 11 | `IR_Ladder` | `shIRLadder` | Output | Yes | Weighted positions per currency and time band |
-| 12 | `Buckets` | `shBuckets` | Output | Yes | Equity by market, commodities by commodity and the FX net open position |
-| 13 | `IRCalc` | `shIRCalc` | Output | Yes | Every intermediate value per interest rate row |
-| 14 | `EQCalc` | `shEQCalc` | Output | Yes | Every intermediate value per equity row |
-| 15 | `COCalc` | `shCOCalc` | Output | Yes | Every intermediate value per commodity row |
-| 16 | `FXCalc` | `shFXCalc` | Output | Yes | Every intermediate value per FX row |
-| 17 | `Checks` | `shChecks` | Diagnostics | Yes | Errors, warnings and information lines, and the rejected rows with their reasons |
-| 18 | `TestCatalogue` | `shTestCatalogue` | Diagnostics | No | The test catalogue: the published example and the re-calculation, with each result |
-| 19 | `README` | `shREADME` | Reference | Build only | Methodology, conventions, scope and limitations, and the build stamp |
+| 1 | `Cover` | `shCover` | Reference | No | What the file is, the status of its last run, the requirement and links, beside a mosaic of filled cells; `ThisWorkbook` shows or hides its macro notice |
+| 2 | `Home` | `shHome` | Reference | No | What the workbook calculates, how to use it and what each sheet holds |
+| 3 | `Params` | `shParams` | Input | No | Reporting date and currency, the MAR40 constants, the specific-risk table, the time bands and the FX rates |
+| 4 | `IRPositions` | `shIRPositions` | Input | No | Debt positions and interest rate derivative legs, one row per position |
+| 5 | `EQPositions` | `shEQPositions` | Input | No | Equity and index positions, one row per position |
+| 6 | `COPositions` | `shCOPositions` | Input | No | Commodity positions, one row per position |
+| 7 | `FXPositions` | `shFXPositions` | Input | No | Net currency and gold positions |
+| 8 | `OptionCharges` | `shOptionCharges` | Input | No | Non-delta option charges per risk class, calculated outside the workbook |
+| 9 | `Eligibility` | `shEligibility` | Input | In its calculated columns | The size of the business at each month end, and the finding on the simplified standardised approach and the small trading book derogation under the CRR regime |
+| 10 | `Results` | `shResults` | Output | Yes | Requirement per risk class, scaling, total and RWA, with the status line of the run |
+| 11 | `IR_Zones` | `shIRZones` | Output | Yes | Interest rate charges per currency, with every offset of the maturity method |
+| 12 | `IR_Ladder` | `shIRLadder` | Output | Yes | Weighted positions per currency and time band |
+| 13 | `Buckets` | `shBuckets` | Output | Yes | Equity by market, commodities by commodity and the FX net open position |
+| 14 | `IRCalc` | `shIRCalc` | Output | Yes | Every intermediate value per interest rate row |
+| 15 | `EQCalc` | `shEQCalc` | Output | Yes | Every intermediate value per equity row |
+| 16 | `COCalc` | `shCOCalc` | Output | Yes | Every intermediate value per commodity row |
+| 17 | `FXCalc` | `shFXCalc` | Output | Yes | Every intermediate value per FX row |
+| 18 | `Checks` | `shChecks` | Diagnostics | Yes | Errors, warnings and information lines, and the rejected rows with their reasons |
+| 19 | `TestCatalogue` | `shTestCatalogue` | Diagnostics | No | The test catalogue: the published example and the re-calculation, with each result |
+| 20 | `README` | `shREADME` | Reference | Build only | Methodology, conventions, scope and limitations, and the build stamp |
 
 - **Code name:** `sh` plus the tab name without its underscore. The
   workbook's own document module is `ThisWorkbook`.
@@ -106,8 +107,17 @@ Tab order is the order of the table. Every sheet is visible.
 
 ## Layout
 
-- Columns A and B are margins. On every sheet `B1` holds the workbook's name,
-  `B2` the sheet's title and `C3` a note on what the sheet holds.
+- Columns A and B are margins. On every sheet but `Cover`, `B1` holds the
+  workbook's name, `B2` the sheet's title and `C3` a note on what the sheet
+  holds.
+- `Cover` is the first sheet and the template is saved with it active. It
+  fits one landscape screen at 100% zoom and one printed landscape page. Its
+  text block, in columns B to D, holds the version from `VERSION`, the title,
+  the status block (`Cover_Status`), four links, the notice for a reader
+  without macros (`Cover_Notice`) and a footer with `Entity` and
+  `Classification`. Right of it, `tools/prototype/build_prototype.py` draws
+  a mosaic of filled cells from a fixed seed: no picture, shape or other
+  file.
 - Every table starts in column C. Its first header cell carries a name
   ending in `_Header`, and its data start on the row below. `Buckets` holds
   three tables one below the other, each with a fixed number of rows and a
@@ -137,6 +147,7 @@ The names that refer to one cell:
 | `build_commit` | `shREADME` | The commit the workbook was built from | The build |
 | `build_time` | `shREADME` | The commit's committer time | The build |
 | `build_configuration` | `shREADME` | `production` or `development` | The build |
+| `Cover_Notice` | `shCover` | The notice for a reader without macros, on two merged rows | No one: `ThisWorkbook` hides and shows its rows |
 | `AsOfDate` | `shParams` | The reporting date | Users |
 | `ReportingCcy` | `shParams` | The reporting currency | Users |
 | `DaysPerYear` | `shParams` | Calendar days per year for residual maturities | Users |
@@ -170,6 +181,24 @@ The names that refer to one cell:
 | `EligibilityCap325a` | `shParams` | The amount in euro that the size of the business may not exceed for the simplified standardised approach under the CRR | Users |
 | `EligibilityShare94` | `shParams` | The share of the total assets that the size of the business may not exceed for the small trading book derogation under the CRR | Users |
 | `EligibilityCap94` | `shParams` | The amount in euro that the size of the business may not exceed for the small trading book derogation under the CRR | Users |
+| `CommodityApproach` | `shParams` | The approach to commodities risk: `Simplified`, or under the CRR `Maturity ladder` or `Extended ladder` | Users |
+| `COMSpreadRate` | `shParams` | The spread rate of the maturity ladder of Article 359 of the CRR | Users |
+| `COMCarryRate` | `shParams` | The carry rate of the maturity ladder of Article 359 of the CRR | Users |
+| `COMOutrightRate` | `shParams` | The outright rate of the maturity ladder of Article 359 of the CRR | Users |
+| `COMSpreadPrecious` | `shParams` | The spread rate of the extended maturity ladder of Article 361 of the CRR for precious metals | Users |
+| `COMSpreadBase` | `shParams` | The spread rate of the extended maturity ladder of Article 361 of the CRR for base metals | Users |
+| `COMSpreadAgricultural` | `shParams` | The spread rate of the extended maturity ladder of Article 361 of the CRR for agricultural products | Users |
+| `COMSpreadOther` | `shParams` | The spread rate of the extended maturity ladder of Article 361 of the CRR for other commodities | Users |
+| `COMCarryPrecious` | `shParams` | The carry rate of the extended maturity ladder of Article 361 of the CRR for precious metals | Users |
+| `COMCarryBase` | `shParams` | The carry rate of the extended maturity ladder of Article 361 of the CRR for base metals | Users |
+| `COMCarryAgricultural` | `shParams` | The carry rate of the extended maturity ladder of Article 361 of the CRR for agricultural products | Users |
+| `COMCarryOther` | `shParams` | The carry rate of the extended maturity ladder of Article 361 of the CRR for other commodities | Users |
+| `COMOutrightPrecious` | `shParams` | The outright rate of the extended maturity ladder of Article 361 of the CRR for precious metals | Users |
+| `COMOutrightBase` | `shParams` | The outright rate of the extended maturity ladder of Article 361 of the CRR for base metals | Users |
+| `COMOutrightAgricultural` | `shParams` | The outright rate of the extended maturity ladder of Article 361 of the CRR for agricultural products | Users |
+| `COMOutrightOther` | `shParams` | The outright rate of the extended maturity ladder of Article 361 of the CRR for other commodities | Users |
+| `Entity` | `shParams` | Optional: the entity the workbook reports for, shown on the cover | Users |
+| `Classification` | `shParams` | Optional: the classification of the file, shown on the cover | Users |
 | `IRPositions_Header` | `shIRPositions` | The first header cell of the interest rate positions | Users, in the rows below it |
 | `EQPositions_Header` | `shEQPositions` | The first header cell of the equity positions | Users, in the rows below it |
 | `COPositions_Header` | `shCOPositions` | The first header cell of the commodity positions | Users, in the rows below it |
@@ -197,6 +226,9 @@ The names that refer to one cell:
 | `Buckets_FX_Header` | `shBuckets` | The first header cell of the currencies | `RunSSA`, below it |
 | `FX_ONOP` | `shBuckets` | The overall net open position | `RunSSA` |
 | `FX_Charge` | `shBuckets` | The FX and gold requirement | `RunSSA` |
+| `Buckets_COL_Header` | `shBuckets` | The first header cell of the commodity maturity ladders | `RunSSA`, below it |
+| `CO_Spread` | `shBuckets` | The spread charge of the maturity ladders, on their total row | `RunSSA` |
+| `CO_Carry` | `shBuckets` | The carry charge of the maturity ladders, on their total row | `RunSSA` |
 | `SSA_RequirementBeforeTransition` | `shResults` | The requirement after scaling, on the total row | `RunSSA` |
 | `SSA_Requirement` | `shResults` | The requirement after scaling and the transitional multiplier, on the row below the total | `RunSSA` |
 | `Results_Header` | `shResults` | The first header cell of the requirement per risk class | `RunSSA`, in the rows below it |
@@ -231,37 +263,39 @@ build stops when the template defines one elsewhere.
 
 ## Range names
 
-Thirteen names refer to one column of a table or to a block of cells. The
+Fourteen names refer to one column of a table or to a block of cells. The
 template defines them, and the build copies them unchanged; `tools/devbuild/workbook.json` lists
 one-cell names only, so it does not check them
 ([decisions](#decisions)).
 
 | Name | Sheet | Refers to | Holds |
 | --- | --- | --- | --- |
-| `SR_Key` | `shParams` | `C42:C72` | The keys of the specific-risk table: category, rating grade and residual maturity |
-| `SR_Charge` | `shParams` | `G42:G72` | The charge of each specific-risk key |
-| `Ladder_Band` | `shParams` | `C77:C91` | The number of each time band |
-| `Ladder_Zone` | `shParams` | `D77:D91` | The zone of each time band |
-| `Ladder_UpperHigh` | `shParams` | `E77:E91` | The upper bound of each time band in years, coupon at or above `CouponThreshold` |
-| `Ladder_UpperLow` | `shParams` | `F77:F91` | The upper bound of each time band in years, coupon below `CouponThreshold` |
-| `Ladder_LabelHigh` | `shParams` | `G77:G91` | The label of each time band, coupon at or above `CouponThreshold` |
-| `Ladder_LabelLow` | `shParams` | `H77:H91` | The label of each time band, coupon below `CouponThreshold` |
-| `Ladder_RW` | `shParams` | `I77:I91` | The risk weight of each time band |
-| `FX_Ccy` | `shParams` | `C96:C115` | The currency codes of the FX table |
-| `FX_Rate` | `shParams` | `E96:E115` | The rate of each currency to the reporting currency |
+| `SR_Key` | `shParams` | `C62:C92` | The keys of the specific-risk table: category, rating grade and residual maturity |
+| `SR_Charge` | `shParams` | `G62:G92` | The charge of each specific-risk key |
+| `Ladder_Band` | `shParams` | `C97:C111` | The number of each time band |
+| `Ladder_Zone` | `shParams` | `D97:D111` | The zone of each time band |
+| `Ladder_UpperHigh` | `shParams` | `E97:E111` | The upper bound of each time band in years, coupon at or above `CouponThreshold` |
+| `Ladder_UpperLow` | `shParams` | `F97:F111` | The upper bound of each time band in years, coupon below `CouponThreshold` |
+| `Ladder_LabelHigh` | `shParams` | `G97:G111` | The label of each time band, coupon at or above `CouponThreshold` |
+| `Ladder_LabelLow` | `shParams` | `H97:H111` | The label of each time band, coupon below `CouponThreshold` |
+| `Ladder_RW` | `shParams` | `I97:I111` | The risk weight of each time band |
+| `FX_Ccy` | `shParams` | `C116:C135` | The currency codes of the FX table |
+| `FX_Rate` | `shParams` | `E116:E135` | The rate of each currency to the reporting currency |
 | `Eligibility_Results` | `shEligibility` | `D32:J33` | The status, the last month, the size, the share, the run, the count and the restart condition of each approach, `325a` on row 32 and `94` on row 33 |
 | `Tests_Result` | `shTestCatalogue` | `M7:M25` | The result of each test, `PASS` or `FAIL` |
+| `Cover_Status` | `shCover` | `C11:C18` | The status block of the cover: reporting date, reporting currency, regime, last run, results, requirement, RWA and errors on `Checks`, each a formula |
 
 Users write the eleven names on `Params`; `RunSSA` writes
-`Eligibility_Results`; `Tests_Result` is a column of formulas. `M_Main` reads
-every range name but two: no code reads `Ladder_Band`, and the test suite
-reads `Tests_Result`.
+`Eligibility_Results`; `Tests_Result` and `Cover_Status` are columns of
+formulas. `M_Main` reads every range name but three: no code reads
+`Ladder_Band`, and the test suite reads `Tests_Result` and `Cover_Status`.
 
 ## Areas
 
 | Area | Sheet | Kind | Written by | Holds |
 | --- | --- | --- | --- | --- |
-| Parameters | `shParams` | Input | Users, in the *Value* column | One row per parameter, from `AsOfDate` to `EligibilityCap94`: code, description, value, reference, MAR40 value and a *Changed* flag |
+| Parameters | `shParams` | Input | Users, in the *Value* column | One row per parameter, from `AsOfDate` to `COMOutrightOther`: code, description, value, reference, MAR40 value and a *Changed* flag |
+| Identity | `shParams` | Input | Users, in the *Value* column | Two optional rows below the parameters, `Entity` and `Classification`, which only the cover reads; no operation reads them and a change does not make the results `OUTDATED` |
 | Specific-risk table | `shParams` | Input | Users | 31 rows, 18 of MAR40 and 13 of the CRR: key, category, rating grade, residual maturity and charge (`SR_Key`, `SR_Charge`) |
 | Maturity ladder | `shParams` | Input | Users | 15 time bands: zone, upper bounds and labels by coupon, and risk weight (the `Ladder_` names) |
 | FX table | `shParams` | Input | Users | Up to 20 currencies with their rate to the reporting currency (`FX_Ccy`, `FX_Rate`) |
@@ -279,9 +313,11 @@ reads `Tests_Result`.
 | `Buckets_EQ_Header` | `shBuckets` | Result | `RunSSA` | Up to 30 equity markets, and a total row |
 | `Buckets_CO_Header` | `shBuckets` | Result | `RunSSA` | Up to 30 commodities, and a total row |
 | `Buckets_FX_Header` | `shBuckets` | Result | `RunSSA` | One row per currency of the FX table, a total row, `FX_ONOP` and `FX_Charge` |
+| `Buckets_COL_Header` | `shBuckets` | Result | `RunSSA` | Under a maturity ladder, the seven bands of each of up to 30 commodities, and a total row with `CO_Spread` and `CO_Carry`; empty under the simplified approach |
 | `IRCalc_Header`, `EQCalc_Header`, `COCalc_Header`, `FXCalc_Header` | The four calculation sheets | Result | `RunSSA` | One row per input row, on the same row number, with its status and every intermediate value |
 | `Checks_Header` | `shChecks` | Diagnostics | `RunSSA`, in the count and result columns | 17 rules, `C01` to `C17`, with severity, sheet, reference and message |
 | `Checks_Findings_Header` | `shChecks` | Diagnostics | `RunSSA` | One row per rejected row or unusable parameter, with the reason |
+| Cover status | `shCover` | Diagnostics | Formulas | Eight rows that read workbook names only: the reporting date, currency and regime, the time of the last run, whether its results are current, outdated or failed, the requirement, the RWA and the errors on `Checks` (`Cover_Status`) |
 | Test catalogue | `shTestCatalogue` | Diagnostics | Formulas | 19 tests: an output cell, its expected value, the difference, the tolerance and the result (`Tests_Result`) |
 
 An area is named by its table anchor, which refers to its first header cell
@@ -323,6 +359,13 @@ for that table.
   marks the results `OUTDATED`; `CheckStatus` reports the error. It leaves
   the workbook marked as saved when it was and the status line did not
   change.
+- When the workbook is opened, `ThisWorkbook` then activates `Cover` and hides
+  the rows of its notice for a reader without macros, through
+  `M_Main.OpenOnCover_OnEvent`. Before a save it shows them, and after the save
+  it hides them again, through `M_Main.CoverNotice_OnEvent`, so that every
+  saved file shows the notice to a reader who opens it without macros. Both
+  show no message, raise no error and leave the workbook marked as saved when
+  it was.
 - Each operation first applies `UserInterfaceOnly` to the output sheets, which
   the template protects ([protection](#protection)).
 - Each entry point is an adapter procedure that calls the engine,
@@ -556,7 +599,7 @@ sheet with a password too. How Excel treats `UserInterfaceOnly` is
 | 2026-11-14 | The sheets, their order and their names are those of the MAR40 prototype, as received | The VBA source, the template's formulas and its test catalogue refer to them | [16](https://github.com/danielep71/K-FRTB-SSA/issues/16) |
 | 2026-11-14 | A parameter's name is its code, without a `cfg_` prefix | `M_Main` builds the name from the code in `CORE_Config`, and the template's formulas use it | [16](https://github.com/danielep71/K-FRTB-SSA/issues/16) |
 | 2026-11-14 | Twelve names refer to a column of a table, not to one cell | `M_Main` reads the specific-risk table, the ladder and the FX table as columns of a fixed length. The build configuration checks one-cell names only, so the contract lists the range names apart | [16](https://github.com/danielep71/K-FRTB-SSA/issues/16) |
-| 2026-11-14 | The build stamp sits on the `README` sheet, in `D38:D40` | It is the sheet that describes the workbook and its limits | [16](https://github.com/danielep71/K-FRTB-SSA/issues/16) |
+| 2026-11-14 | The build stamp sits on the `README` sheet, on three named cells | It is the sheet that describes the workbook and its limits | [16](https://github.com/danielep71/K-FRTB-SSA/issues/16) |
 | 2026-11-14 | The sheets keep formulas that repeat or compare written values | They show a changed constant, the headline and the test results without a run of their own; none calculates a requirement | [16](https://github.com/danielep71/K-FRTB-SSA/issues/16) |
 | 2026-11-15 | One path builds the workbook: `tools/prototype/build_prototype.py` writes the template, and `tools/devbuild/build_workbook.py` builds the workbook from it. LibreOffice, where used, runs that workbook | Two build paths would let the workbook that is checked differ from the one that is built. The tool that inserted source text into a template and patched it on the way in is not kept | [17](https://github.com/danielep71/K-FRTB-SSA/issues/17) |
 | 2026-11-15 | A date is a serial from 1 January 1900 to 31 December 9999, and no shorter limit applies to a final maturity | A number above that range, such as a date typed as `20311231`, is not a date in Excel or VBA. A long maturity is valid, and the last time band has no upper bound | [29](https://github.com/danielep71/K-FRTB-SSA/issues/29) |
@@ -567,3 +610,4 @@ sheet with a password too. How Excel treats `UserInterfaceOnly` is
 | 2026-11-19 | Every sheet is protected, without a password, and only the input cells are unlocked: the cells with the input fill, and the MAR40 constants of `Params` | Users cannot overwrite a label, a header, a formula or a result by accident, and keep the means to try a what-if. A password would have to be stored, or lost, and would add no security to a workbook whose code a user can read | [26](https://github.com/danielep71/K-FRTB-SSA/issues/26) |
 | 2026-11-19 | The options of the protection are those of the standard's default but for two: users may change the width of a column and the height of a row | A user who cannot read a column cannot use the sheet; inserting, deleting, sorting and filtering would break a fixed table | [26](https://github.com/danielep71/K-FRTB-SSA/issues/26) |
 | 2026-11-19 | Code writes the output sheets because each operation applies `UserInterfaceOnly` to them, through `AllowWriting` | The sheets stay protected for users while code writes, with no moment at which a sheet is unprotected, and nothing depends on an event: the setting is not saved with the workbook | [26](https://github.com/danielep71/K-FRTB-SSA/issues/26) |
+| 2026-12-20 | A `Cover` sheet comes first, and the template opens on it. Its status block is made of formulas that read workbook names, its mosaic of cell fills is drawn by the build from a fixed seed, and `ThisWorkbook` hides its macro notice once macros run | A reader of a filled workbook sees on one screen what the file is, which date, currency and regime it holds and whether its results are current, also without macros. A band on `Home` would push the operating guide below the first screen; a picture would be a file outside the build | [198](https://github.com/danielep71/K-FRTB-SSA/issues/198) |

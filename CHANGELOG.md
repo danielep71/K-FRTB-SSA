@@ -67,6 +67,21 @@ Use only the categories an entry needs.
 
 ### Added
 
+- **Commodity maturity ladders under the CRR**
+  ([issue 161](https://github.com/danielep71/K-FRTB-SSA/issues/161)): the new
+  parameter `CommodityApproach` chooses the simplified approach (the default),
+  the maturity ladder of Article 359 or the extended maturity ladder of
+  Article 361. A ladder reads the *Maturity date* of each commodity row and,
+  for the extended ladder, its new *Category*; `Buckets` shows the ladder of
+  each commodity with its spread, carry and outright charges. The bands are
+  matched from the nearest, and when several are open an unmatched position
+  is matched against the oldest open one first: my assumption, as the article
+  does not say. A ladder under the Basel regime stops the run.
+  Its values are `illustrative`, and they have not run in Excel yet.
+- **A `Cover` sheet** ([issue 198](https://github.com/danielep71/K-FRTB-SSA/issues/198)):
+  the workbook opens on it. It shows the version, the reporting date, currency
+  and regime, whether the results are current and their totals, also without
+  macros. Code that addresses sheets by index now reaches `Cover` first.
 - **`FRTBSSA_ProcessId`**
   ([issue 168](https://github.com/danielep71/K-FRTB-SSA/issues/168)): a
   worksheet function that returns the process identifier of the Excel

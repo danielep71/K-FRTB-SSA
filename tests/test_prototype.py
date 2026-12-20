@@ -47,6 +47,19 @@ def tool(name: str) -> Any:
     return importlib.import_module(name)
 
 
+def sheet_part(package: zipfile.ZipFile, title: str) -> str:
+    """The part of the package that holds the sheet with this tab name, found through the
+    workbook and its relationships, never by the position of the sheet."""
+    main = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+    relation = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
+    book = ElementTree.fromstring(package.read("xl/workbook.xml"))
+    ids = {sheet.get("name"): sheet.get(relation) for sheet in book.iter(f"{main}sheet")}
+    rels = ElementTree.fromstring(package.read("xl/_rels/workbook.xml.rels"))
+    targets = {rel.get("Id"): rel.get("Target", "") for rel in rels}
+    target = targets[ids[title]]
+    return target.lstrip("/") if target.startswith("/xl/") else "xl/" + target
+
+
 def canonical_parts(path: Path) -> dict[str, bytes]:
     """The parts of a package, each XML part in canonical form."""
     parts = {}
@@ -199,7 +212,7 @@ class Generator(NeedsOpenpyxl):
             with zipfile.ZipFile(path) as package:
                 sheets = [name for name in package.namelist()
                           if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", name)]
-                self.assertEqual(len(sheets), 19)
+                self.assertEqual(len(sheets), 20)
                 for name in sheets:
                     with self.subTest(path=path.name, sheet=name):
                         element = re.search(rb"<sheetProtection[^>]*>",
@@ -231,7 +244,7 @@ class Generator(NeedsOpenpyxl):
         # MAR40 constant that a what-if may change; elsewhere grey is an expected value.
         book = openpyxl.load_workbook(self.template)
         self.assertTrue(book["Params"]["E6"].protection.locked is False)
-        self.assertTrue(book["Params"]["G42"].protection.locked is False)
+        self.assertTrue(book["Params"]["G62"].protection.locked is False)
         self.assertTrue(book["TestCatalogue"]["J7"].protection.locked)
         self.assertTrue(book["Results"]["C6"].protection.locked)
         self.assertTrue(book["IRPositions"]["C4"].protection.locked)
@@ -280,7 +293,7 @@ class Generator(NeedsOpenpyxl):
         table = contract.split("## Sheets\n", 1)[1].split("\n\n- **Code name:**", 1)[0]
         rows = [[cell.strip() for cell in line.strip("|").split("|")]
                 for line in table.splitlines() if re.match(r"\| +\d+ +\|", line)]
-        self.assertEqual(len(rows), 19)
+        self.assertEqual(len(rows), 20)
         # Code writes a sheet whose cells it replaces, and the calculated columns of Eligibility.
         written = {row[1].strip("`") for row in rows if row[4] in ("Yes", "In its calculated columns")}
         source = (ROOT / "src" / "workbook" / "M_Main.bas").read_bytes().decode(
@@ -500,6 +513,117 @@ class Generator(NeedsOpenpyxl):
         self.assertIn("saved", output.getvalue())
 
 
+class Cover(NeedsOpenpyxl):
+    """The Cover sheet of the tracked template."""
+
+    book: Any
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        if openpyxl is not None:
+            cls.book = openpyxl.load_workbook(TEMPLATE)
+
+    def test_it_is_the_first_sheet_and_the_template_opens_on_it(self) -> None:
+        self.assertEqual(self.book.sheetnames[0], "Cover")
+        self.assertEqual(self.book.active.title, "Cover")
+        sheet = self.book["Cover"]
+        self.assertEqual(sheet.sheet_properties.codeName, "shCover")
+        self.assertTrue(sheet.protection.sheet)
+        self.assertFalse(sheet.sheet_view.showGridLines)
+        self.assertFalse(sheet.sheet_view.showRowColHeaders)
+        self.assertEqual(sheet.sheet_view.zoomScale, 100)
+        # One landscape page, centred.
+        self.assertEqual(sheet.page_setup.orientation, "landscape")
+        self.assertTrue(sheet.sheet_properties.pageSetUpPr.fitToPage)
+        self.assertEqual((sheet.page_setup.fitToWidth, sheet.page_setup.fitToHeight), (1, 1))
+        self.assertTrue(sheet.print_options.horizontalCentered)
+        # Home lists it first, and README names it under How to use.
+        listed = [row[0].value for row in self.book["Home"].iter_rows(min_col=3, max_col=3)
+                  if row[0].hyperlink is not None]
+        self.assertEqual(listed[0], "Cover")
+        self.assertIn("Cover", [row[0].value for row in self.book["README"].iter_rows(min_col=3, max_col=3)])
+
+    def test_the_version_label_is_that_of_the_version_file(self) -> None:
+        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        self.assertEqual(self.book["Cover"]["B2"].value, f"K-FRTB-SSA · VERSION {version}")
+
+    def test_the_status_block_reads_names_and_the_texts_of_m_main(self) -> None:
+        generator = tool("build_prototype")
+        main = (ROOT / "src" / "workbook" / "M_Main.bas").read_bytes().decode("cp1252")
+        for constant, text in (("STATUS_EMPTY", generator.STATUS_EMPTY),
+                               ("STATUS_FAILED", generator.STATUS_FAILED),
+                               ("STATUS_OUTDATED", generator.STATUS_OUTDATED)):
+            with self.subTest(constant=constant):
+                self.assertRegex(main, rf'Private Const {constant}\s+As String = "{re.escape(text)}"')
+        # The line of a run ends with " Run " and its time; a failed run says "the run of ".
+        self.assertIn(f'Outputs(OUT_STATUS) & "{generator.STATUS_RUN}" & TimeText(Now) & "."', main)
+        self.assertIn(f'STATUS_FAILED & "{generator.STATUS_FAILED_RUN}" & _', main)
+        status = self.book.defined_names["Cover_Status"].attr_text
+        self.assertEqual(status, "Cover!$C$11:$C$18")
+        cells = [row[0] for row in self.book["Cover"]["C11:C18"]]
+        for cell in cells:
+            with self.subTest(cell=cell.coordinate):
+                self.assertTrue(str(cell.value).startswith("="))
+                # Workbook names only: no reference to a sheet or a fixed cell.
+                self.assertNotIn("!", cell.value)
+                self.assertIsNone(re.search(r"\$?\b[A-Z]{1,3}\$?\d+\b", cell.value), cell.value)
+        formulas = " ".join(cell.value for cell in cells)
+        for name in ("AsOfDate", "ReportingCcy", "Regime", "Results_Status", "SSA_Requirement", "SSA_RWA",
+                     "Checks_Errors"):
+            self.assertIn(name, formulas)
+        for text in (generator.STATUS_EMPTY, generator.STATUS_FAILED, generator.STATUS_OUTDATED,
+                     generator.STATUS_RUN, generator.STATUS_FAILED_RUN):
+            self.assertIn(f'"{text}"', formulas)
+
+    def test_the_links_reach_their_sheets_without_macros(self) -> None:
+        sheet = self.book["Cover"]
+        links = {cell.value: cell.hyperlink.location or cell.hyperlink.target
+                 for row in sheet.iter_rows() for cell in row if cell.hyperlink is not None}
+        # A link within the workbook, as the other sheets' links: "#" and the sheet.
+        self.assertEqual(links, {"Start here: Home": "#'Home'!A1", "Results": "#'Results'!A1",
+                                 "Checks": "#'Checks'!A1", "README": "#'README'!A1"})
+
+    def test_the_notice_and_the_identity_fields(self) -> None:
+        notice = self.book.defined_names["Cover_Notice"].attr_text
+        self.assertEqual(notice, "Cover!$B$26")
+        cell = self.book["Cover"]["B26"]
+        self.assertIn("RunSSA, ClearOutputs and CheckStatus need macros", cell.value)
+        self.assertFalse(self.book["Cover"].row_dimensions[26].hidden)
+        for name in ("Entity", "Classification"):
+            with self.subTest(name=name):
+                target = self.book.defined_names[name].attr_text
+                sheet, ref = target.split("!")
+                self.assertEqual(sheet, "Params")
+                value = self.book["Params"][ref.replace("$", "")]
+                self.assertIsNone(value.value)
+                self.assertIs(value.protection.locked, False)
+        self.assertIn("Entity", self.book["Cover"]["B28"].value)
+
+    def test_the_mosaic_is_cell_fills_only_and_drawn_from_a_fixed_seed(self) -> None:
+        generator = tool("build_prototype")
+        first = generator.mosaic(generator.COVER_ROWS, generator.COVER_MOSAIC_COLUMNS, generator.COVER_SEED)
+        self.assertEqual(first, generator.mosaic(generator.COVER_ROWS, generator.COVER_MOSAIC_COLUMNS,
+                                                 generator.COVER_SEED))
+        sheet = self.book["Cover"]
+        filled = 0
+        for r, shades in enumerate(first, 1):
+            for c, shade in enumerate(shades, generator.COVER_MOSAIC_FIRST):
+                cell = sheet.cell(r, c)
+                self.assertIsNone(cell.value)
+                if shade is None:
+                    self.assertNotEqual(cell.fill.fill_type, "solid")
+                else:
+                    filled += 1
+                    self.assertEqual(str(cell.fill.fgColor.rgb)[-6:], generator.MOSAIC_SHADES[shade])
+        self.assertGreater(filled, 0)
+        # It darkens from left to right.
+        columns = list(zip(*first, strict=True))
+        mean = [sum(s for s in col if s is not None) / max(1, sum(s is not None for s in col)) for col in columns]
+        self.assertLess(sum(mean[:6]) / 6, sum(mean[-6:]) / 6)
+        with zipfile.ZipFile(TEMPLATE) as package:
+            self.assertFalse([n for n in package.namelist() if n.startswith(("xl/media/", "xl/drawings/"))])
+
+
 class Comparison(NeedsOpenpyxl):
     """compare_outputs.py on two small workbooks of values."""
 
@@ -596,7 +720,7 @@ class Verification(NeedsOpenpyxl):
                 warnings.simplefilter("ignore", UserWarning)
                 book = openpyxl.load_workbook(target)
             with zipfile.ZipFile(target) as package:
-                sheet_xml = package.read("xl/worksheets/sheet3.xml").decode()
+                sheet_xml = package.read(sheet_part(package, "IRPositions")).decode()
         positions = book["IRPositions"]
         first = verify.FIRST_ROW + len(ssa_reference.IR)
         self.assertEqual(positions.cell(first - 1, 3).value, ssa_reference.IR[-1][0])

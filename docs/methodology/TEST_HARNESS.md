@@ -149,7 +149,7 @@ five suites, so that the tests of the core need no workbook:
 | `workbook` | `TEST_Workbook.bas` | `RunSSA_Silent`, `CheckStatus_Silent` and `ClearOutputs_Silent` on the template's sample data: the totals of the sample portfolio, a run that fails while it writes or while it reads, a position sheet over its capacity, the months of `Eligibility` under each regime and with an invalid month, and a parameter and a position changed after a run | The workbook with the template's sheets and sample data. It rewrites the output sheets and leaves them cleared. The cell and the name it changes for one operation are put back before it asserts; the regime, the total own funds and the last month end it changes for the eligibility are put back, and it asserts that as `inputs-restored` |
 | `probes` | `TEST_Probes.bas` | Eight probes of Excel's behaviour: an error value typed in an input cell and read as `#ERROR`, a text written into a cell that is not formatted as text, a range taken as a table, a date typed as a number in a cell formatted as a date and read with `Value2`, the protection of the sheets and of the cells, the status line on the other output sheets, and the save state after the status check | The workbook with the template's sheets and sample data. It appends rows under the four position tables and removes them, changes `ScalingIR` and `ThisWorkbook.Saved` for one check and puts both back, unprotects `Results` and protects it again for one write and applies `UserInterfaceOnly` to it again, rewrites the output sheets and leaves them cleared |
 | `host` | `TEST_Host.bas` | `FRTBSSA_ProcessId` twice: the identifier is positive and the same on the second call. The call loads the `Declare` of `GetCurrentProcessId` with the signature that `docs/native-declarations.json` registers | The VBA project only, on Windows. It reads and writes no sheet |
-| `cases` | `TEST_Cases.bas` | The 47 registered test cases of the calculations `CALC-02` to `CALC-09`: each case types the test case's inputs on the input sheets, runs `RunSSA_Silent` and compares every expected output with the cell that holds it | The workbook with the template's sheets. Each case replaces the reporting date and currency, the regime and the total own funds, the FX table, the option charges, the four position sheets and the month ends of `Eligibility`, then puts back what they held, values and formulas, and clears the output sheets, and asserts that as `inputs-restored` |
+| `cases` | `TEST_Cases.bas` | The 52 registered test cases of the calculations `CALC-02` to `CALC-09`: each case types the test case's inputs on the input sheets, runs `RunSSA_Silent` and compares every expected output with the cell that holds it | The workbook with the template's sheets. Each case replaces the reporting date and currency, the regime, the total own funds and the approach to commodities risk, the FX table, the option charges, the four position sheets and the month ends of `Eligibility`, then puts back what they held, values and formulas, and clears the output sheets, and asserts that as `inputs-restored` |
 
 Each suite has three entry points:
 
@@ -268,9 +268,11 @@ is a finding about Excel or about the code, never a test to loosen.
   saved workbook saved when the results are current, and unsaved when it
   writes `OUTDATED:`.
 
-The events `Workbook_Open` and `Workbook_BeforeSave` cannot be raised by a
-procedure: [the checks by hand](../../INSTALLATION.md#host-checks-by-hand)
-cover them. In LibreOffice a cell given an error value by VBA stays empty,
+The events `Workbook_Open`, `Workbook_BeforeSave` and `Workbook_AfterSave`
+cannot be raised by a procedure: [the checks by hand](../../INSTALLATION.md#host-checks-by-hand)
+cover them. The case `cover` of the `workbook` suite calls the procedures they
+run for `Cover`, `OpenOnCover_OnEvent` and `CoverNotice_OnEvent`, and asserts
+the notice, the active sheet and `ThisWorkbook.Saved`. In LibreOffice a cell given an error value by VBA stays empty,
 so eight assertions of the first two cases fail there. Its VBA mode also
 ignores `UserInterfaceOnly`, so `AllowWriting` unprotects a sheet there, and
 three assertions of `sheet-protection` fail. `tools/devbuild/lo_smoke.py`

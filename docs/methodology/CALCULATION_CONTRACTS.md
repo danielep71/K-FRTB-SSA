@@ -94,6 +94,10 @@ that differs from its reference makes the run a what-if, and `Checks` warns
 | `FXChargeRate` | 0.08 | `SRC-02`, MAR40.61 | Equal |
 | `COMDirectionalRate` | 0.15 | `SRC-02`, MAR40.72 | Equal |
 | `COMGrossRate` | 0.03 | `SRC-02`, MAR40.73 | Equal |
+| `COMSpreadRate`, `COMCarryRate`, `COMOutrightRate` | 0.015, 0.006, 0.15 | `SRC-04`, Article 359(1), Table 1, and (5) | Equal, on 2026-12-17 |
+| `COMSpreadPrecious`, `COMSpreadBase`, `COMSpreadAgricultural`, `COMSpreadOther` | 0.01, 0.012, 0.015, 0.015 | `SRC-04`, Article 361, Table 2 | Equal, on 2026-12-17 |
+| `COMCarryPrecious`, `COMCarryBase`, `COMCarryAgricultural`, `COMCarryOther` | 0.003, 0.005, 0.006, 0.006 | `SRC-04`, Article 361, Table 2 | Equal, on 2026-12-17 |
+| `COMOutrightPrecious`, `COMOutrightBase`, `COMOutrightAgricultural`, `COMOutrightOther` | 0.08, 0.1, 0.12, 0.15 | `SRC-04`, Article 361, Table 2 | Equal, on 2026-12-17 |
 | `TransitionalMultiplier` | 0.9 | `SRC-06`, Article 495s(2) | Equal, on 2026-11-20 |
 | `TransitionalEndDate` | 2029-12-31 | `SRC-06`, Article 495s(2) | Equal, on 2026-11-20 |
 | `TotalOwnFunds` | None: the user's value, in the reporting currency | None: an input of the CRR regime | Not applicable |
@@ -101,12 +105,14 @@ that differs from its reference makes the run a what-if, and `Checks` warns
 | `EligibilityShare325a`, `EligibilityCap325a` | 0.10, EUR 500,000,000 | `SRC-04`, Article 325a(1) | Equal, on 2026-11-20 |
 | `EligibilityShare94`, `EligibilityCap94` | 0.05, EUR 50,000,000 | `SRC-04`, Article 94(1) | Equal, on 2026-11-20 |
 | `Regime` | `Basel` | None: the regime the user chooses, `Basel` or `CRR` | Not applicable |
+| `CommodityApproach` | `Simplified` | None: the approach the user chooses under the `CRR` regime among those of `SRC-04`, Article 355: `Simplified` (Article 360), `Maturity ladder` (Article 359) or `Extended ladder` (Article 361); `Simplified` under the Basel regime | Not applicable |
 | `DaysPerYear` | 365 | None: an assumption of the workbook | Not applicable |
 | `GoldCode` | `XAU` | None: the code under which gold is entered, a convention of the workbook. MAR40.53 treats gold as a currency | Not applicable |
 
 `TransitionalMultiplier` and `TransitionalEndDate` are not values of MAR40: they
-belong to the CRR regime, and `SRC-06` gives them; `FXDeMinimisRate` and
-`HorizontalZone13CRR` and `EQIndexRateCRR` belong to it too, and `SRC-04` gives them. `Regime` selects between the
+belong to the CRR regime, and `SRC-06` gives them; `FXDeMinimisRate`,
+`HorizontalZone13CRR`, `EQIndexRateCRR` and the fifteen rates of the maturity
+ladders belong to it too, and `SRC-04` gives them. `Regime` selects between the
 two regimes ([#74](https://github.com/danielep71/K-FRTB-SSA/issues/74)). Rule
 `C08` counts `TransitionalMultiplier`, `TransitionalEndDate`, `FXDeMinimisRate`,
 `HorizontalZone13CRR` and `EQIndexRateCRR` among the values that differ from their reference, as for the others, whatever the
@@ -483,11 +489,13 @@ step 6 says, and its other values are unchanged. See the [validation matrix](VAL
 and the rows of `CALC-04` in the [traceability
 table](VALIDATION_PLAN.md#traceability).
 
-### `CALC-05` Commodities risk: simplified approach
+### `CALC-05` Commodities risk: simplified approach and maturity ladders
 
 **Purpose:** the capital requirement for commodity positions by the
-simplified approach, the commodity row of `Results`, with its components per
-commodity on `Buckets`.
+simplified approach or, under the `CRR` regime, by the maturity ladder of
+Article 359 or the extended maturity ladder of Article 361: the commodity row
+of `Results`, with its components per commodity and the ladders on
+`Buckets`.
 
 **Inputs:**
 
@@ -499,6 +507,10 @@ commodity on `Buckets`.
 | Commodity | `DS-08.commodity` | Text |
 | Rates | `DS-02.com_directional_rate` and `DS-02.com_gross_rate` | Fraction |
 | Book | `DS-08.book` | Text |
+| Approach | `DS-02.commodity_approach` | Text: `Simplified`, `Maturity ladder` or `Extended ladder` |
+| Maturity date, under a ladder | `DS-08.maturity_date`; `DS-02.as_of_date` and `DS-02.days_per_year` | Date |
+| Category, under the extended ladder | `DS-08.category` | Text: `Precious metals`, `Base metals`, `Agricultural products` or `Other` |
+| Ladder rates | `DS-02.com_spread_rate`, `DS-02.com_carry_rate` and `DS-02.com_outright_rate`; under the extended ladder, the twelve rates `DS-02.com_spread_precious` to `DS-02.com_outright_other` | Fraction |
 
 **Rules:**
 
@@ -509,6 +521,13 @@ commodity on `Buckets`.
 | 3 | The directional charge is 15% of the absolute net position in each commodity | `SRC-02`, MAR40.72 |
 | 4 | A further charge is 3% of the gross position in each commodity, long plus short | `SRC-02`, MAR40.73 |
 | 5 | The requirement is the sum of steps 3 and 4 over the commodities | `SRC-02`, MAR40.72 and MAR40.73 |
+| 6 | The approach is `Simplified` by default: steps 3 to 5, also under the `CRR` regime (Article 360). Under the `CRR` regime it may be `Maturity ladder` (Article 359) or `Extended ladder` (Article 361), read without regard to case; steps 7 to 12 then replace steps 3 to 5 | `SRC-04`, Articles 355 and 360 |
+| 7 | Under a ladder, each row goes to a maturity band of Table 1 by its term, the maturity date less `AsOfDate`, in years of `DaysPerYear` days: up to 1 month (a twelfth of a year), 3 months, 6 months, 1 year, 2 years, 3 years, and over 3 years. A term equal to the upper limit of a band belongs to it. A row without a maturity date is a physical stock, in the first band. A future or a forward takes the maturity of its expiry date | `SRC-04`, Article 359(1), Table 1, and Article 358(1) |
+| 8 | In each band, the matched position is the lesser of the sum of the longs and the sum of the shorts; the rest is the band's unmatched position. The spread charge is the spread rate times the matched long and short positions, twice the matched position | `SRC-04`, Article 359(3) and (5)(a) |
+| 9 | The bands are taken from the nearest. The unmatched position of a band is matched against the open unmatched positions of opposite sign of the nearer bands, the oldest first, and what is left of it stays open. A position matched between two bands bears the carry rate once for each band into which it is carried forward: its amount times the number of bands between them | `SRC-04`, Article 359(4) and (5)(b); the order is an assumption, see [the decision of 2026-12-17](#decisions) |
+| 10 | The positions left open are the residual unmatched positions, of one sign, whose sum is the net position. The outright charge is the outright rate times the absolute net position | `SRC-04`, Article 359(4) and (5)(c) |
+| 11 | Under the extended ladder, the spread, carry and outright rates are those of Table 2 for the commodity's category. Every row of a commodity has the same category; when the rows of a commodity give more than one category, each of them that gives a category is rejected, whatever their order | `SRC-04`, Article 361, Table 2 |
+| 12 | The requirement of a commodity is the sum of steps 8 to 10, and the requirement is the sum over the commodities. On `Buckets` the directional column holds the outright charge, and the gross column the spread and carry charges | `SRC-04`, Article 359(5) and (6) |
 
 **Outputs:**
 
@@ -518,29 +537,39 @@ commodity on `Buckets`.
 | Gross position | `co_gross_position` | Reporting currency | Commodity | None |
 | Directional charge | `co_directional_charge` | Reporting currency | Commodity, and whole calculation | None |
 | Charge on gross positions | `co_gross_charge` | Reporting currency | Commodity, and whole calculation | None |
+| Maturity band, under a ladder | `co_time_band` | Band number, 1 to 7 | Position row | None |
+| Spread charge, under a ladder | `co_spread_charge` | Reporting currency | Band, and whole calculation | None |
+| Carry charge, under a ladder | `co_carry_charge` | Reporting currency | Band, and whole calculation | None |
+
+Under a ladder `co_directional_charge` is the outright charge of step 10, and
+`co_gross_charge` the sum of the spread and carry charges of steps 8 and 9.
 
 **Limits and non-goals:**
 
-- Not supported: the maturity ladder approach (MAR40.68 to MAR40.70), so
-  *Maturity date* on `COPositions` is not used; and netting between
+- Under the Basel regime the workbook calculates the simplified approach
+  only: the maturity ladder of MAR40.68 to MAR40.70 is not supported, and a
+  ladder as the approach stops the run. Not supported either: netting between
   subcategories of a commodity, a national discretion of MAR40.67.
-- Under the `CRR` regime the workbook calculates the simplified approach of
-  Article 360 only, with the rates of steps 3 and 4, which are the CRR's. It
-  does not offer the choice that Article 355 gives the institution among
-  Articles 359, 360 and 361. Not supported: the maturity ladder of Article 359
-  (a spread rate of 1.50% in each of seven bands, a carry rate of 0.6% applied
-  for each band into which an unmatched position is carried forward, and an
-  outright rate of 15%), because paragraph 4 of that article does not say in
-  which order an unmatched position is matched against the bands further out
-  when several are open, and the order changes the matched positions to which
-  the rates apply; the extended maturity ladder of Article 361 (the rates of
-  its Table 2 by category of commodity, for an institution with significant
-  commodities business and an appropriately diversified portfolio, which
-  notifies the use), which has the same gap and needs the category of the
-  commodity as an input; and the ancillary agricultural commodities business of
+- Article 359(4) does not say in which order an unmatched position is matched
+  against the bands further out when several are open, and the order changes
+  the carry charge. Step 9 takes the bands from the nearest and the open
+  positions from the oldest, as MAR40.69 and MAR40.70 describe the carrying
+  forward of a residual position: an assumption.
+- Not supported: the netting of Article 359(2), which the article allows and
+  does not require, of positions in contracts maturing on the same date or
+  within 10 days of each other on markets with daily delivery dates. Each row
+  is assigned to its own band, which can only raise the requirement.
+- The extended ladder is for an institution that undertakes significant
+  commodities business and has an appropriately diversified commodities
+  portfolio, and that notifies its use (Article 361). The workbook tests
+  neither condition: choosing the approach states that they are met.
+- Not supported: the ancillary agricultural commodities business of
   Article 356, which the institution determines for its physical stock once a
-  year, on conditions that it monitors, and notifies. A ladder also needs
-  outputs of its own on `Buckets` and `Results`.
+  year, on conditions that it monitors, and notifies.
+- The swaps and options of Article 358(2) and (3) are entered as positions,
+  as for the simplified approach: a swap as one row per payment with its
+  date, an option as its delta-weighted position. The workbook converts
+  nothing.
 - Under the `CRR` regime Article 357(4) treats as positions in the same
   commodity the positions in different sub-categories that are deliverable
   against each other, and those in similar commodities that are close
@@ -560,10 +589,17 @@ commodity on `Buckets`.
   latest available fair value, measured at least monthly, under the
   alternative standardised approach only.
 - A spot price is used as entered, also when it is negative.
-- `Buckets` lists up to 30 commodities. The totals include every commodity,
-  and `Checks` warns (rule `C11`).
+- `Buckets` lists up to 30 commodities, and the ladders of up to 30. The
+  totals include every commodity, and `Checks` warns (rule `C11`).
+- Under the simplified approach the maturity date and the category are not
+  read, and the ladder block of `Buckets` is empty.
 
-**Failure behaviour:** `co_position_status`, on `COCalc`, is `OK` or:
+**Failure behaviour:** a `CommodityApproach` that is not `Simplified`,
+`Maturity ladder` or `Extended ladder`, blank included, stops the run, and
+`Checks` lists the parameter with *must be Simplified, Maturity ladder or
+Extended ladder*; a ladder under the Basel regime stops it with *must be
+Simplified under the Basel regime*. A regime that is not usable is read as
+Basel for this test. `co_position_status`, on `COCalc`, is `OK` or:
 
 - `INVALID: duplicate PositionID`
 - `INVALID: Book must be Trading or Non-trading`
@@ -574,10 +610,22 @@ commodity on `Buckets`.
 - `INVALID: Quantity must be >= 0 (Direction gives the sign)`
 - `INVALID: Spot price must be a number`
 - `INVALID: currency not in FX_Table`
+- `INVALID: Maturity date must be a date or blank`
+- `INVALID: Maturity date before AsOfDate`
+- `INVALID: Category must be Precious metals, Base metals, Agricultural products or Other`
+- `INVALID: Category differs from another row of the commodity`
+
+The two tests of the maturity date apply under a ladder only, and the two of
+the category under the extended ladder only.
 
 **Validation:** the test cases `illustrative-co-book`,
 `illustrative-co-matched-positions`, `illustrative-invalid-co-positions` and
-`illustrative-sample-commodities`. `illustrative-co-book` and two rows of
+`illustrative-sample-commodities` for the simplified approach;
+`illustrative-crr-co-maturity-ladder`, `illustrative-crr-co-extended-ladder`
+and `illustrative-invalid-crr-co-ladder-rows` for the ladders; and
+`illustrative-invalid-co-approach` and
+`illustrative-invalid-co-ladder-under-basel` for the approach.
+`illustrative-co-book` and two rows of
 `illustrative-invalid-co-positions` test the book: a non-trading book row is
 tested and calculated as a trading book one.
 Their expected values are `illustrative`: derived within the project, they
@@ -971,3 +1019,5 @@ rows of `CALC-09` in the [traceability table](VALIDATION_PLAN.md#traceability).
 | 2026-11-16 | The user converts derivatives into positions, classifies issuers and calculates option charges | The workbook is a calculator of the charges of MAR40 on positions already expressed as the chapter requires. What it does not decide is listed as a limit of each contract | [18](https://github.com/danielep71/K-FRTB-SSA/issues/18) |
 | 2026-11-21 | A position row has a book, and a blank book is the trading book. Under both regimes the non-trading book rows of `CALC-05` and `CALC-06` are calculated as trading book ones, at the value entered, and those of `CALC-03` and `CALC-04` are excluded, with a warning (`C17`); the book is tested after the PositionID, so an excluded row needs no other valid field. Article 495u is documented, not a parameter | Article 325(1) of the CRR, RBC25.28 and MAR12.6 put the foreign exchange and commodity risk of the non-trading book in the scope, and only that risk. `SRC-09` and `SRC-10` value those positions for the alternative approaches only, so the value entered is an assumption. An excluded row is out of the scope, not invalid. The workbook calculates Article 325(2) for every position, which is what Article 495u allows | [85](https://github.com/danielep71/K-FRTB-SSA/issues/85) |
 | 2026-12-07 | The illustrative contract `CALC-01` is removed, and the contract template keeps placeholders in its place | Every calculation of the workbook has its own contract, `CALC-02` onwards, and no test case cites `CALC-01` any more. Its ID is not reused | [149](https://github.com/danielep71/K-FRTB-SSA/issues/149) |
+| 2026-12-17 | Under a maturity ladder of Article 359 or 361 the bands are taken from the nearest, and the unmatched position of a band is matched against the open positions of opposite sign of the nearer bands, the oldest first | Article 359(4) defines the matched position between two bands, not the order of matching when several bands are open. MAR40.68 to MAR40.70, the Basel ladder the article follows, carry a residual position forward from the nearer bands to those further out. The order gives one result for a given set of positions | [161](https://github.com/danielep71/K-FRTB-SSA/issues/161) |
+| 2026-12-17 | The approach to commodities risk is a parameter, `CommodityApproach`, `Simplified` by default; the ladders are offered under the `CRR` regime only, and the netting of Article 359(2) is not applied | Article 355 gives the institution the choice among Articles 359, 360 and 361; MAR40 has no extended ladder, and its ladder is not supported. The netting of Article 359(2) is optional, and assigning each row to its own band can only raise the requirement | [161](https://github.com/danielep71/K-FRTB-SSA/issues/161) |

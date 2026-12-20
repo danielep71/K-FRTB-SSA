@@ -293,6 +293,31 @@ class PowerShellTest(unittest.TestCase):
         self.assertIn('$failure = "NOT-ENABLED"', self.script)
         self.assertIn("exit 4", self.script)
 
+    def test_a_picture_of_the_cover_is_saved_before_the_suites_run(self) -> None:
+        # Once the macros run, the script prints the sheet the workbook opened on and
+        # exports the Cover as PDF into the evidence folder, before the first suite
+        # writes its outputs; a failure of the export is printed and stops nothing.
+        probe = self.script.index("[void]$excel.Run($prefix + 'TEST_Harness.LastResult')")
+        opened = self.script.index('Write-Output ("EXCEL-OPENED-ON=" + $book.ActiveSheet.Name)')
+        export = self.script.index(f"$cover.ExportAsFixedFormat(0, (Join-Path $evidence "
+                                   f"'{excel_run.COVER_PICTURE}'))")
+        run = self.script.index(f"$excel.Run($prefix + 'TEST_Examples.{POLICY.entry_point}'")
+        self.assertLess(probe, opened)
+        self.assertLess(opened, export)
+        self.assertLess(export, run)
+        self.assertIn(f"$book.Worksheets.Item('{excel_run.COVER_SHEET}')", self.script)
+        block = self.script[opened:run]
+        self.assertIn('Write-Output ("EXCEL-COVER=FAILED; " + $_.Exception.Message)', block)
+        self.assertNotIn("$failure", block)
+
+    def test_the_cover_line_says_where_the_workbook_opened_and_the_picture_is(self) -> None:
+        self.assertEqual(excel_run.cover_line("EXCEL-OPENED-ON=Cover\nEXCEL-COVER=SAVED\n"),
+                         f"cover: opened on Cover; picture saved as {excel_run.COVER_PICTURE}: "
+                         "look at it")
+        self.assertEqual(excel_run.cover_line("EXCEL-OPENED-ON=Home\nEXCEL-COVER=FAILED; no\n"),
+                         "cover: opened on Home; no picture (FAILED; no)")
+        self.assertEqual(excel_run.cover_line(EXCEL_OUTPUT), "")
+
     def test_each_way_the_run_ends_has_its_exit_code(self) -> None:
         for code in excel_run.OUTCOME_BY_EXIT:
             if code:

@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import random
 import re
 import sys
 import zipfile
@@ -62,6 +63,7 @@ Sheet = Any
 Cell = Any
 
 DEFAULT_OUTPUT = "K-FRTB-SSA_Prototype.xlsx"
+ROOT = Path(__file__).resolve().parents[2]
 PRODUCT = "K-FRTB-SSA"
 REPOSITORY = "danielep71/K-FRTB-SSA"
 # The labels of the build stamp on the README sheet and the names of its cells.
@@ -88,8 +90,8 @@ LAD_F, LAD_L = 6, 6 + NFX * NBANDS - 1
 ZF, ZL = 6, 6 + NFX - 1
 ZT = ZL + 1
 
-# Sheet order: home, inputs, outputs, tests, readme.
-SHEET_ORDER = ["Home", "Params", "IRPositions", "EQPositions", "COPositions", "FXPositions", "OptionCharges", "Eligibility",
+# Sheet order: cover, home, inputs, outputs, tests, readme.
+SHEET_ORDER = ["Cover", "Home", "Params", "IRPositions", "EQPositions", "COPositions", "FXPositions", "OptionCharges", "Eligibility",
                "Results", "IR_Zones", "IR_Ladder", "Buckets", "IRCalc", "EQCalc", "COCalc", "FXCalc", "Checks", "TestCatalogue", "README"]
 
 # ---------------------------------------------------------------- styles
@@ -117,6 +119,25 @@ FIRST_OK_ROW_OF_KEY = ('SUMPRODUCT((UPPER($E$5:$E{r})=UPPER($E{r}))*($D$5:$D{r}=
 # True when a numeric cell is outside the serials Excel holds as dates.
 NOT_A_DATE = f"OR({{cell}}<1,{{cell}}>{DATE_SERIAL_MAX})"
 
+# The approaches to commodities risk that CommodityApproach offers, and the conditions under
+# which the workbook applies a maturity ladder: the CRR regime and a ladder named.
+CO_APPROACHES = ("Simplified", "Maturity ladder", "Extended ladder")
+CO_LADDER_ON = ('AND(UPPER(TRIM(Regime))="CRR",OR(UPPER(TRIM(CommodityApproach))="MATURITY LADDER",'
+                'UPPER(TRIM(CommodityApproach))="EXTENDED LADDER"))')
+CO_EXTENDED_ON = 'AND(UPPER(TRIM(Regime))="CRR",UPPER(TRIM(CommodityApproach))="EXTENDED LADDER")'
+# The maturity bands of Table 1 of Article 359(1): the upper limit of each band but the last,
+# in years, inclusive, and the label of each band.
+CO_BAND_LIMITS = ("1/12", "0.25", "0.5", "1", "2", "3")
+CO_BAND_LABELS = ("1 month or less", "1 to 3 months", "3 to 6 months", "6 to 12 months", "1 to 2 years",
+                  "2 to 3 years", "over 3 years")
+NCOBANDS = len(CO_BAND_LABELS)
+# The categories of Table 2 of Article 361, as COPositions offers them, with the suffix of the
+# names of their rates on Params.
+CO_CATEGORIES = (("Precious metals", "Precious"), ("Base metals", "Base"),
+                 ("Agricultural products", "Agricultural"), ("Other", "Other"))
+CO_CATEGORY_REASON = ("INVALID: Category must be " + ", ".join(c for c, _ in CO_CATEGORIES[:-1])
+                      + " or " + CO_CATEGORIES[-1][0])
+
 # The created and modified elements of docProps/core.xml.
 CORE_TIME = re.compile(rb"(<dcterms:(?:created|modified)[^>]*>)([^<]*)(</dcterms:(?:created|modified)>)")
 
@@ -140,6 +161,7 @@ class Context:
     eq: Block = Block(0, 0, 0)      # equity table on Buckets
     co: Block = Block(0, 0, 0)      # commodity table on Buckets
     fx: Block = Block(0, 0, 0)      # FX table on Buckets
+    ladder: Block = Block(0, 0, 0)  # commodity maturity ladders on Buckets
     rule_last: int = 0              # last rule row on Checks
     findings: int = 0               # row of the findings section on Checks
 
@@ -442,6 +464,185 @@ def SUMR(sh: str) -> str:
 
 
 # =================================================================== Home
+# ================================================================= Cover
+# The texts of the status line that the Cover reads: the STATUS_ constants of M_Main and the
+# words of the line of a run (tests/test_prototype.py keeps them equal to M_Main).
+STATUS_EMPTY, STATUS_FAILED, STATUS_OUTDATED = "Not calculated: run RunSSA.", "FAILED: ", "OUTDATED: "
+STATUS_RUN, STATUS_FAILED_RUN = " Run ", "the run of "
+# The layout of the Cover: the columns of the text block, the columns and rows of the mosaic,
+# the height of every row, and the seed that draws the mosaic.
+COVER_ROWS, COVER_ROW_HEIGHT = 29, 16.5
+COVER_MOSAIC_FIRST, COVER_MOSAIC_COLUMNS, COVER_MOSAIC_WIDTH = CI("F"), 24, 3.1
+COVER_SEED = 198
+# The rows of the status block, of the links and of the notice and footer.
+COVER_STATUS_FIRST, COVER_LINKS_FIRST, COVER_NOTICE, COVER_FOOTER = 11, 21, 26, 28
+COVER_LINKS = (("Home", "Start here: Home", "How to use it, every sheet"),
+               ("Results", "Results", "Requirement by risk class, RWA"),
+               ("Checks", "Checks", "Errors and rejected rows"),
+               ("README", "README", "Methodology and limitations"))
+
+
+def version() -> str:
+    """The version of the repository, from VERSION."""
+    return (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+
+
+def mix(first: str, second: str, share: float) -> str:
+    """The colour share of the way from first to second, as RRGGBB."""
+    channels = (round(int(first[k:k + 2], 16) * (1 - share) + int(second[k:k + 2], 16) * share)
+                for k in (0, 2, 4))
+    return "".join(f"{c:02X}" for c in channels)
+
+
+# The shades of the mosaic, from light to dark: white towards BAND2, then BAND2 towards NAVY.
+MOSAIC_SHADES = (*(mix("FFFFFF", BAND2, a) for a in (0.12, 0.3, 0.5, 0.72, 0.88)), BAND2,
+                 mix(BAND2, NAVY, 0.5), NAVY)
+
+
+def mosaic(rows: int, columns: int, seed: int) -> list[list[int | None]]:
+    """The shade of each cell of the mosaic, None for a cell left empty. The shade darkens from
+    left to right; the cells thin out towards the edges, most towards the left, where the
+    mosaic opens behind the text block. random.Random(seed) draws it, so it never changes."""
+    draw = random.Random(seed)
+    top = len(MOSAIC_SHADES) - 1
+    cells: list[list[int | None]] = []
+    for r in range(rows):
+        row: list[int | None] = []
+        for c in range(columns):
+            across = c / (columns - 1)
+            edge = min(across / 0.45, (columns - 1 - c) / 2.5, (r + 0.5) / 3.0, (rows - 0.5 - r) / 3.0, 1.0)
+            filled, jitter = draw.random(), draw.random()
+            shade = max(0, min(top, round(across * top + (jitter - 0.5) * 3)))
+            row.append(shade if filled < 0.08 + 0.92 * edge ** 1.3 else None)
+        cells.append(row)
+    return cells
+
+
+def status_text(cell: str) -> str:
+    """The Results line of the status block: what the status line says of the last run."""
+    return (f'IF(OR(TRIM({cell})="",{cell}="{STATUS_EMPTY}"),"No run yet",'
+            f'IF(LEFT({cell},{len(STATUS_OUTDATED)})="{STATUS_OUTDATED}","Outdated",'
+            f'IF(LEFT({cell},{len(STATUS_FAILED)})="{STATUS_FAILED}","Failed","Current")))')
+
+
+def run_time(cell: str) -> str:
+    """The Last run line of the status block: the time the status line gives, of a run or of
+    a failed run."""
+    return (f'IF(LEFT({cell},{len(STATUS_FAILED)})="{STATUS_FAILED}",'
+            f'IFERROR(MID({cell},FIND("{STATUS_FAILED_RUN}",{cell})+{len(STATUS_FAILED_RUN)},19),"No run yet"),'
+            f'IFERROR(MID({cell},FIND("{STATUS_RUN}",{cell})+{len(STATUS_RUN)},19),"No run yet"))')
+
+
+def build_cover(ctx: Context) -> None:
+    """The first sheet: what the workbook is, the status of its last run, links, a notice for a
+    reader without macros and, right of them, a mosaic of filled cells."""
+    wb, template = ctx.wb, ctx.template
+    ws = wb.create_sheet("Cover")
+    ws.sheet_properties.tabColor = "FF" + TAB["home"]
+    ws.sheet_view.showGridLines = False
+    ws.sheet_view.showRowColHeaders = False
+    ws.sheet_view.zoomScale = 100
+    for col, width in (("A", 2.7), ("B", 24), ("C", 24), ("D", 9), ("E", 3)):
+        ws.column_dimensions[col].width = width
+    for c in range(COVER_MOSAIC_FIRST, COVER_MOSAIC_FIRST + COVER_MOSAIC_COLUMNS):
+        ws.column_dimensions[COL(c)].width = COVER_MOSAIC_WIDTH
+    for r in range(1, COVER_ROWS + 1):
+        ws.row_dimensions[r].height = COVER_ROW_HEIGHT
+    last = COL(COVER_MOSAIC_FIRST + COVER_MOSAIC_COLUMNS - 1)
+    left = Alignment(horizontal="left", vertical="center", wrap_text=True)
+
+    def text(ref: str, value: str, size: float, colour: str, bold: bool = False, italic: bool = False,
+             merge: str | None = None) -> Cell:
+        cell = ws[ref]
+        cell.value = value
+        cell.font = font(size, b=bold, i=italic, color=colour)
+        cell.alignment = left
+        if merge:
+            ws.merge_cells(merge)
+        return cell
+
+    # The text block.
+    text("B2", f"{PRODUCT} · VERSION {version()}", 9, BAND2, bold=True)
+    text("B3", PRODUCT, 28, NAVY, bold=True, merge="B3:D4")
+    text("B5", "Market risk own funds requirement under the simplified standardised approach", 12, "404040",
+         merge="B5:D6")
+    text("B7", "Basel MAR40 (default) and CRR Article 325(2), from positions to RWA", 10, GREY_TXT, italic=True,
+         merge="B7:D8")
+    rule = Border(bottom=Side(style="medium", color="FF" + NAVY))
+    dashed = Border(bottom=Side(style="dashed", color="FFBFBFBF"))
+
+    def heading(row: int, label: str) -> None:
+        text(f"B{row}", label, 9, BAND2, bold=True)
+        for col in "BCD":
+            ws[f"{col}{row}"].border = rule
+
+    # The status block: formulas only, so that it works with macros disabled.
+    heading(COVER_STATUS_FIRST - 1, "STATUS")
+    status = "Results_Status"
+    lines = [
+        ("Reporting date", '=IF(TRIM(AsOfDate)="","Not set",AsOfDate)', NF_DATE, None),
+        ("Reporting currency", '=IF(TRIM(ReportingCcy)="","Not set",ReportingCcy)', "@", None),
+        ("Regime", '=IF(UPPER(TRIM(Regime))="CRR","CRR",IF(UPPER(TRIM(Regime))="BASEL","Basel",Regime))', "@", None),
+        ("Last run", "=" + run_time(status) if template else "Not applicable: live formulas", "@", None),
+        ("Results", "=" + status_text(status) if template else '="Current"', "@", None),
+        ("Own funds requirement", '=IF(ISNUMBER(SSA_Requirement),SSA_Requirement,"–")', NF_AMT,
+         '=IF(ISNUMBER(SSA_Requirement),ReportingCcy,"")'),
+        ("RWA", '=IF(ISNUMBER(SSA_RWA),SSA_RWA,"–")', NF_AMT, '=IF(ISNUMBER(SSA_RWA),ReportingCcy,"")'),
+        ("Errors on Checks", '=IF(ISNUMBER(Checks_Errors),Checks_Errors,"–")', "0", None),
+    ]
+    for k, (label, formula, number, unit) in enumerate(lines):
+        row = COVER_STATUS_FIRST + k
+        text(f"B{row}", label, 10, "404040")
+        value = text(f"C{row}", formula, 10, NAVY, bold=True)
+        value.number_format = number
+        if unit:
+            text(f"D{row}", unit, 9, GREY_TXT)
+        for col in "BCD":
+            ws[f"{col}{row}"].border = dashed
+    results = f"$C${COVER_STATUS_FIRST + 4}"
+    ws.conditional_formatting.add(results, FormulaRule(formula=[f'OR({results}="Outdated",{results}="Failed")'], **RED))
+    ws.conditional_formatting.add(results, FormulaRule(formula=[f'{results}="Current"'], **GREEN))
+    name(wb, "Cover_Status", f"Cover!$C${COVER_STATUS_FIRST}:$C${COVER_STATUS_FIRST + len(lines) - 1}")
+
+    # The links, which work without macros.
+    heading(COVER_LINKS_FIRST - 1, "GO TO")
+    for k, (sheet, label, note) in enumerate(COVER_LINKS):
+        row = COVER_LINKS_FIRST + k
+        link(ws, f"B{row}", sheet, label)
+        ws[f"B{row}"].font = font(10, b=k == 0, color=LINK)
+        text(f"C{row}", note, 9, GREY_TXT, merge=f"C{row}:D{row}")
+
+    # The notice for a reader without macros: the VBA hides it at open and shows it in every
+    # saved file. The prototype has no macros.
+    notice = text(f"B{COVER_NOTICE}",
+                  "Macros are disabled: the workbook can be read and every link works, but RunSSA, ClearOutputs "
+                  "and CheckStatus need macros." if template else
+                  "Macro-free prototype: every figure is a live formula and nothing needs macros.",
+                  9, "9C5700", merge=f"B{COVER_NOTICE}:D{COVER_NOTICE + 1}")
+    notice.fill = fill("FFEB9C")
+    name(wb, "Cover_Notice", f"Cover!$B${COVER_NOTICE}")
+
+    # The footer: the entity and the classification set on Params.
+    text(f"B{COVER_FOOTER}",
+         '=IF(AND(TRIM(Entity)="",TRIM(Classification)=""),"Entity and classification: set them on Params.",'
+         'TRIM(Entity)&IF(AND(TRIM(Entity)<>"",TRIM(Classification)<>"")," · ","")&TRIM(Classification))',
+         9, GREY_TXT, merge=f"B{COVER_FOOTER}:D{COVER_FOOTER}")
+
+    # The mosaic: cell fills only, drawn from a fixed seed.
+    for r, shades in enumerate(mosaic(COVER_ROWS, COVER_MOSAIC_COLUMNS, COVER_SEED), 1):
+        for c, shade in enumerate(shades, COVER_MOSAIC_FIRST):
+            if shade is not None:
+                ws.cell(r, c).fill = fill(MOSAIC_SHADES[shade])
+
+    # One landscape page, centred.
+    ws.print_area = f"A1:{last}{COVER_ROWS}"
+    ws.page_setup.orientation = "landscape"
+    ws.page_setup.fitToWidth = ws.page_setup.fitToHeight = 1
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.print_options.horizontalCentered = True
+    ws.print_options.verticalCentered = True
+
+
 def build_home_frame(ctx: Context) -> None:
     """Create the Home sheet first; fill_home writes its content last."""
     new_sheet(ctx.wb, "Home", "Home", "", "E", "home", {"C": 30, "D": 130, "E": 4.8}, 33.95)
@@ -458,7 +659,8 @@ def build_params(ctx: Context) -> None:
     ctx.param_last = params_list(ctx.wb, ws)
     ws.conditional_formatting.add(f"H6:H{ctx.param_last}", CellIsRule(operator="equal", formula=['"CHANGED"'], **AMBER))
     ws.freeze_panes = "A6"
-    r = params_sr_table(ctx.wb, ws, ctx.param_last + 2)
+    r = params_identity(ctx.wb, ws, ctx.param_last + 2)
+    r = params_sr_table(ctx.wb, ws, r)
     r = params_ladder(ctx.wb, ws, r)
     params_fx_table(ctx.wb, ws, r)
 
@@ -509,6 +711,19 @@ def params_list(wb: Book, ws: Sheet) -> int:
          "derogation", 0.05, "const", NF_PCT, "CRR Art. 94(1)", 0.05),
         ("EligibilityCap94", "CRR: amount that the size of the business may not exceed, small trading book derogation (EUR)",
          50_000_000, "const", NF_AMT, "CRR Art. 94(1)", 50_000_000),
+        ("CommodityApproach", "CRR: commodities risk by the Simplified approach (Art. 360), the Maturity ladder (Art. 359) "
+         "or the Extended ladder (Art. 361); Simplified under Basel", "Simplified", "input", "@", "CRR Art. 355", None),
+        ("COMSpreadRate", "CRR maturity ladder: spread rate on the matched positions of each band", 0.015, "const", NF_PCT,
+         "CRR Art. 359(1) Table 1", 0.015),
+        ("COMCarryRate", "CRR maturity ladder: carry rate per band into which a matched position is carried", 0.006, "const",
+         NF_PCT, "CRR Art. 359(5)(b)", 0.006),
+        ("COMOutrightRate", "CRR maturity ladder: outright rate on the residual unmatched position", 0.15, "const", NF_PCT,
+         "CRR Art. 359(5)(c)", 0.15),
+        *[(f"COM{kind}{suffix}", f"CRR extended ladder: {kind.lower()} rate, {category.lower()}", rate, "const", NF_PCT,
+           "CRR Art. 361 Table 2", rate)
+          for kind, rates in (("Spread", (0.010, 0.012, 0.015, 0.015)), ("Carry", (0.003, 0.005, 0.006, 0.006)),
+                              ("Outright", (0.08, 0.10, 0.12, 0.15)))
+          for (category, suffix), rate in zip(CO_CATEGORIES, rates)],
     ]
     r = 6
     for code, desc, val, kind, nf, ref, mar in params:
@@ -523,8 +738,25 @@ def params_list(wb: Book, ws: Sheet) -> int:
         ws.row_dimensions[r].height = 20.1
         if code == "Regime":
             dv_list(ws, f"E{r}", '"Basel,CRR"')
+        if code == "CommodityApproach":
+            dv_list(ws, f"E{r}", '"' + ",".join(CO_APPROACHES) + '"')
         r += 1
     return r - 1
+
+
+def params_identity(wb: Book, ws: Sheet, r: int) -> int:
+    """The entity and the classification that the Cover shows, below the parameter list: they
+    are not read by the calculation. Return the row two below the table."""
+    header(ws, r, "C", ["Code", "Description", "Value"], "input", 12, 30, 2)
+    for k, (code, desc) in enumerate((("Entity", "Optional: the entity the workbook reports for, shown on the Cover"),
+                                      ("Classification", "Optional: the classification of the file, shown on the Cover"))):
+        row = r + 1 + k
+        put(ws, f"C{row}", code, b=True, kind=None, sz=10)
+        put(ws, f"D{row}", desc, kind=None)
+        put(ws, f"E{row}", None, "@", "input", align="center")
+        name(wb, code, f"Params!$E${row}")
+        ws.row_dimensions[row].height = 20.1
+    return r + 4
 
 
 def params_sr_table(wb: Book, ws: Sheet, r: int) -> int:
@@ -678,15 +910,16 @@ def build_co_positions(ctx: Context) -> None:
     input_sheet(
         ctx.wb, "COPositions", "Commodity positions",
         "One row per commodity position, delta-equivalent for derivatives (MAR40.64-40.73). Value = quantity x spot price, "
-        "converted at the FX table. Positions with the same commodity name net. The maturity date is kept for the "
-        "maturity-ladder approach, which this prototype does not implement. A Non-trading row is calculated as a trading book one.",
+        "converted at the FX table. Positions with the same commodity name net. The maturity date and the category are "
+        "read under the CRR by a maturity ladder (Art. 359, 361): a blank date is a physical stock. A Non-trading row is "
+        "calculated as a trading book one.",
         [("PositionID", 15.6), ("Portfolio", 14.6), ("Commodity", 18.6), ("Direction", 9.6), ("Quantity", 12.6),
          ("Unit", 8.6), ("Spot price (ccy per unit)", 12.6), ("Currency", 9.6), ("Maturity date", 12.6), ("Book", 12.6),
-         ("Comment", 40)],
-        [with_book(p) for p in D.CO], "M",
-        {"F": '"Long,Short"', "J": "=FX_Ccy", "L": BOOKS},
+         ("Category", 18.6), ("Comment", 40)],
+        [[*p[:9], None, *p[9:]] for p in D.CO], "N",
+        {"F": '"Long,Short"', "J": "=FX_Ccy", "L": BOOKS, "M": '"' + ",".join(c for c, _ in CO_CATEGORIES) + '"'},
         {"C": "@", "D": "@", "E": "@", "F": "@", "G": "#,##0.##", "H": "@", "I": "#,##0.00", "J": "@", "K": NF_DATE, "L": "@",
-         "M": "@"})
+         "M": "@", "N": "@"})
 
 
 def build_fx_positions(ctx: Context) -> None:
@@ -1045,14 +1278,14 @@ def build_co_calc(ctx: Context) -> None:
         'IF(COPositions!G{r}<0,"INVALID: Quantity must be >= 0 (Direction gives the sign)",'
         'IF(NOT(ISNUMBER(COPositions!I{r})),"INVALID: Spot price must be a number",'
         'IF(OR(' + no_currency(co_currency) + ',UPPER(' + co_currency + ')=GoldCode),"INVALID: currency not in FX_Table",'
-        '"OK")))))))))' + book_close)
+        + co_ladder_tests() + ')' * 13 + book_close)
     calc_sheet(
         ctx.wb, "COCalc", "Commodity position calculation",
         "Per COPositions row: value at spot in reporting currency. Aggregation per commodity (net and gross) is on Buckets.",
         [("PositionID", 15.6, "@"), ("Status", 30.6, "@"), ("Commodity", 18.6, "@"), ("FX rate", 9.6, NF_RATE),
          ("Signed value (rep ccy)", 15.6, NF_AMT), ("Gross value (rep ccy)", 15.6, NF_AMT), ("Commodity #", 9.6, "0"),
-         ("Error #", 6.6, "0")],
-        "J",
+         ("Error #", 6.6, "0"), ("Band", 6.6, "0"), ("Category", 18.6, "@")],
+        "L",
         ['=' + text("COPositions!C{r}"),
          co_status,
          '=IF($C{r}="","",UPPER(' + text("COPositions!E{r}") + '))',
@@ -1060,7 +1293,51 @@ def build_co_calc(ctx: Context) -> None:
          '=IF($D{r}="OK",IF(' + text("COPositions!F{r}") + '="Long",1,-1)*COPositions!G{r}*COPositions!I{r}*$F{r},0)',
          '=ABS($G{r})',
          '=IF($D{r}<>"OK","",IF(' + FIRST_OK_ROW_OF_KEY + '=1,MAX($I$4:$I{p})+1,""))',
-         '=IF(LEFT($D{r},7)="INVALID",COUNTIF($D$5:$D{r},"INVALID*"),"")'])
+         '=IF(LEFT($D{r},7)="INVALID",COUNTIF($D$5:$D{r},"INVALID*"),"")',
+         '=IF(AND($D{r}="OK",' + CO_LADDER_ON + '),' + co_band("COPositions!K{r}") + ',"")',
+         '=IF($C{r}="","",IF(AND(' + CO_EXTENDED_ON + ',' + co_listed_category() + '),UPPER('
+         + text("COPositions!M{r}") + '),""))'])
+
+
+def co_band(cell: str) -> str:
+    """The maturity band of Article 359(1) of a Maturity date cell: 1 when it is blank, a physical stock."""
+    term = f"({cell}-AsOfDate)/DaysPerYear"
+    return f'IF({text(cell)}="",1,1+' + "+".join(f"({term}>{limit})" for limit in CO_BAND_LIMITS) + ")"
+
+
+def co_listed_category() -> str:
+    """TRUE when the Category of a COPositions row is one of Table 2 of Article 361."""
+    return "OR(" + ",".join(f'{text("COPositions!M{r}")}="{c}"' for c, _ in CO_CATEGORIES) + ")"
+
+
+def co_ladder_tests() -> str:
+    """The tests of a commodity row under a maturity ladder, after the currency, and its OK, in five
+    brackets that the caller closes: a Maturity date that is neither blank nor a date, or before
+    AsOfDate; under the extended ladder a Category not of Table 2 of Article 361, or a commodity
+    whose rows give more than one category."""
+    maturity, category = "COPositions!K{r}", text("COPositions!M{r}")
+    # 2 when the date is not a date, 1 when it is before AsOfDate, else 0.
+    date_code = (f'IF(NOT(ISNUMBER({maturity})),2,IF({NOT_A_DATE.format(cell=maturity)},2,'
+                 f'IF({maturity}<AsOfDate,1,0)))')
+    dated = f'AND({CO_LADDER_ON},{text(maturity)}<>"",{date_code}'
+    listed_category = co_listed_category()
+    # Column L gives the category of every row with one of Table 2, whatever its status and order.
+    differs = (f'SUMPRODUCT(($E${FIRST}:$E${LAST}=$E{{r}})*($L${FIRST}:$L${LAST}<>"")'
+               f'*($L${FIRST}:$L${LAST}<>UPPER({category})))>0')
+    return (f'IF({dated}=2),"INVALID: Maturity date must be a date or blank",'
+            f'IF({dated}=1),"INVALID: Maturity date before AsOfDate",'
+            f'IF(AND({CO_EXTENDED_ON},NOT({listed_category})),"{CO_CATEGORY_REASON}",'
+            f'IF(AND({CO_EXTENDED_ON},{differs}),"INVALID: Category differs from another row of the commodity",'
+            '"OK"')
+
+
+def co_rate(kind: str, commodity: str) -> str:
+    """The rate of a kind, Spread, Carry or Outright, of commodity number commodity under the ladder in use:
+    by the category of its first OK row under the extended ladder, of Article 359 otherwise."""
+    category = f'INDEX({CC("L")},MATCH({commodity},{CC("I")},0))'
+    by_category = "".join(f'IF({category}="{c.upper()}",COM{kind}{suffix},' for c, suffix in CO_CATEGORIES[:-1])
+    return (f"IF({CO_EXTENDED_ON},{by_category}COM{kind}{CO_CATEGORIES[-1][1]}"
+            + ")" * (len(CO_CATEGORIES) - 1) + f",COM{kind}Rate)")
 
 
 def build_fx_calc(ctx: Context) -> None:
@@ -1202,6 +1479,7 @@ def build_buckets(ctx: Context) -> None:
     ctx.eq = buckets_equity(ctx.wb, ws)
     ctx.co = buckets_commodities(ctx.wb, ws, ctx.eq.total + 3)
     ctx.fx = buckets_fx(ctx.wb, ws, ctx.co.total + 3)
+    ctx.ladder = buckets_ladders(ctx.wb, ws, ctx.fx.total + 6, ctx.co)
     ws.conditional_formatting.add(f"C{ctx.fx.first}:K{ctx.fx.last}",
                                   FormulaRule(formula=[f'$E{ctx.fx.first}="Reporting ccy"'], font=Font(color="FFBFBFBF")))
     ws.freeze_panes = "A5"
@@ -1245,9 +1523,11 @@ def buckets_equity(wb: Book, ws: Sheet) -> Block:
 
 
 def buckets_commodities(wb: Book, ws: Sheet, CS: int) -> Block:
-    section(ws, CS, "Commodities by commodity (simplified approach)", "C", "L")
+    section(ws, CS, "Commodities by commodity (simplified approach; under the CRR, a maturity ladder if Params names one)",
+            "C", "L")
     header(ws, CS + 1, "C", ["#", "Commodity", "Positions", "Long (rep ccy)", "Short (rep ccy)", "Net position",
-                             "Gross position", "Directional (15% of |net|)", "Gross charge (3%)", "Total"],
+                             "Gross position", "Directional (15% of |net|) or outright",
+                             "Gross charge (3%) or spread and carry", "Total"],
            "output", 11, 42, 2)
     CO_F, CO_L = CS + 2, CS + 2 + NBKT - 1
     name(wb, "Buckets_CO_Header", f"Buckets!$C${CS + 1}")
@@ -1262,8 +1542,8 @@ def buckets_commodities(wb: Book, ws: Sheet, CS: int) -> Block:
             "G": f'=IF($D{rr}="","",-{sum_where(CC("G"), commodity, negative(CC("G")))})',
             "H": f'=IF($D{rr}="","",$F{rr}-$G{rr})',
             "I": f'=IF($D{rr}="","",{sum_where(CC("H"), commodity, ok(CC("D")))})',
-            "J": f'=IF($D{rr}="","",COMDirectionalRate*ABS($H{rr}))',
-            "K": f'=IF($D{rr}="","",COMGrossRate*$I{rr})',
+            "J": f'=IF($D{rr}="","",IF({CO_LADDER_ON},{co_rate("Outright", str(i + 1))},COMDirectionalRate)*ABS($H{rr}))',
+            "K": f'=IF($D{rr}="","",IF({CO_LADDER_ON},{co_ladder_charges(CS, i + 1)},COMGrossRate*$I{rr}))',
             "L": f'=IF($D{rr}="","",$J{rr}+$K{rr})'}
         for cl, v in f.items():
             put(ws, f"{cl}{rr}", v, {"C": "0", "D": "@", "E": "0"}.get(cl, NF_AMT), "calc",
@@ -1277,6 +1557,75 @@ def buckets_commodities(wb: Book, ws: Sheet, CS: int) -> Block:
     name(wb, "CO_Directional", f"Buckets!$J${CO_T}")
     name(wb, "CO_Gross", f"Buckets!$K${CO_T}")
     return Block(CO_F, CO_L, CO_T)
+
+
+def co_ladder_rows(CS: int) -> tuple[int, int]:
+    """The first and last row of the maturity ladders on Buckets, from the first row of the commodity table:
+    below it, the FX table, its total and its two summary rows, and three rows above the ladders' header."""
+    first = CS + 2 + NBKT + 3 + 2 + NFX + 6 + 2
+    return first, first + NBKT * NCOBANDS - 1
+
+
+def co_ladder_charges(CS: int, commodity: int) -> str:
+    """The spread and carry charges of the ladder of commodity number commodity."""
+    first, last = co_ladder_rows(CS)
+    rows = f"$C${first}:$C${last}"
+    return (f"SUMPRODUCT(({rows}={commodity})*1,$J${first}:$J${last})"
+            f"+SUMPRODUCT(({rows}={commodity})*1,$L${first}:$L${last})")
+
+
+def buckets_ladders(wb: Book, ws: Sheet, LS: int, co: Block) -> Block:
+    """The maturity ladder of each commodity of the commodity table, Articles 359 and 361 of the CRR,
+    from row LS: one row per maturity band, filled when the CRR regime and a ladder apply.
+
+    The bands are matched from the nearest: the position carried into a band and matched there or
+    further out is the lesser of the unmatched position of the bands before it, which a nearer band
+    keeps when one of opposite sign follows it, and the unmatched positions of opposite sign from the
+    band on."""
+    section(ws, LS, "Commodity maturity ladders (CRR Art. 359; Art. 361 with the rates of the category)", "C", "L")
+    header(ws, LS + 1, "C", ["#", "Commodity", "Band", "Long (rep ccy)", "Short (rep ccy)", "Matched in the band",
+                             "Unmatched in the band", "Spread charge", "Carried into the band and matched",
+                             "Carry charge"], "output", 11, 42, 2)
+    name(wb, "Buckets_COL_Header", f"Buckets!$C${LS + 1}")
+    LF = LS + 2
+    assert (LF, LF + NBKT * NCOBANDS - 1) == co_ladder_rows(co.first - 2)
+    commodity_rows = same(CC("E"), "$D{rr}")
+    for i in range(NBKT):
+        top, bottom = LF + NCOBANDS * i, LF + NCOBANDS * (i + 1) - 1
+        for b in range(1, NCOBANDS + 1):
+            rr = top + b - 1
+            in_band = f'({CC("K")}={b})'
+            conditions = (commodity_rows.replace("{rr}", str(rr)), ok(CC("D")), in_band)
+            carried = ("0" if b == 1 else
+                       f'MIN(ABS(SUM($I${top}:$I{rr - 1})),IF(SUM($I${top}:$I{rr - 1})>0,'
+                       f'-SUMIF($I{rr}:$I${bottom},"<0"),SUMIF($I{rr}:$I${bottom},">0")))')
+            f: dict[str, str] = {
+                "C": f'=IF($D{rr}="","",{i + 1})',
+                "D": f'=IF(AND({CO_LADDER_ON},$D${co.first + i}<>""),$D${co.first + i},"")',
+                "E": f'=IF($D{rr}="","",{b})',
+                "F": f'=IF($D{rr}="","",{sum_where(CC("G"), *conditions, positive(CC("G")))})',
+                "G": f'=IF($D{rr}="","",-{sum_where(CC("G"), *conditions, negative(CC("G")))})',
+                "H": f'=IF($D{rr}="","",MIN($F{rr},$G{rr}))',
+                "I": f'=IF($D{rr}="","",$F{rr}-$G{rr})',
+                "J": f'=IF($D{rr}="","",{co_rate("Spread", str(i + 1))}*2*$H{rr})',
+                "K": f'=IF($D{rr}="","",{carried})',
+                "L": f'=IF($D{rr}="","",{co_rate("Carry", str(i + 1))}*$K{rr})'}
+            for cl, v in f.items():
+                put(ws, f"{cl}{rr}", v, {"C": "0", "D": "@", "E": "0"}.get(cl, NF_AMT), "calc",
+                    align="center" if cl in ("C", "E") else None)
+    LL = LF + NBKT * NCOBANDS - 1
+    LT = LL + 1
+    put(ws, f"C{LT}", None, None, "total")
+    put(ws, f"D{LT}", "Total maturity ladders", None, "total")
+    put(ws, f"E{LT}", None, None, "total")
+    for cl in "FGHIJKL":
+        put(ws, f"{cl}{LT}", f"=SUM({cl}{LF}:{cl}{LL})" if cl != "I" else None, NF_AMT, "total")
+    name(wb, "CO_Spread", f"Buckets!$J${LT}")
+    name(wb, "CO_Carry", f"Buckets!$L${LT}")
+    put(ws, f"D{LT + 1}", "Bands of Art. 359(1) Table 1: " + "; ".join(f"{b} {lab}" for b, lab in
+        enumerate(CO_BAND_LABELS, start=1)) + ". The outright charge on the residual unmatched position, the net "
+        "position, is the directional column of the commodity table.", None, None, color=GREY_TXT)
+    return Block(LF, LL, LT)
 
 
 def buckets_fx(wb: Book, ws: Sheet, FS: int) -> Block:
@@ -1408,8 +1757,9 @@ def results_classes(ws: Sheet) -> None:
          "=OptionsIR", "=ScalingIR", "IRCalc", "MAR40.4-40.40"),
         ("Equity", "Specific (single names); general per market; other = index 2%", "=EQ_Specific", "=EQ_General",
          "=EQ_Index", "=OptionsEQ", "=ScalingEQ", "EQCalc", "MAR40.41-40.50"),
-        ("Commodity", "General = 15% directional; other = 3% gross", 0, "=CO_Directional", "=CO_Gross",
-         "=OptionsCO", "=ScalingCO", "COCalc", "MAR40.64-40.73"),
+        ("Commodity", "General = 15% directional, or the outright charge of a CRR maturity ladder; other = 3% gross, "
+         "or its spread and carry charges", 0, "=CO_Directional", "=CO_Gross",
+         "=OptionsCO", "=ScalingCO", "COCalc", "MAR40.64-40.73; CRR Art. 359-361"),
         ("Foreign exchange", "8% of the overall net open position incl. gold", 0, "=FX_Charge", 0, "=OptionsFX",
          "=ScalingFX", "FXCalc", "MAR40.53-40.61"),
     ]
@@ -1623,6 +1973,9 @@ def build_readme(ctx: Context) -> None:
     r = 5
     section(ws, r, "How to use", "C", "D")
     r = text_block(ws, r + 1, [
+        ("Cover", "The first sheet: the reporting date, currency and regime, the last run and whether its results are "
+         "current, the requirement, the RWA and the errors on Checks, with links. Its status block is made of formulas "
+         "and works without macros. Entity and Classification on Params fill its footer."),
         ("1. Parameters", "Params: reporting date, reporting currency and FX rates (yellow). The grey cells are MAR40 constants; "
          "changing one makes the run a what-if, flagged on Checks."),
         ("2. Positions", "IRPositions, EQPositions, COPositions and FXPositions: one row per position, up to 500 per sheet. "
@@ -1743,6 +2096,7 @@ def fill_home(ctx: Context) -> None:
     r += 1
     section(home, r, "Sheets", "C", "D")
     sheet_desc = [
+        ("Cover", "Reference. What the file is, the status of the last run, the requirement and links."),
         ("Params", "Inputs. Reporting date, currency, MAR40 constants, specific-risk table, time bands and FX rates."),
         ("IRPositions", "Inputs. Debt positions and interest rate derivative legs."),
         ("EQPositions", "Inputs. Equity and index positions."),
@@ -1938,6 +2292,7 @@ def assemble(template: bool) -> Book:
     ctx = Context(wb, template)
     # The order of the calls is the order in which openpyxl numbers styles,
     # strings and names: keep it.
+    build_cover(ctx)
     build_home_frame(ctx)
     build_params(ctx)
     build_ir_positions(ctx)

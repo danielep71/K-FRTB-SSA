@@ -11,14 +11,16 @@ to DS-09), the option charges (DS-10) and the months of the size of the
 business (DS-11). Every parameter has its reference value, which the
 Parameters table of the contracts traces to SRC-02, or to SRC-04 and SRC-06
 for those of the CRR regime, but those a fixture sets under "parameters": the
-regime and the total own funds. Under the CRR regime it applies the rules of
-the contracts that name it: the categories of Article 336 (CALC-02), 150%
-between zones 1 and 3 (CALC-03), no charge on an index (CALC-04), the de
-minimis of Article 351 (CALC-06) and the transitional multiplier of Article
-495s(2) (CALC-08). A regime that is neither Basel nor CRR, or total own funds
-that are not a number greater than 0 under the CRR, stops the run: derive()
-then gives the status line of the run only, as the contracts' Failure
-behaviour states it.
+regime, the total own funds and the approach to commodities risk. Under the
+CRR regime it applies the rules of the contracts that name it: the categories
+of Article 336 (CALC-02), 150% between zones 1 and 3 (CALC-03), no charge on
+an index (CALC-04), the maturity ladders of Articles 359 and 361 when the
+approach names one (CALC-05), the de minimis of Article 351 (CALC-06) and the
+transitional multiplier of Article 495s(2) (CALC-08). A regime that is neither
+Basel nor CRR, total own funds that are not a number greater than 0 under the
+CRR, or an approach to commodities risk that is not one of the three, or is a
+ladder under the Basel regime, stops the run: derive() then gives the status
+line of the run only, as the contracts' Failure behaviour states it.
 
 eligibility() derives CALC-09, the eligibility under the CRR, from the rows of
 the Eligibility sheet and the regime; derive() calls it for a fixture of
@@ -49,6 +51,20 @@ ZONES_1_AND_3 = 1.00
 EQ_SPECIFIC, EQ_INDEX, EQ_GENERAL = 0.08, 0.02, 0.08
 FX_RATE = 0.08
 CO_DIRECTIONAL, CO_GROSS = 0.15, 0.03
+# The approaches to commodities risk that the CommodityApproach parameter accepts, as codes: the
+# simplified approach (MAR40.72 and MAR40.73, Article 360 of the CRR), and under the CRR regime
+# the maturity ladder of Article 359 and the extended maturity ladder of Article 361.
+SIMPLIFIED, MATURITY_LADDER, EXTENDED = "SIMPLIFIED", "MATURITY LADDER", "EXTENDED LADDER"
+APPROACHES_CO = frozenset((SIMPLIFIED, MATURITY_LADDER, EXTENDED))
+# Table 1 of Article 359(1): the upper limit of each maturity band but the last, in years, a
+# month being a twelfth of a year; a term equal to a limit belongs to the band. The spread,
+# carry and outright rates of Article 359(1) and (5).
+CO_BAND_LIMITS = (1 / 12, 0.25, 0.5, 1.0, 2.0, 3.0)
+CO_BANDS = len(CO_BAND_LIMITS) + 1
+CO_LADDER_RATES = (0.015, 0.006, 0.15)
+# Table 2 of Article 361: the spread, carry and outright rates of each category, by its code.
+CO_CATEGORY_RATES = {"PRECIOUS METALS": (0.010, 0.003, 0.08), "BASE METALS": (0.012, 0.005, 0.10),
+                     "AGRICULTURAL PRODUCTS": (0.015, 0.006, 0.12), "OTHER": (0.015, 0.006, 0.15)}
 GOLD = "XAU"
 # The parameters of the CRR regime: SRC-04, Articles 339(9)(f), 344 and 351, and SRC-06,
 # Article 495s(2), whose multiplier applies on and before its last date.
@@ -190,6 +206,7 @@ class Case:
         self.regime = parameters.get("regime_code", "Basel")
         self.crr = code(self.regime) == "CRR"
         self.own_funds = parameters.get("total_own_funds_amount")
+        self.approach = parameters.get("commodity_approach_code", "Simplified")
         self.rates = {code(record["id"]): record["inputs"].get("fx_rate")
                       for record in self.records("DS-05")}
 
@@ -437,7 +454,58 @@ def equity(case: Case, outputs: list[Output]) -> tuple[float, float, float]:
 
 
 # ------------------------------------------------------------ commodities
-def co_status(case: Case, record: Record, repeated: set[str]) -> str:
+def co_approach(case: Case) -> str:
+    """The approach of CALC-05, as a code: the one the parameter names under the CRR regime,
+    and the simplified approach under the Basel regime."""
+    approach = code(case.approach)
+    return approach if case.crr and approach in APPROACHES_CO else SIMPLIFIED
+
+
+def co_band(case: Case, maturity: object) -> int:
+    """The maturity band of Table 1 of Article 359(1): the first for a physical stock, which
+    has no maturity date."""
+    date = serial(maturity)
+    if text(maturity) == "" or date is None:
+        return 1
+    term = case.years(date)
+    return 1 + sum(1 for limit in CO_BAND_LIMITS if limit < term)
+
+
+def co_mixed(records: Sequence[Record]) -> set[str]:
+    """The commodities whose rows give more than one category of Table 2 of Article 361, each
+    row with a PositionID whatever its other tests, so that the order of the rows changes
+    nothing."""
+    found: dict[str, set[str]] = {}
+    for record in records:
+        if text(record["id"]) == "":
+            continue
+        inputs = record["inputs"]
+        category = code(inputs.get("category_code"))
+        if category in CO_CATEGORY_RATES:
+            found.setdefault(code(inputs.get("commodity_code")), set()).add(category)
+    return {name for name, categories in found.items() if len(categories) > 1}
+
+
+def co_ladder_reason(case: Case, inputs: Record, approach: str, mixed: set[str]) -> str | None:
+    """Why the maturity date or the category of a row rejects it under a maturity ladder."""
+    maturity = inputs.get("maturity_date")
+    if text(maturity) != "":
+        date = serial(maturity)
+        if date is None or not is_date(date):
+            return "Maturity date must be a date or blank"
+        if date < case.as_of:
+            return "Maturity date before AsOfDate"
+    if approach == EXTENDED:
+        category = code(inputs.get("category_code"))
+        if category not in CO_CATEGORY_RATES:
+            return "Category must be Precious metals, Base metals, Agricultural products or Other"
+        if code(inputs["commodity_code"]) in mixed:
+            return "Category differs from another row of the commodity"
+    return None
+
+
+def co_status(case: Case, record: Record, repeated: set[str], approach: str = SIMPLIFIED,
+              mixed: set[str] | None = None) -> str:
     inputs = record["inputs"]
     quantity = inputs.get("quantity_count")
     if code(record["id"]) in repeated:
@@ -458,21 +526,55 @@ def co_status(case: Case, record: Record, repeated: set[str]) -> str:
         reason = "Spot price must be a number"
     elif case.no_currency(code(inputs.get("currency_code"))):
         reason = "currency not in FX_Table"
+    elif approach != SIMPLIFIED and (ladder := co_ladder_reason(case, inputs, approach, mixed or set())):
+        reason = ladder
     else:
         return OK
     return INVALID + reason
 
 
+def ladder(longs: list[float], shorts: list[float], rates: tuple[float, float, float]
+           ) -> tuple[float, float, float]:
+    """The spread, carry and outright charges of one commodity's maturity ladder, Article 359(3)
+    to (5). The bands are matched from the nearest: the unmatched position of each band is
+    matched against the unmatched positions of opposite sign of the bands further out, the
+    nearest first, and a position carried forward is matched before a position that a band
+    further out adds to it (CALC-05). A matched position between two bands bears the carry
+    rate once for each band into which it is carried."""
+    spread_rate, carry_rate, outright_rate = rates
+    spread = spread_rate * sum(2 * min(long_, short) for long_, short in zip(longs, shorts))
+    carried = 0.0
+    queue: list[list[float]] = []  # [band, signed unmatched position], oldest first
+    for band, (long_, short) in enumerate(zip(longs, shorts), start=1):
+        unmatched = long_ - short
+        while unmatched != 0 and queue and (queue[0][1] > 0) != (unmatched > 0):
+            matched = min(abs(queue[0][1]), abs(unmatched))
+            carried += matched * (band - queue[0][0])
+            queue[0][1] -= matched if queue[0][1] > 0 else -matched
+            unmatched -= matched if unmatched > 0 else -matched
+            if queue[0][1] == 0:
+                queue.pop(0)
+        if unmatched != 0:
+            queue.append([band, unmatched])
+    residual = sum(abs(position) for _, position in queue)
+    return spread, carry_rate * carried, outright_rate * residual
+
+
 def commodities(case: Case, outputs: list[Output]) -> tuple[float, float]:
-    """Add the outputs of CALC-05; return the directional charge and the charge on gross positions."""
+    """Add the outputs of CALC-05; return the directional or outright charge, and the charge on
+    gross positions or the sum of the spread and carry charges."""
     records = case.records("DS-08")
     repeated = duplicates(records)
+    approach = co_approach(case)
     net: dict[str, float] = {}
     gross: dict[str, float] = {}
+    categories: dict[str, str] = {}
+    mixed = co_mixed(records)
+    bands: dict[str, tuple[list[float], list[float]]] = {}
     for record in records:
         if text(record["id"]) == "":
             continue
-        status = co_status(case, record, repeated)
+        status = co_status(case, record, repeated, approach, mixed)
         outputs.append(row("co_position_status", "DS-08", record, text=status))
         if status != OK:
             continue
@@ -482,11 +584,31 @@ def commodities(case: Case, outputs: list[Output]) -> tuple[float, float]:
         name = code(inputs["commodity_code"])
         net[name] = net.get(name, 0.0) + value
         gross[name] = gross.get(name, 0.0) + abs(value)
-    directional = sum(CO_DIRECTIONAL * abs(value) for value in net.values())
-    on_gross = sum(CO_GROSS * value for value in gross.values())
-    outputs.append(total("co_directional_charge", directional))
-    outputs.append(total("co_gross_charge", on_gross))
-    return directional, on_gross
+        if approach != SIMPLIFIED:
+            band = co_band(case, inputs.get("maturity_date"))
+            outputs.append(row("co_time_band", "DS-08", record, value=band))
+            longs, shorts = bands.setdefault(name, ([0.0] * CO_BANDS, [0.0] * CO_BANDS))
+            if value > 0:
+                longs[band - 1] += value
+            elif value < 0:
+                shorts[band - 1] -= value
+            categories.setdefault(name, code(inputs.get("category_code")))
+    if approach == SIMPLIFIED:
+        directional = sum(CO_DIRECTIONAL * abs(value) for value in net.values())
+        on_gross = sum(CO_GROSS * value for value in gross.values())
+        outputs.append(total("co_directional_charge", directional))
+        outputs.append(total("co_gross_charge", on_gross))
+        return directional, on_gross
+    spread = carry = outright = 0.0
+    for name, (longs, shorts) in bands.items():
+        rates = CO_CATEGORY_RATES[categories[name]] if approach == EXTENDED else CO_LADDER_RATES
+        charges = ladder(longs, shorts, rates)
+        spread, carry, outright = spread + charges[0], carry + charges[1], outright + charges[2]
+    outputs.append(total("co_directional_charge", outright))
+    outputs.append(total("co_gross_charge", spread + carry))
+    outputs.append(total("co_spread_charge", spread))
+    outputs.append(total("co_carry_charge", carry))
+    return outright, spread + carry
 
 
 # ------------------------------------------------------- foreign exchange
@@ -776,10 +898,17 @@ def unusable_parameters(case: Case) -> int:
     under the CRR total own funds that are not a number greater than 0, and the unusable values
     of the FX table. An unusable regime is read as Basel, so the total own funds are not read
     with it."""
-    errors = fx_table_errors(case)
+    errors = fx_table_errors(case) + co_approach_errors(case)
     if code(case.regime) not in REGIMES:
         return errors + 1
     return errors + int(case.crr and not (is_number(case.own_funds) and case.own_funds > 0))
+
+
+def co_approach_errors(case: Case) -> int:
+    """1 when the commodity approach is unusable: neither Simplified, Maturity ladder nor
+    Extended ladder, or a ladder under the Basel regime, an unusable regime being read as Basel."""
+    approach = code(case.approach)
+    return int(approach not in APPROACHES_CO or (approach != SIMPLIFIED and not case.crr))
 
 
 def derive(fixture: dict[str, Any]) -> list[Output]:

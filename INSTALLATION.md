@@ -335,11 +335,11 @@ from an entry point without arguments:
 <!-- BEGIN generated: project-suite-results -->
 | Suite | Type | A passing run ends with |
 | --- | --- | --- |
-| `core` | `TEST_Suite.RunCoreTests` | `RESULT=PASS; suite=core; operation=PASS; completeness=COMPLETE; cases=17; assertions=230; failures=0; cleanup=PASS; recovery=NONE` |
-| `workbook` | `TEST_Workbook.RunWorkbookTests` | `RESULT=PASS; suite=workbook; operation=PASS; completeness=COMPLETE; cases=5; assertions=56; failures=0; cleanup=PASS; recovery=NONE` |
+| `core` | `TEST_Suite.RunCoreTests` | `RESULT=PASS; suite=core; operation=PASS; completeness=COMPLETE; cases=18; assertions=263; failures=0; cleanup=PASS; recovery=NONE` |
+| `workbook` | `TEST_Workbook.RunWorkbookTests` | `RESULT=PASS; suite=workbook; operation=PASS; completeness=COMPLETE; cases=6; assertions=80; failures=0; cleanup=PASS; recovery=NONE` |
 | `probes` | `TEST_Probes.RunProbeTests` | `RESULT=PASS; suite=probes; operation=PASS; completeness=COMPLETE; cases=8; assertions=54; failures=0; cleanup=PASS; recovery=NONE` |
 | `host` | `TEST_Host.RunHostTests` | `RESULT=PASS; suite=host; operation=PASS; completeness=COMPLETE; cases=1; assertions=2; failures=0; cleanup=PASS; recovery=NONE` |
-| `cases` | `TEST_Cases.RunCaseTests` | `RESULT=PASS; suite=cases; operation=PASS; completeness=COMPLETE; cases=47; assertions=874; failures=0; cleanup=PASS; recovery=NONE` |
+| `cases` | `TEST_Cases.RunCaseTests` | `RESULT=PASS; suite=cases; operation=PASS; completeness=COMPLETE; cases=52; assertions=937; failures=0; cleanup=PASS; recovery=NONE` |
 <!-- END generated: project-suite-results -->
 
 The `core` suite calls the engine's procedures and the worksheet functions on
@@ -395,7 +395,11 @@ evidence-grade. Then it:
    been disabled*, click **Enable Content** (or **File → Info → Enable
    Content**): the command waits up to `--enable-timeout` seconds (300 by
    default) for that click, which enables the macros without reopening the
-   workbook ([HB-04](docs/methodology/VALIDATION_PLAN.md#host-behaviour));
+   workbook ([HB-04](docs/methodology/VALIDATION_PLAN.md#host-behaviour)).
+   Once the macros run, it prints a `cover:` line with the sheet the
+   workbook opened on, which must be `Cover`, and saves a picture of that
+   sheet as `cover.pdf` in the evidence folder: look at it. No check reads
+   it, and a picture that cannot be saved stops nothing;
 3. runs the certification of step 5 below, with that folder and
    `tests\fixtures`;
 4. closes the workbook without saving, and quits Excel. If the Excel
@@ -452,7 +456,7 @@ run the command again.
 ### Smoke run, while you develop
 
 The full run takes about a minute in Excel (51 s on 2026-11-28), and a smoke run
-about 20 s. To check a change without running the 47 cases of the `cases`
+about 20 s. To check a change without running the 52 cases of the `cases`
 suite, add `--smoke`:
 
 ```sh
@@ -466,7 +470,7 @@ run (`smoke: false`, today the `cases` suite only), and records its evidence in
 counts of the policy, prints a report that starts with `SMOKE RUN: not release
 evidence` and saves it as `test-results\excel-smoke-report.txt`; `--timeout`
 defaults to 300 seconds and `--enable-timeout` to 120. The `workbook` and `probes` suites, where the host
-behaviours (`HB-xx`) are measured, are part of it; the 47 cases of the `cases`
+behaviours (`HB-xx`) are measured, are part of it; the 52 cases of the `cases`
 suite are not.
 
 A smoke run is never evidence for a release or for a closing issue that asks for
