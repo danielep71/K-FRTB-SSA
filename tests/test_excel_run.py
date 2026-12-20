@@ -298,7 +298,7 @@ class PowerShellTest(unittest.TestCase):
         # exports the Cover as PDF into the evidence folder, before the first suite
         # writes its outputs; a failure of the export is printed and stops nothing.
         probe = self.script.index("[void]$excel.Run($prefix + 'TEST_Harness.LastResult')")
-        opened = self.script.index('Write-Output ("EXCEL-OPENED-ON=" + $book.ActiveSheet.Name)')
+        opened = self.script.index('Write-Output ("EXCEL-OPENED-ON=" + $sheet.Name)')
         export = self.script.index(f"$cover.ExportAsFixedFormat(0, (Join-Path $evidence "
                                    f"'{excel_run.COVER_PICTURE}'))")
         run = self.script.index(f"$excel.Run($prefix + 'TEST_Examples.{POLICY.entry_point}'")
@@ -309,6 +309,26 @@ class PowerShellTest(unittest.TestCase):
         block = self.script[opened:run]
         self.assertIn('Write-Output ("EXCEL-COVER=FAILED; " + $_.Exception.Message)', block)
         self.assertNotIn("$failure", block)
+
+    def test_the_sheets_of_the_cover_picture_are_released_before_the_suites_run(self) -> None:
+        # Excel does not exit after Quit while the script holds one of its objects, so
+        # the sheet it opened on and the Cover are released in a finally, saved or not,
+        # and no variable still refers to them when the suites run and Excel quits.
+        opened = self.script.index("$sheet = $book.ActiveSheet")
+        cover = self.script.index(f"$cover = $book.Worksheets.Item('{excel_run.COVER_SHEET}')")
+        release = self.script.index(
+            "[void][System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($held)")
+        run = self.script.index(f"$excel.Run($prefix + 'TEST_Examples.{POLICY.entry_point}'")
+        quit = self.script.index("$excel.Quit()")
+        self.assertLess(opened, cover)
+        self.assertLess(cover, release)
+        self.assertLess(release, run)
+        self.assertLess(run, quit)
+        block = self.script[self.script.rindex("} finally {", 0, release):run]
+        self.assertIn("foreach ($held in @($sheet, $cover))", block)
+        for name in ("$held", "$sheet", "$cover"):
+            self.assertIn(f"{name} = $null", block)
+        self.assertNotIn("$book.ActiveSheet.Name", self.script)
 
     def test_the_cover_line_says_where_the_workbook_opened_and_the_picture_is(self) -> None:
         self.assertEqual(excel_run.cover_line("EXCEL-OPENED-ON=Cover\nEXCEL-COVER=SAVED\n"),
