@@ -65,6 +65,20 @@ Use only the categories an entry needs.
 
 ## [Unreleased]
 
+### Added
+
+- **Commodity maturity ladders under the CRR**
+  ([issue 161](https://github.com/danielep71/K-FRTB-SSA/issues/161)): the new
+  parameter `CommodityApproach` chooses the simplified approach (the default),
+  the maturity ladder of Article 359 or the extended maturity ladder of
+  Article 361. A ladder reads the *Maturity date* of each commodity row and,
+  for the extended ladder, its new *Category*; `Buckets` shows the ladder of
+  each commodity with its spread, carry and outright charges. The bands are
+  matched from the nearest, and when several are open an unmatched position
+  is matched against the oldest open one first: my assumption, as the article
+  does not say. A ladder under the Basel regime stops the run.
+  Its values are `illustrative`, and they have not run in Excel yet.
+
 ### Changed
 
 - **The README points to the released workbook**

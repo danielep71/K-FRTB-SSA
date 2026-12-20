@@ -170,6 +170,22 @@ The names that refer to one cell:
 | `EligibilityCap325a` | `shParams` | The amount in euro that the size of the business may not exceed for the simplified standardised approach under the CRR | Users |
 | `EligibilityShare94` | `shParams` | The share of the total assets that the size of the business may not exceed for the small trading book derogation under the CRR | Users |
 | `EligibilityCap94` | `shParams` | The amount in euro that the size of the business may not exceed for the small trading book derogation under the CRR | Users |
+| `CommodityApproach` | `shParams` | The approach to commodities risk: `Simplified`, or under the CRR `Maturity ladder` or `Extended ladder` | Users |
+| `COMSpreadRate` | `shParams` | The spread rate of the maturity ladder of Article 359 of the CRR | Users |
+| `COMCarryRate` | `shParams` | The carry rate of the maturity ladder of Article 359 of the CRR | Users |
+| `COMOutrightRate` | `shParams` | The outright rate of the maturity ladder of Article 359 of the CRR | Users |
+| `COMSpreadPrecious` | `shParams` | The spread rate of the extended maturity ladder of Article 361 of the CRR for precious metals | Users |
+| `COMSpreadBase` | `shParams` | The spread rate of the extended maturity ladder of Article 361 of the CRR for base metals | Users |
+| `COMSpreadAgricultural` | `shParams` | The spread rate of the extended maturity ladder of Article 361 of the CRR for agricultural products | Users |
+| `COMSpreadOther` | `shParams` | The spread rate of the extended maturity ladder of Article 361 of the CRR for other commodities | Users |
+| `COMCarryPrecious` | `shParams` | The carry rate of the extended maturity ladder of Article 361 of the CRR for precious metals | Users |
+| `COMCarryBase` | `shParams` | The carry rate of the extended maturity ladder of Article 361 of the CRR for base metals | Users |
+| `COMCarryAgricultural` | `shParams` | The carry rate of the extended maturity ladder of Article 361 of the CRR for agricultural products | Users |
+| `COMCarryOther` | `shParams` | The carry rate of the extended maturity ladder of Article 361 of the CRR for other commodities | Users |
+| `COMOutrightPrecious` | `shParams` | The outright rate of the extended maturity ladder of Article 361 of the CRR for precious metals | Users |
+| `COMOutrightBase` | `shParams` | The outright rate of the extended maturity ladder of Article 361 of the CRR for base metals | Users |
+| `COMOutrightAgricultural` | `shParams` | The outright rate of the extended maturity ladder of Article 361 of the CRR for agricultural products | Users |
+| `COMOutrightOther` | `shParams` | The outright rate of the extended maturity ladder of Article 361 of the CRR for other commodities | Users |
 | `IRPositions_Header` | `shIRPositions` | The first header cell of the interest rate positions | Users, in the rows below it |
 | `EQPositions_Header` | `shEQPositions` | The first header cell of the equity positions | Users, in the rows below it |
 | `COPositions_Header` | `shCOPositions` | The first header cell of the commodity positions | Users, in the rows below it |
@@ -197,6 +213,9 @@ The names that refer to one cell:
 | `Buckets_FX_Header` | `shBuckets` | The first header cell of the currencies | `RunSSA`, below it |
 | `FX_ONOP` | `shBuckets` | The overall net open position | `RunSSA` |
 | `FX_Charge` | `shBuckets` | The FX and gold requirement | `RunSSA` |
+| `Buckets_COL_Header` | `shBuckets` | The first header cell of the commodity maturity ladders | `RunSSA`, below it |
+| `CO_Spread` | `shBuckets` | The spread charge of the maturity ladders, on their total row | `RunSSA` |
+| `CO_Carry` | `shBuckets` | The carry charge of the maturity ladders, on their total row | `RunSSA` |
 | `SSA_RequirementBeforeTransition` | `shResults` | The requirement after scaling, on the total row | `RunSSA` |
 | `SSA_Requirement` | `shResults` | The requirement after scaling and the transitional multiplier, on the row below the total | `RunSSA` |
 | `Results_Header` | `shResults` | The first header cell of the requirement per risk class | `RunSSA`, in the rows below it |
@@ -238,17 +257,17 @@ one-cell names only, so it does not check them
 
 | Name | Sheet | Refers to | Holds |
 | --- | --- | --- | --- |
-| `SR_Key` | `shParams` | `C42:C72` | The keys of the specific-risk table: category, rating grade and residual maturity |
-| `SR_Charge` | `shParams` | `G42:G72` | The charge of each specific-risk key |
-| `Ladder_Band` | `shParams` | `C77:C91` | The number of each time band |
-| `Ladder_Zone` | `shParams` | `D77:D91` | The zone of each time band |
-| `Ladder_UpperHigh` | `shParams` | `E77:E91` | The upper bound of each time band in years, coupon at or above `CouponThreshold` |
-| `Ladder_UpperLow` | `shParams` | `F77:F91` | The upper bound of each time band in years, coupon below `CouponThreshold` |
-| `Ladder_LabelHigh` | `shParams` | `G77:G91` | The label of each time band, coupon at or above `CouponThreshold` |
-| `Ladder_LabelLow` | `shParams` | `H77:H91` | The label of each time band, coupon below `CouponThreshold` |
-| `Ladder_RW` | `shParams` | `I77:I91` | The risk weight of each time band |
-| `FX_Ccy` | `shParams` | `C96:C115` | The currency codes of the FX table |
-| `FX_Rate` | `shParams` | `E96:E115` | The rate of each currency to the reporting currency |
+| `SR_Key` | `shParams` | `C58:C88` | The keys of the specific-risk table: category, rating grade and residual maturity |
+| `SR_Charge` | `shParams` | `G58:G88` | The charge of each specific-risk key |
+| `Ladder_Band` | `shParams` | `C93:C107` | The number of each time band |
+| `Ladder_Zone` | `shParams` | `D93:D107` | The zone of each time band |
+| `Ladder_UpperHigh` | `shParams` | `E93:E107` | The upper bound of each time band in years, coupon at or above `CouponThreshold` |
+| `Ladder_UpperLow` | `shParams` | `F93:F107` | The upper bound of each time band in years, coupon below `CouponThreshold` |
+| `Ladder_LabelHigh` | `shParams` | `G93:G107` | The label of each time band, coupon at or above `CouponThreshold` |
+| `Ladder_LabelLow` | `shParams` | `H93:H107` | The label of each time band, coupon below `CouponThreshold` |
+| `Ladder_RW` | `shParams` | `I93:I107` | The risk weight of each time band |
+| `FX_Ccy` | `shParams` | `C112:C131` | The currency codes of the FX table |
+| `FX_Rate` | `shParams` | `E112:E131` | The rate of each currency to the reporting currency |
 | `Eligibility_Results` | `shEligibility` | `D32:J33` | The status, the last month, the size, the share, the run, the count and the restart condition of each approach, `325a` on row 32 and `94` on row 33 |
 | `Tests_Result` | `shTestCatalogue` | `M7:M25` | The result of each test, `PASS` or `FAIL` |
 
@@ -261,7 +280,7 @@ reads `Tests_Result`.
 
 | Area | Sheet | Kind | Written by | Holds |
 | --- | --- | --- | --- | --- |
-| Parameters | `shParams` | Input | Users, in the *Value* column | One row per parameter, from `AsOfDate` to `EligibilityCap94`: code, description, value, reference, MAR40 value and a *Changed* flag |
+| Parameters | `shParams` | Input | Users, in the *Value* column | One row per parameter, from `AsOfDate` to `COMOutrightOther`: code, description, value, reference, MAR40 value and a *Changed* flag |
 | Specific-risk table | `shParams` | Input | Users | 31 rows, 18 of MAR40 and 13 of the CRR: key, category, rating grade, residual maturity and charge (`SR_Key`, `SR_Charge`) |
 | Maturity ladder | `shParams` | Input | Users | 15 time bands: zone, upper bounds and labels by coupon, and risk weight (the `Ladder_` names) |
 | FX table | `shParams` | Input | Users | Up to 20 currencies with their rate to the reporting currency (`FX_Ccy`, `FX_Rate`) |
@@ -279,6 +298,7 @@ reads `Tests_Result`.
 | `Buckets_EQ_Header` | `shBuckets` | Result | `RunSSA` | Up to 30 equity markets, and a total row |
 | `Buckets_CO_Header` | `shBuckets` | Result | `RunSSA` | Up to 30 commodities, and a total row |
 | `Buckets_FX_Header` | `shBuckets` | Result | `RunSSA` | One row per currency of the FX table, a total row, `FX_ONOP` and `FX_Charge` |
+| `Buckets_COL_Header` | `shBuckets` | Result | `RunSSA` | Under a maturity ladder, the seven bands of each of up to 30 commodities, and a total row with `CO_Spread` and `CO_Carry`; empty under the simplified approach |
 | `IRCalc_Header`, `EQCalc_Header`, `COCalc_Header`, `FXCalc_Header` | The four calculation sheets | Result | `RunSSA` | One row per input row, on the same row number, with its status and every intermediate value |
 | `Checks_Header` | `shChecks` | Diagnostics | `RunSSA`, in the count and result columns | 17 rules, `C01` to `C17`, with severity, sheet, reference and message |
 | `Checks_Findings_Header` | `shChecks` | Diagnostics | `RunSSA` | One row per rejected row or unusable parameter, with the reason |

@@ -30,7 +30,7 @@ them are already set in `.gitattributes`, `.editorconfig` and `.gitignore`.
 | `src/forms/` | UserForms, each `.frm` with its `.frx` | Reserved |
 | `tests/` | Python tests of the repository tooling (`test_*.py`) | Present |
 | `tests/modules/` | VBA test modules: the [test harness](methodology/TEST_HARNESS.md), its example suite, relation tests, case runners and volume benchmarks | Present, with the harness, the example suite, the relation tests of the FX requirement and the project's three suites: `TEST_Suite`, `TEST_Workbook` and `TEST_Cases`, which `tools/prototype/case_suite.py` writes from the test cases |
-| `tests/fixtures/`, `tests/expected/` | Synthetic inputs and expected results in the [test-case format](methodology/TEST_CASES.md) | Present: the project's 47 cases, all JSON fixtures |
+| `tests/fixtures/`, `tests/expected/` | Synthetic inputs and expected results in the [test-case format](methodology/TEST_CASES.md) | Present: the project's 52 cases, all JSON fixtures |
 | `tests/derivations/` | Scripts that compute expected values from the documented method ([derivation scripts](methodology/TEST_CASES.md#derivation-scripts)) | Present: `ssa.py`, which derives the values of the project's cases |
 | `tests/accuracy/` | The [accuracy contracts](methodology/TEST_CASES.md#accuracy-contracts) of the calculations | Present, with the project's draft contracts `ACC-02` to `ACC-04` |
 | `tests/independent/` | The adapters that run an [independent implementation](methodology/TEST_CASES.md#independent-implementations) on the test cases, and their registry `adapters.json` | Reserved |

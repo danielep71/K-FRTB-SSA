@@ -355,6 +355,185 @@
             "min": 0
           },
           "notes": "Name EligibilityCap94. Amount that the size of the business may not exceed for the small trading book derogation, Article 94(1); a number greater than 0. Reference value 50000000"
+        },
+        {
+          "name": "commodity_approach",
+          "type": "text",
+          "unit": null,
+          "required": true,
+          "allowed": {
+            "values": [
+              "Simplified",
+              "Maturity ladder",
+              "Extended ladder"
+            ]
+          },
+          "notes": "Name CommodityApproach. The approach to commodities risk: Simplified (MAR40.72 and MAR40.73, Article 360 of the CRR), or under the CRR the maturity ladder of Article 359 or the extended maturity ladder of Article 361; read without regard to case. Reference value Simplified"
+        },
+        {
+          "name": "com_spread_rate",
+          "type": "decimal",
+          "unit": "Decimal fraction",
+          "required": true,
+          "allowed": {
+            "min": 0,
+            "max": 1
+          },
+          "notes": "Name COMSpreadRate. Spread rate of the maturity ladder, Article 359(1), Table 1. Reference value 0.015"
+        },
+        {
+          "name": "com_carry_rate",
+          "type": "decimal",
+          "unit": "Decimal fraction",
+          "required": true,
+          "allowed": {
+            "min": 0,
+            "max": 1
+          },
+          "notes": "Name COMCarryRate. Carry rate of the maturity ladder, Article 359(5)(b). Reference value 0.006"
+        },
+        {
+          "name": "com_outright_rate",
+          "type": "decimal",
+          "unit": "Decimal fraction",
+          "required": true,
+          "allowed": {
+            "min": 0,
+            "max": 1
+          },
+          "notes": "Name COMOutrightRate. Outright rate of the maturity ladder, Article 359(5)(c). Reference value 0.15"
+        },
+        {
+          "name": "com_spread_precious",
+          "type": "decimal",
+          "unit": "Decimal fraction",
+          "required": true,
+          "allowed": {
+            "min": 0,
+            "max": 1
+          },
+          "notes": "Name COMSpreadPrecious. Spread rate of the extended maturity ladder for precious metals, Article 361, Table 2. Reference value 0.01"
+        },
+        {
+          "name": "com_spread_base",
+          "type": "decimal",
+          "unit": "Decimal fraction",
+          "required": true,
+          "allowed": {
+            "min": 0,
+            "max": 1
+          },
+          "notes": "Name COMSpreadBase. Spread rate of the extended maturity ladder for base metals, Article 361, Table 2. Reference value 0.012"
+        },
+        {
+          "name": "com_spread_agricultural",
+          "type": "decimal",
+          "unit": "Decimal fraction",
+          "required": true,
+          "allowed": {
+            "min": 0,
+            "max": 1
+          },
+          "notes": "Name COMSpreadAgricultural. Spread rate of the extended maturity ladder for agricultural products, Article 361, Table 2. Reference value 0.015"
+        },
+        {
+          "name": "com_spread_other",
+          "type": "decimal",
+          "unit": "Decimal fraction",
+          "required": true,
+          "allowed": {
+            "min": 0,
+            "max": 1
+          },
+          "notes": "Name COMSpreadOther. Spread rate of the extended maturity ladder for other commodities, energy included, Article 361, Table 2. Reference value 0.015"
+        },
+        {
+          "name": "com_carry_precious",
+          "type": "decimal",
+          "unit": "Decimal fraction",
+          "required": true,
+          "allowed": {
+            "min": 0,
+            "max": 1
+          },
+          "notes": "Name COMCarryPrecious. Carry rate of the extended maturity ladder for precious metals, Article 361, Table 2. Reference value 0.003"
+        },
+        {
+          "name": "com_carry_base",
+          "type": "decimal",
+          "unit": "Decimal fraction",
+          "required": true,
+          "allowed": {
+            "min": 0,
+            "max": 1
+          },
+          "notes": "Name COMCarryBase. Carry rate of the extended maturity ladder for base metals, Article 361, Table 2. Reference value 0.005"
+        },
+        {
+          "name": "com_carry_agricultural",
+          "type": "decimal",
+          "unit": "Decimal fraction",
+          "required": true,
+          "allowed": {
+            "min": 0,
+            "max": 1
+          },
+          "notes": "Name COMCarryAgricultural. Carry rate of the extended maturity ladder for agricultural products, Article 361, Table 2. Reference value 0.006"
+        },
+        {
+          "name": "com_carry_other",
+          "type": "decimal",
+          "unit": "Decimal fraction",
+          "required": true,
+          "allowed": {
+            "min": 0,
+            "max": 1
+          },
+          "notes": "Name COMCarryOther. Carry rate of the extended maturity ladder for other commodities, energy included, Article 361, Table 2. Reference value 0.006"
+        },
+        {
+          "name": "com_outright_precious",
+          "type": "decimal",
+          "unit": "Decimal fraction",
+          "required": true,
+          "allowed": {
+            "min": 0,
+            "max": 1
+          },
+          "notes": "Name COMOutrightPrecious. Outright rate of the extended maturity ladder for precious metals, Article 361, Table 2. Reference value 0.08"
+        },
+        {
+          "name": "com_outright_base",
+          "type": "decimal",
+          "unit": "Decimal fraction",
+          "required": true,
+          "allowed": {
+            "min": 0,
+            "max": 1
+          },
+          "notes": "Name COMOutrightBase. Outright rate of the extended maturity ladder for base metals, Article 361, Table 2. Reference value 0.1"
+        },
+        {
+          "name": "com_outright_agricultural",
+          "type": "decimal",
+          "unit": "Decimal fraction",
+          "required": true,
+          "allowed": {
+            "min": 0,
+            "max": 1
+          },
+          "notes": "Name COMOutrightAgricultural. Outright rate of the extended maturity ladder for agricultural products, Article 361, Table 2. Reference value 0.12"
+        },
+        {
+          "name": "com_outright_other",
+          "type": "decimal",
+          "unit": "Decimal fraction",
+          "required": true,
+          "allowed": {
+            "min": 0,
+            "max": 1
+          },
+          "notes": "Name COMOutrightOther. Outright rate of the extended maturity ladder for other commodities, energy included, Article 361, Table 2. Reference value 0.15"
         }
       ]
     },
@@ -974,7 +1153,7 @@
           "unit": null,
           "required": false,
           "allowed": null,
-          "notes": "Column Maturity date. For the maturity ladder approach, which is not supported; not read"
+          "notes": "Column Maturity date. Read under a maturity ladder only: the expiry date of a future or forward, blank for a physical stock, which goes in the first band. Must not be before AsOfDate"
         },
         {
           "name": "book",
@@ -988,6 +1167,21 @@
             ]
           },
           "notes": "Column Book. Blank reads as Trading. A Non-trading row is calculated as a trading book row: Article 325(1) of the CRR and MAR12.6 put the foreign exchange and commodity risk of the non-trading book in the scope of the market risk requirement"
+        },
+        {
+          "name": "category",
+          "type": "text",
+          "unit": null,
+          "required": false,
+          "allowed": {
+            "values": [
+              "Precious metals",
+              "Base metals",
+              "Agricultural products",
+              "Other"
+            ]
+          },
+          "notes": "Column Category. Read under the extended maturity ladder only, without regard to case: the category of Table 2 of Article 361, the same for every row of a commodity"
         },
         {
           "name": "comment",

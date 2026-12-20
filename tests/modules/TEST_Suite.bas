@@ -40,6 +40,8 @@ Option Private Module
 '     - CaseEquity: netting of the same stock and the treatment of an index
 '     - CaseCommodity: the simplified approach on one commodity entered in two
 '       cases
+'     - CaseCommodityLadder: the commodity approach and the maturity ladders of
+'       CRR Articles 359 and 361
 '     - CaseInterestRateRows: row validation, slotting and specific risk of
 '       interest rate rows
 '     - CaseSpecificRiskCrr: specific risk under the CRR regime
@@ -104,8 +106,8 @@ Option Private Module
 '------------------------------------------------------------------------------
     'Name and size of a complete run, which starts every case and evaluates every assertion once
     Private Const SUITE_NAME          As String = "core"        'Suite name given to BeginRun and BeginCertification
-    Private Const EXPECTED_CASES      As Long = 17              'Cases of a complete run
-    Private Const EXPECTED_ASSERTIONS As Long = 230             'Assertions of a complete run
+    Private Const EXPECTED_CASES      As Long = 18              'Cases of a complete run
+    Private Const EXPECTED_ASSERTIONS As Long = 263             'Assertions of a complete run
 
     'Tolerances of a derived value (docs/methodology/CALCULATION_CONTRACTS.md, Decisions)
     Private Const TOL_ABSOLUTE        As Double = 0.000001      'Absolute tolerance
@@ -346,7 +348,7 @@ Private Sub RunSuite()
 '   Begins the run with SUITE_NAME, EXPECTED_CASES and EXPECTED_ASSERTIONS,
 '   calls the cases in this order, each alone on its line: CaseTimeBand,
 '   CaseLadderCharges, CaseForeignExchange, CaseEquity, CaseCommodity,
-'   CaseInterestRateRows, CaseSpecificRiskCrr, CaseIssueNetting,
+'   CaseCommodityLadder, CaseInterestRateRows, CaseSpecificRiskCrr, CaseIssueNetting,
 '   CaseDateBounds, CaseParameters, CaseRegime, CaseEligibility,
 '   CaseEligibilityEngine, CaseBook, CaseVolume, CaseFacade and
 '   CaseFingerprint, and ends the run with EndRun.
@@ -389,6 +391,7 @@ Private Sub RunSuite()
         CaseForeignExchange
         CaseEquity
         CaseCommodity
+        CaseCommodityLadder
         CaseInterestRateRows
         CaseSpecificRiskCrr
         CaseIssueNetting
@@ -991,6 +994,7 @@ Private Sub CaseCommodity()
     Dim Parameters()    As Double   'MAR40 parameters
     Dim RowOutput()     As Variant  'COCalc
     Dim Commodities()   As Variant  'Buckets commodity block
+    Dim Ladders()       As Variant  'Buckets maturity ladder block
     Dim Totals()        As Double   'Totals
 
 '------------------------------------------------------------------------------
@@ -1021,8 +1025,8 @@ Private Sub CaseCommodity()
 ' CALCULATE
 '------------------------------------------------------------------------------
     'Calculate the commodity class
-        CalculateCommodity InputRows, Parameters, FxCodes, FxRates, "XAU", RowOutput, Commodities, _
-                           Totals
+        CalculateCommodity InputRows, 0, Parameters, FxCodes, FxRates, "XAU", RowOutput, Commodities, _
+                           Ladders, Totals
 
 '------------------------------------------------------------------------------
 ' CHECK RESULTS
@@ -1036,6 +1040,215 @@ Private Sub CaseCommodity()
             ST_INVALID & "Quantity must be a number", CStr(RowOutput(3, 2))
         TEST_Harness.AssertEqualText "gold-status", _
             ST_INVALID & "gold is FX risk; enter it on FXPositions", CStr(RowOutput(4, 2))
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Leave before the error handler
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+    'Record the error as a failure of the case
+CaseFailed:
+        TEST_Harness.RecordCaseError
+
+End Sub
+
+Private Sub CaseCommodityLadder()
+
+'
+'------------------------------------------------------------------------------
+'                        CHECK COMMODITY MATURITY LADDER
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Commodity approach and maturity ladders of CRR Articles 359 and 361.
+'
+' WHY THIS EXISTS
+'   Checks that the approach is read and refused as documented, and that the
+'   maturity ladder charges the spread, carry and outright amounts of a
+'   hand-calculated ladder, with its bands, its matching order and its rejected
+'   rows.
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Begins the case commodity-ladder, reads the approach under each regime,
+'   then calculates copper and silver rows under the maturity ladder, under
+'   the extended ladder and by the simplified approach, and checks the bands,
+'   the charges, the carried positions and the row statuses.
+'
+' ERROR POLICY
+'   An unexpected error inside the case is recorded as a failure of the case
+'   with TEST_Harness.RecordCaseError, and the run continues.
+'
+' DEPENDENCIES
+'   BuildCommodityApproach, ReferenceParameters, FxTable, RowsFrom,
+'   CalculateCommodity; TEST_Harness (BeginCase, AssertNear,
+'   AssertEqualDouble, AssertEqualText, RecordCaseError)
+'
+'   Reference (CALC-05), AsOfDate 2026-09-30: copper long 100 as a physical
+'   stock (band 1), short 50 on 2026-10-20 (band 1), short 80 on 2027-09-30
+'   (one year, band 4) and long 40 on 2027-10-01 (band 5). Band 1 matches 50:
+'   spread 1.5% x 2 x 50 = 1.5. Its open long 50 is matched in band 4,
+'   carried into bands 2, 3 and 4; the open short 30 of band 4 is matched in
+'   band 5, carried into band 5: carry 0.6% x 180 = 1.08. Net 10: outright
+'   15% x 10 = 1.5. Base metals of Article 361: 1.2% x 100 = 1.2,
+'   0.5% x 180 = 0.9 and 10% x 10 = 1. Silver long 50 in band 1: outright
+'   15% x 50 = 7.5, or 8% x 50 = 4 as precious metals.
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-17
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim InputRows()     As Variant  'COPositions cells
+    Dim FxCodes()       As String   'FX table codes
+    Dim FxRates()       As Double   'FX table rates
+    Dim Parameters()    As Double   'Reference parameters
+    Dim RowOutput()     As Variant  'COCalc
+    Dim Commodities()   As Variant  'Buckets commodity block
+    Dim Ladders()       As Variant  'Buckets maturity ladder block
+    Dim Totals()        As Double   'Totals
+    Dim Findings()      As String   'Findings
+    Dim FindingCount    As Long     'Findings in use
+    Dim Approach        As Long     'CO_FLAG_ value of the approach
+    Dim AsOfDate        As Double   'Reporting date
+    Dim LastRow         As Long     'Total row of the ladder block
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Route an error of the case to its handler and begin the case
+        On Error GoTo CaseFailed
+        TEST_Harness.BeginCase "commodity-ladder"
+
+'------------------------------------------------------------------------------
+' CHECK APPROACH
+'------------------------------------------------------------------------------
+    'Simplified is valid under either regime, without regard to case
+        TEST_Harness.AssertEqualDouble "simplified-under-basel", 0, _
+            BuildCommodityApproach(" simplified ", REGIME_BASEL, Approach, Findings, FindingCount)
+        TEST_Harness.AssertEqualDouble "simplified-flag", CO_FLAG_SIMPLIFIED, Approach
+    'Each ladder is valid under the CRR
+        TEST_Harness.AssertEqualDouble "ladder-under-crr", 0, _
+            BuildCommodityApproach("Maturity ladder", REGIME_CRR, Approach, Findings, FindingCount)
+        TEST_Harness.AssertEqualDouble "ladder-flag", CO_FLAG_LADDER, Approach
+        TEST_Harness.AssertEqualDouble "extended-under-crr", 0, _
+            BuildCommodityApproach("EXTENDED LADDER", REGIME_CRR, Approach, Findings, FindingCount)
+        TEST_Harness.AssertEqualDouble "extended-flag", CO_FLAG_EXTENDED, Approach
+    'A ladder under Basel, an unknown value and a blank value are unusable
+        TEST_Harness.AssertEqualDouble "ladder-under-basel", 1, _
+            BuildCommodityApproach("Maturity ladder", REGIME_BASEL, Approach, Findings, FindingCount)
+        TEST_Harness.AssertEqualDouble "ladder-under-basel-flag", CO_FLAG_SIMPLIFIED, Approach
+        TEST_Harness.AssertEqualDouble "unknown-approach", 1, _
+            BuildCommodityApproach("Ladder", REGIME_CRR, Approach, Findings, FindingCount)
+        TEST_Harness.AssertEqualDouble "blank-approach", 1, _
+            BuildCommodityApproach(Empty, REGIME_CRR, Approach, Findings, FindingCount)
+
+'------------------------------------------------------------------------------
+' LOAD REFERENCE DATA
+'------------------------------------------------------------------------------
+    'Load the reference parameters under the CRR, an FX table with every rate 1 and the reporting date
+        ReferenceParameters Parameters
+        Parameters(PI_REGIME_FLAG) = 1#
+        FxTable "EUR|XAU", FxCodes, FxRates
+        AsOfDate = CDbl(DateSerial(2026, 9, 30))
+
+'------------------------------------------------------------------------------
+' CHECK MATURITY LADDER
+'------------------------------------------------------------------------------
+    'Enter copper in bands 1, 4 and 5, silver, a row with a text maturity and a row that matured
+        InputRows = RowsFrom(CO_INPUT_WIDTH, Array( _
+            Array("L1", "", "Copper", "Long", 10, "t", 10, "EUR", Empty, Empty, "Base metals"), _
+            Array("L2", "", "Copper", "Short", 5, "t", 10, "EUR", DateSerial(2026, 10, 20), Empty, _
+                  "Base metals"), _
+            Array("L3", "", "Copper", "Short", 8, "t", 10, "EUR", DateSerial(2027, 9, 30), Empty, _
+                  "Base metals"), _
+            Array("L4", "", "Copper", "Long", 4, "t", 10, "EUR", DateSerial(2027, 10, 1), Empty, _
+                  "Base metals"), _
+            Array("L5", "", "Copper", "Long", 1, "t", 10, "EUR", "soon", Empty, "Other"), _
+            Array("L6", "", "Zinc", "Long", 1, "t", 10, "EUR", DateSerial(2026, 9, 29), Empty, _
+                  "Energy"), _
+            Array("L7", "", "Silver", "Long", 5, "oz", 10, "EUR", Empty, Empty, " precious metals ")))
+        Parameters(PI_CO_APPROACH) = CO_FLAG_LADDER
+        CalculateCommodity InputRows, AsOfDate, Parameters, FxCodes, FxRates, "XAU", RowOutput, _
+                           Commodities, Ladders, Totals
+        LastRow = UBound(Ladders, 1)
+    'Check the bands: a physical stock and one month in band 1, one year in band 4, a day more in band 5
+        TEST_Harness.AssertEqualDouble "band-physical-stock", 1, RowOutput(1, 9)
+        TEST_Harness.AssertEqualDouble "band-one-month", 1, RowOutput(2, 9)
+        TEST_Harness.AssertEqualDouble "band-one-year-inclusive", 4, RowOutput(3, 9)
+        TEST_Harness.AssertEqualDouble "band-over-one-year", 5, RowOutput(4, 9)
+    'Check the status of the rows with a text maturity and a maturity before AsOfDate
+        TEST_Harness.AssertEqualText "maturity-text-status", _
+            ST_INVALID & "Maturity date must be a date or blank", CStr(RowOutput(5, 2))
+        TEST_Harness.AssertEqualText "maturity-before-status", _
+            ST_INVALID & "Maturity date before AsOfDate", CStr(RowOutput(6, 2))
+    'Check the charges: copper outright 1.5, silver outright 7.5; spread 1.5 and carry 1.08
+        TEST_Harness.AssertNear "ladder-outright", 9, Totals(TOT_GENERAL), TOL_ABSOLUTE, TOL_RELATIVE
+        TEST_Harness.AssertNear "ladder-spread-carry", 2.58, Totals(TOT_OTHER), TOL_ABSOLUTE, TOL_RELATIVE
+        TEST_Harness.AssertNear "ladder-spread", 1.5, Ladders(LastRow, 8), TOL_ABSOLUTE, TOL_RELATIVE
+        TEST_Harness.AssertNear "ladder-carry", 1.08, Ladders(LastRow, 10), TOL_ABSOLUTE, TOL_RELATIVE
+    'Check the positions carried into bands 2, 4 and 5, and the rows of the block
+        TEST_Harness.AssertNear "carried-band-2", 50, Ladders(2, 9), TOL_ABSOLUTE, TOL_RELATIVE
+        TEST_Harness.AssertNear "carried-band-4", 50, Ladders(4, 9), TOL_ABSOLUTE, TOL_RELATIVE
+        TEST_Harness.AssertNear "carried-band-5", 30, Ladders(5, 9), TOL_ABSOLUTE, TOL_RELATIVE
+        TEST_Harness.AssertEqualDouble "ladder-rows", 2 * CO_BAND_COUNT + 1, LastRow
+
+'------------------------------------------------------------------------------
+' CHECK EXTENDED LADDER
+'------------------------------------------------------------------------------
+    'Enter the copper rows with their category, tin in two categories, a category outside Table 2 and silver
+        InputRows = RowsFrom(CO_INPUT_WIDTH, Array( _
+            Array("X1", "", "Copper", "Long", 10, "t", 10, "EUR", Empty, Empty, "Base metals"), _
+            Array("X2", "", "Copper", "Short", 5, "t", 10, "EUR", DateSerial(2026, 10, 20), Empty, _
+                  "Base metals"), _
+            Array("X3", "", "Copper", "Short", 8, "t", 10, "EUR", DateSerial(2027, 9, 30), Empty, _
+                  "Base metals"), _
+            Array("X4", "", "Copper", "Long", 4, "t", 10, "EUR", DateSerial(2027, 10, 1), Empty, _
+                  "Base metals"), _
+            Array("X5", "", "Tin", "Long", 1, "t", 10, "EUR", Empty, Empty, "Other"), _
+            Array("X6", "", "Zinc", "Long", 1, "t", 10, "EUR", Empty, Empty, "Energy"), _
+            Array("X7", "", "Silver", "Long", 5, "oz", 10, "EUR", Empty, Empty, " precious metals "), _
+            Array("X8", "", "Tin", "Short", 1, "t", 10, "EUR", Empty, Empty, "Base metals")))
+        Parameters(PI_CO_APPROACH) = CO_FLAG_EXTENDED
+        CalculateCommodity InputRows, AsOfDate, Parameters, FxCodes, FxRates, "XAU", RowOutput, _
+                           Commodities, Ladders, Totals
+    'Check the charges: copper outright 1, silver outright 4; copper spread 1.2 and carry 0.9
+        TEST_Harness.AssertNear "extended-outright", 5, Totals(TOT_GENERAL), TOL_ABSOLUTE, TOL_RELATIVE
+        TEST_Harness.AssertNear "extended-spread-carry", 2.1, Totals(TOT_OTHER), TOL_ABSOLUTE, _
+            TOL_RELATIVE
+        TEST_Harness.AssertEqualDouble "extended-commodities", 2, Totals(TOT_BUCKETS)
+    'Check that both rows of tin are rejected, the first as the second, and a category outside Table 2
+        TEST_Harness.AssertEqualText "category-differs-first-row", _
+            ST_INVALID & "Category differs from another row of the commodity", CStr(RowOutput(5, 2))
+        TEST_Harness.AssertEqualText "category-differs-later-row", _
+            ST_INVALID & "Category differs from another row of the commodity", CStr(RowOutput(8, 2))
+        TEST_Harness.AssertEqualText "unknown-category-status", _
+            ST_INVALID & "Category must be Precious metals, Base metals, Agricultural products or Other", _
+            CStr(RowOutput(6, 2))
+        TEST_Harness.AssertEqualText "category-in-upper-case", "PRECIOUS METALS", CStr(RowOutput(7, 10))
+
+'------------------------------------------------------------------------------
+' CHECK SIMPLIFIED APPROACH
+'------------------------------------------------------------------------------
+    'Calculate the extended ladder rows by the simplified approach, which reads no category
+        Parameters(PI_CO_APPROACH) = CO_FLAG_SIMPLIFIED
+        CalculateCommodity InputRows, AsOfDate, Parameters, FxCodes, FxRates, "XAU", RowOutput, _
+                           Commodities, Ladders, Totals
+        TEST_Harness.AssertEqualText "simplified-ignores-category", ST_OK, CStr(RowOutput(6, 2))
+        TEST_Harness.AssertEqualDouble "simplified-ladder-rows", 1, UBound(Ladders, 1)
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -2512,6 +2725,7 @@ Private Sub CaseBook()
     Dim SrCharges()     As Double   'Specific-risk charges
     Dim RowOutput()     As Variant  'Calculation table
     Dim BlockOutput()   As Variant  'Buckets block
+    Dim CoLadders()     As Variant  'Buckets commodity maturity ladder block
     Dim LadderOutput()  As Variant  'IR_Ladder
     Dim ZoneOutput()    As Variant  'IR_Zones
     Dim Totals()        As Double   'Totals
@@ -2560,8 +2774,8 @@ Private Sub CaseBook()
     'A non-trading commodity row is calculated
         InputRows = RowsFrom(CO_INPUT_WIDTH, Array( _
             Array("C1", "", "Brent", "Long", 10, "bbl", 5, "USD", Empty, "Non-trading")))
-        CalculateCommodity InputRows, Parameters, FxCodes, FxRates, "XAU", RowOutput, BlockOutput, _
-                           Totals
+        CalculateCommodity InputRows, 0, Parameters, FxCodes, FxRates, "XAU", RowOutput, BlockOutput, _
+                           CoLadders, Totals
         TEST_Harness.AssertEqualText "co-non-trading-status", ST_OK, CStr(RowOutput(1, 2))
         TEST_Harness.AssertNear "co-directional", 7.5, Totals(TOT_GENERAL), TOL_ABSOLUTE, TOL_RELATIVE
 
@@ -3441,13 +3655,14 @@ Private Sub EngineInputs( _
             Numeric(i) = Reference(i)
         Next i
         Inputs(IN_NUMERIC) = Numeric
-    'Set the reporting date, the currency, the gold code, the regime, the last date and the own funds
+    'Set the reporting date, currency, gold code, regime, last date, own funds and commodity approach
         Inputs(IN_ASOF) = DateSerial(2026, 9, 30)
         Inputs(IN_REPCCY) = "EUR"
         Inputs(IN_GOLD) = "XAU"
         Inputs(IN_REGIME) = Regime
         Inputs(IN_TRANSITION_END) = DateSerial(2029, 12, 31)
         Inputs(IN_OWN_FUNDS) = 1000000#
+        Inputs(IN_CO_APPROACH) = "Simplified"
 
 '------------------------------------------------------------------------------
 ' FILL TABLES

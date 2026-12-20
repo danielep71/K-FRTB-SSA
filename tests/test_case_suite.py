@@ -313,6 +313,23 @@ class CaseSuite(unittest.TestCase):
         main = (ROOT / "src" / "workbook" / "M_Main.bas").read_bytes().decode("cp1252")
         self.assertIn("LastRow = Sheet.Cells(Sheet.Rows.Count, Header.Column).End(xlUp).Row", main)
 
+    def test_every_named_cell_a_case_sets_is_kept_and_restored(self) -> None:
+        # A case types the named cells of its parameters; each must be an input area, or
+        # the run leaves the workbook with the value of the last case (CommodityApproach).
+        area = re.search(r"^Private Function InputArea\(.*?^End Function$", self.text,
+                         re.M | re.S)
+        assert area is not None
+        areas = set(re.findall(r'ThisWorkbook\.Names\("(\w+)"\)', area.group(0)))
+        typed = set(re.findall(r'SetNamed "(\w+)"', self.text))
+        self.assertIn("CommodityApproach", typed)
+        self.assertEqual(typed - areas, set())
+        count = re.search(r"Private Const INPUT_AREAS\s+As Long = (\d+)", self.text)
+        assert count is not None
+        cases = re.findall(r"^\s+Case (\d+):", area.group(0), re.M)
+        self.assertEqual([int(c) for c in cases], list(range(1, int(count.group(1)) + 1)))
+        for kept in ("mKept", "mFormulas"):
+            self.assertRegex(self.text, rf"Private {kept}\(1 To INPUT_AREAS\)")
+
     def test_the_kept_table_is_copied_once_per_area_not_once_per_cell(self) -> None:
         # AsTable takes its Variant ByVal, so in VBA each call copies the whole array:
         # called per cell, it copied about 500 million elements per case (#140).

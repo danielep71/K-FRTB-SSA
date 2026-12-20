@@ -1,0 +1,291 @@
+{
+  "schema_version": 1,
+  "kind": "test-expected",
+  "fixture": "illustrative-invalid-crr-co-ladder-rows",
+  "outputs": [
+    {
+      "quantity": "co_position_status",
+      "scope": {
+        "dataset": "DS-08",
+        "record": "IL-1"
+      },
+      "rule": null,
+      "text": "OK",
+      "reference": {
+        "class": "illustrative",
+        "source": null,
+        "locator": null,
+        "derivation": "The status the contract's Failure behaviour gives the row: OK, or the text of the first test the row fails, in the order of the contract's list. Derived by tests/derivations/ssa.py from the contract; it validates nothing",
+        "script": "tests/derivations/ssa.py",
+        "derived_by": "Daniele Penza",
+        "reviewed_by": null,
+        "date": "2026-12-17"
+      }
+    },
+    {
+      "quantity": "co_time_band",
+      "scope": {
+        "dataset": "DS-08",
+        "record": "IL-1"
+      },
+      "rule": "CALC-05.7",
+      "value": 4,
+      "unit": "1",
+      "tolerance": {
+        "absolute": 0,
+        "relative": 0
+      },
+      "reference": {
+        "class": "illustrative",
+        "source": null,
+        "locator": null,
+        "derivation": "Calculated by tests/derivations/ssa.py from the rules of the calculation contract, with the reference values of the parameters. Derived within the project, so it validates nothing",
+        "script": "tests/derivations/ssa.py",
+        "derived_by": "Daniele Penza",
+        "reviewed_by": null,
+        "date": "2026-12-17"
+      }
+    },
+    {
+      "quantity": "co_position_status",
+      "scope": {
+        "dataset": "DS-08",
+        "record": "IL-2"
+      },
+      "rule": null,
+      "text": "INVALID: Maturity date must be a date or blank",
+      "reference": {
+        "class": "illustrative",
+        "source": null,
+        "locator": null,
+        "derivation": "The status the contract's Failure behaviour gives the row: OK, or the text of the first test the row fails, in the order of the contract's list. Derived by tests/derivations/ssa.py from the contract; it validates nothing",
+        "script": "tests/derivations/ssa.py",
+        "derived_by": "Daniele Penza",
+        "reviewed_by": null,
+        "date": "2026-12-17"
+      }
+    },
+    {
+      "quantity": "co_position_status",
+      "scope": {
+        "dataset": "DS-08",
+        "record": "IL-3"
+      },
+      "rule": null,
+      "text": "INVALID: Maturity date before AsOfDate",
+      "reference": {
+        "class": "illustrative",
+        "source": null,
+        "locator": null,
+        "derivation": "The status the contract's Failure behaviour gives the row: OK, or the text of the first test the row fails, in the order of the contract's list. Derived by tests/derivations/ssa.py from the contract; it validates nothing",
+        "script": "tests/derivations/ssa.py",
+        "derived_by": "Daniele Penza",
+        "reviewed_by": null,
+        "date": "2026-12-17"
+      }
+    },
+    {
+      "quantity": "co_position_status",
+      "scope": {
+        "dataset": "DS-08",
+        "record": "IL-4"
+      },
+      "rule": null,
+      "text": "INVALID: Category must be Precious metals, Base metals, Agricultural products or Other",
+      "reference": {
+        "class": "illustrative",
+        "source": null,
+        "locator": null,
+        "derivation": "The status the contract's Failure behaviour gives the row: OK, or the text of the first test the row fails, in the order of the contract's list. Derived by tests/derivations/ssa.py from the contract; it validates nothing",
+        "script": "tests/derivations/ssa.py",
+        "derived_by": "Daniele Penza",
+        "reviewed_by": null,
+        "date": "2026-12-17"
+      }
+    },
+    {
+      "quantity": "co_position_status",
+      "scope": {
+        "dataset": "DS-08",
+        "record": "IL-5"
+      },
+      "rule": null,
+      "text": "INVALID: Category must be Precious metals, Base metals, Agricultural products or Other",
+      "reference": {
+        "class": "illustrative",
+        "source": null,
+        "locator": null,
+        "derivation": "The status the contract's Failure behaviour gives the row: OK, or the text of the first test the row fails, in the order of the contract's list. Derived by tests/derivations/ssa.py from the contract; it validates nothing",
+        "script": "tests/derivations/ssa.py",
+        "derived_by": "Daniele Penza",
+        "reviewed_by": null,
+        "date": "2026-12-17"
+      }
+    },
+    {
+      "quantity": "co_position_status",
+      "scope": {
+        "dataset": "DS-08",
+        "record": "IL-6"
+      },
+      "rule": null,
+      "text": "INVALID: Category differs from another row of the commodity",
+      "reference": {
+        "class": "illustrative",
+        "source": null,
+        "locator": null,
+        "derivation": "The status the contract's Failure behaviour gives the row: OK, or the text of the first test the row fails, in the order of the contract's list. Derived by tests/derivations/ssa.py from the contract; it validates nothing",
+        "script": "tests/derivations/ssa.py",
+        "derived_by": "Daniele Penza",
+        "reviewed_by": null,
+        "date": "2026-12-17"
+      }
+    },
+    {
+      "quantity": "co_position_status",
+      "scope": {
+        "dataset": "DS-08",
+        "record": "IL-7"
+      },
+      "rule": null,
+      "text": "OK",
+      "reference": {
+        "class": "illustrative",
+        "source": null,
+        "locator": null,
+        "derivation": "The status the contract's Failure behaviour gives the row: OK, or the text of the first test the row fails, in the order of the contract's list. Derived by tests/derivations/ssa.py from the contract; it validates nothing",
+        "script": "tests/derivations/ssa.py",
+        "derived_by": "Daniele Penza",
+        "reviewed_by": null,
+        "date": "2026-12-17"
+      }
+    },
+    {
+      "quantity": "co_time_band",
+      "scope": {
+        "dataset": "DS-08",
+        "record": "IL-7"
+      },
+      "rule": "CALC-05.7",
+      "value": 1,
+      "unit": "1",
+      "tolerance": {
+        "absolute": 0,
+        "relative": 0
+      },
+      "reference": {
+        "class": "illustrative",
+        "source": null,
+        "locator": null,
+        "derivation": "Calculated by tests/derivations/ssa.py from the rules of the calculation contract, with the reference values of the parameters. Derived within the project, so it validates nothing",
+        "script": "tests/derivations/ssa.py",
+        "derived_by": "Daniele Penza",
+        "reviewed_by": null,
+        "date": "2026-12-17"
+      }
+    },
+    {
+      "quantity": "co_position_status",
+      "scope": {
+        "dataset": "DS-08",
+        "record": "IL-8"
+      },
+      "rule": null,
+      "text": "INVALID: Category differs from another row of the commodity",
+      "reference": {
+        "class": "illustrative",
+        "source": null,
+        "locator": null,
+        "derivation": "The status the contract's Failure behaviour gives the row: OK, or the text of the first test the row fails, in the order of the contract's list. Derived by tests/derivations/ssa.py from the contract; it validates nothing",
+        "script": "tests/derivations/ssa.py",
+        "derived_by": "Daniele Penza",
+        "reviewed_by": null,
+        "date": "2026-12-17"
+      }
+    },
+    {
+      "quantity": "co_directional_charge",
+      "scope": null,
+      "rule": "CALC-05.10",
+      "value": 5400.0,
+      "unit": "EUR",
+      "tolerance": {
+        "absolute": 1e-06,
+        "relative": 1e-09
+      },
+      "reference": {
+        "class": "illustrative",
+        "source": null,
+        "locator": null,
+        "derivation": "Calculated by tests/derivations/ssa.py from the rules of the calculation contract, with the reference values of the parameters. Derived within the project, so it validates nothing",
+        "script": "tests/derivations/ssa.py",
+        "derived_by": "Daniele Penza",
+        "reviewed_by": null,
+        "date": "2026-12-17"
+      }
+    },
+    {
+      "quantity": "co_gross_charge",
+      "scope": null,
+      "rule": "CALC-05.12",
+      "value": 540.0,
+      "unit": "EUR",
+      "tolerance": {
+        "absolute": 1e-06,
+        "relative": 1e-09
+      },
+      "reference": {
+        "class": "illustrative",
+        "source": null,
+        "locator": null,
+        "derivation": "Calculated by tests/derivations/ssa.py from the rules of the calculation contract, with the reference values of the parameters. Derived within the project, so it validates nothing",
+        "script": "tests/derivations/ssa.py",
+        "derived_by": "Daniele Penza",
+        "reviewed_by": null,
+        "date": "2026-12-17"
+      }
+    },
+    {
+      "quantity": "co_spread_charge",
+      "scope": null,
+      "rule": "CALC-05.8",
+      "value": 0.0,
+      "unit": "EUR",
+      "tolerance": {
+        "absolute": 1e-06,
+        "relative": 1e-09
+      },
+      "reference": {
+        "class": "illustrative",
+        "source": null,
+        "locator": null,
+        "derivation": "Calculated by tests/derivations/ssa.py from the rules of the calculation contract, with the reference values of the parameters. Derived within the project, so it validates nothing",
+        "script": "tests/derivations/ssa.py",
+        "derived_by": "Daniele Penza",
+        "reviewed_by": null,
+        "date": "2026-12-17"
+      }
+    },
+    {
+      "quantity": "co_carry_charge",
+      "scope": null,
+      "rule": "CALC-05.9",
+      "value": 540.0,
+      "unit": "EUR",
+      "tolerance": {
+        "absolute": 1e-06,
+        "relative": 1e-09
+      },
+      "reference": {
+        "class": "illustrative",
+        "source": null,
+        "locator": null,
+        "derivation": "Calculated by tests/derivations/ssa.py from the rules of the calculation contract, with the reference values of the parameters. Derived within the project, so it validates nothing",
+        "script": "tests/derivations/ssa.py",
+        "derived_by": "Daniele Penza",
+        "reviewed_by": null,
+        "date": "2026-12-17"
+      }
+    }
+  ]
+}
