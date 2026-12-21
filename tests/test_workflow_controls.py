@@ -439,6 +439,27 @@ class WorkflowControlTests(unittest.TestCase):
         self.assertNotIn('${{', step['run'])
         self.assertNotIn('uses', step)
 
+    def test_milestone_runs_queue_per_pull_request_and_are_never_cancelled(self):
+        # A group keeps one pending run: a shared group, or a cancelled run, would
+        # drop the event of a pull request whose milestone is then left to the scan.
+        concurrency = workflows()['pr-milestones.yml']['concurrency']
+        self.assertEqual(concurrency, {
+            'group': "pr-milestones-${{ github.event.pull_request.number || 'scan' }}",
+            'cancel-in-progress': False})
+
+    def test_milestone_watch_runs_on_default_branch_events_and_never_on_the_schedule(self):
+        # A stopped schedule cannot watch itself: the watch runs on the events of
+        # pull requests of this repository and of the default branch (push, manual run).
+        jobs = workflows()['pr-milestones.yml']['jobs']
+        default_branch = "github.ref == format('refs/heads/{0}', github.event.repository.default_branch)"
+        watch = ' '.join(str(jobs['watch']['if']).split())
+        self.assertTrue(watch.startswith("github.event_name != 'schedule' && ("), watch)
+        self.assertIn(default_branch, watch)
+        reconcile = ' '.join(str(jobs['reconcile']['if']).split())
+        self.assertIn(default_branch, reconcile)
+        self.assertIn("github.event_name == 'schedule'", reconcile)
+        self.assertNotIn("!= 'schedule'", reconcile)
+
     def test_dependabot_sets_no_milestone(self):
         # A Dependabot pull request gets a milestone only from a person, whose own
         # milestoned event runs with a write token and removes it at once.
@@ -972,6 +993,41 @@ class MilestoneScriptTests(unittest.TestCase):
         lines = out.getvalue().splitlines()
         self.assertEqual(len(lines), 1, lines)
         self.assertTrue(lines[0].startswith('::error '), lines)
+
+    def test_the_error_body_is_read_once_and_cut_at_300_characters(self):
+        reads = []
+
+        class Body(io.BytesIO):
+            def read(self, *args):
+                reads.append(args)
+                return super().read(*args)
+        body = 'x' * 1000
+        error = HTTPError('https://api.github.com/repos/o/r/issues/6', 500, 'refused', Message(),
+                          Body(json.dumps({'message': body}).encode()))
+
+        def refused(method, path, data=None):
+            raise error
+        with unittest.mock.patch('sys.stdout', new_callable=io.StringIO) as out:
+            with self.assertRaises(HTTPError):
+                self.script()['run'](refused, 'o/r', self.own_event(), lambda text: None)
+        self.assertEqual(len(reads), 1, 'the body is read once')
+        printed = out.getvalue().strip()
+        shown = printed.split('/issues/6: ', 1)[1]
+        self.assertEqual(len(shown), 300)
+        self.assertEqual(shown, json.dumps({'message': body})[:300])
+
+    def test_the_url_of_the_error_stays_on_one_line(self):
+        error = HTTPError('https://api.github.com/repos/o/r/issues/6\n::error::forged', 404, 'refused',
+                          Message(), io.BytesIO(b'{"message": "Not Found"}'))
+
+        def refused(method, path, data=None):
+            raise error
+        with unittest.mock.patch('sys.stdout', new_callable=io.StringIO) as out:
+            with self.assertRaises(HTTPError):
+                self.script()['run'](refused, 'o/r', self.own_event(), lambda text: None)
+        lines = out.getvalue().splitlines()
+        self.assertEqual(len(lines), 1, lines)
+        self.assertIn('HTTP 404 for https://api.github.com/repos/o/r/issues/6 ::error::forged: ', lines[0])
 
     def test_an_error_body_that_cannot_be_read_still_fails_with_the_status(self):
         api = FakeGitHub([{'number': 6, 'milestone': {'title': 'v1'}}])
