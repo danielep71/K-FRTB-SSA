@@ -37,6 +37,7 @@ Record each host on which a commit has been compiled and run:
 | Tested environment | Commit | Evidence |
 | --- | --- | --- |
 | Microsoft 365 Excel 16.0 build 20527, channel not recorded, 64-bit, VBA7; Windows 11 Enterprise 25H2, OS build 26200.9974; the four default references; macro setting `ByUI`, run with `AutomationSecurity` set to `Low` in Excel's own instance; tested 2026-12-07 | `2a195ee` | `tools/devbuild/excel_run.py`: `excel-run: PASS`, `Binding: VERIFIED`. **Debug → Compile VBAProject**: `PASS`. The five certifications on the compiled workbook: `PASS`. The round trip with `tools/check_excel_run.py`: `PASS`. The [host checks](#host-checks-by-hand), steps 1 to 7: as expected; `compare_outputs.py` found 0 differences in 5782 cells. Report: [issue 22](https://github.com/danielep71/K-FRTB-SSA/issues/22#issuecomment-7494221690) |
+| Microsoft 365 Excel 16.0 build 20527, channel not recorded, 64-bit, VBA7; Windows 11 Enterprise 25H2, OS build 26200.9974; the four default references; macro setting `ByUI`, run with `AutomationSecurity` set to `Low` in Excel's own instance; tested 2026-12-21 | `a5511a6` | `tools/devbuild/excel_run.py`: `excel-run: PASS`, `Binding: VERIFIED`, `Compile: ON_DEMAND`, `excel-quit: EXITED`; the example suite in three modes and the suites `core`, `workbook`, `probes`, `host` and `cases`. Report: [issue 168](https://github.com/danielep71/K-FRTB-SSA/issues/168#issuecomment-7908946135) |
 
 ## 🔖 Start from an exact revision
 
@@ -200,7 +201,8 @@ the failure in an issue.
 **Early warning in LibreOffice (optional).** Where LibreOffice and its
 Python UNO bridge are installed, `python3 tools/devbuild/lo_smoke.py` builds
 the development workbook and runs the certification of the example suite and
-of each project suite in headless LibreOffice;
+of each project suite in headless LibreOffice, except `host`, which calls a
+Windows library;
 `python3 tools/devbuild/lo_smoke.py WORKBOOK` runs a workbook you built. It
 reports only failures that LibreOffice is not known to cause, which are all
 in the example suite: the run of a project suite must pass. It exits 0 when there is none, 1 on such a failure, when the build fails or
@@ -337,6 +339,7 @@ from an entry point without arguments:
 | `core` | `TEST_Suite.RunCoreTests` | `RESULT=PASS; suite=core; operation=PASS; completeness=COMPLETE; cases=18; assertions=263; failures=0; cleanup=PASS; recovery=NONE` |
 | `workbook` | `TEST_Workbook.RunWorkbookTests` | `RESULT=PASS; suite=workbook; operation=PASS; completeness=COMPLETE; cases=6; assertions=80; failures=0; cleanup=PASS; recovery=NONE` |
 | `probes` | `TEST_Probes.RunProbeTests` | `RESULT=PASS; suite=probes; operation=PASS; completeness=COMPLETE; cases=8; assertions=54; failures=0; cleanup=PASS; recovery=NONE` |
+| `host` | `TEST_Host.RunHostTests` | `RESULT=PASS; suite=host; operation=PASS; completeness=COMPLETE; cases=1; assertions=2; failures=0; cleanup=PASS; recovery=NONE` |
 | `cases` | `TEST_Cases.RunCaseTests` | `RESULT=PASS; suite=cases; operation=PASS; completeness=COMPLETE; cases=52; assertions=937; failures=0; cleanup=PASS; recovery=NONE` |
 <!-- END generated: project-suite-results -->
 

@@ -1,4 +1,12 @@
 {
   "schema_version": 1,
-  "declarations": []
+  "declarations": [
+    {
+      "export": "GetCurrentProcessId",
+      "library": "kernel32",
+      "zero_is_ambiguous": false,
+      "arguments": [],
+      "returns": "Long"
+    }
+  ]
 }

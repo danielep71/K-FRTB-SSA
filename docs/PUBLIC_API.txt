@@ -12,6 +12,8 @@ FRTBSSA_Formulas	Function	FRTBSSA_FXCharge
 # SIG	FRTBSSA_Formulas	Function	FRTBSSA_FXCharge	Public Function FRTBSSA_FXCharge(ByVal SumNetLong As Variant, ByVal SumNetShort As Variant, Optional ByVal GoldPosition As Variant = 0) As Variant
 FRTBSSA_Formulas	Function	FRTBSSA_CommodityCharge
 # SIG	FRTBSSA_Formulas	Function	FRTBSSA_CommodityCharge	Public Function FRTBSSA_CommodityCharge(ByVal NetPosition As Variant, ByVal GrossPosition As Variant) As Variant
+FRTBSSA_Host	Function	FRTBSSA_ProcessId
+# SIG	FRTBSSA_Host	Function	FRTBSSA_ProcessId	Public Function FRTBSSA_ProcessId() As Long
 
 [project-public]
 CORE_Commodity	Sub	CalculateCommodity

@@ -82,6 +82,11 @@ Use only the categories an entry needs.
   the workbook opens on it. It shows the version, the reporting date, currency
   and regime, whether the results are current and their totals, also without
   macros. Code that addresses sheets by index now reaches `Cover` first.
+- **`FRTBSSA_ProcessId`**
+  ([issue 168](https://github.com/danielep71/K-FRTB-SSA/issues/168)): a
+  worksheet function that returns the process identifier of the Excel
+  instance that calculates the workbook. It is the workbook's only call to a
+  native library, `GetCurrentProcessId` of `kernel32`.
 
 ### Changed
 

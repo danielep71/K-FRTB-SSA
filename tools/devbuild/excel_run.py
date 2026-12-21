@@ -489,13 +489,30 @@ public static class ExcelRunWindow {{
     }} else {{
         # The sheet the workbook opened on, and a picture of the Cover as it opened,
         # for a person to look at; a picture that cannot be saved stops nothing.
+        # Both sheets are released at once, saved or not: Excel does not exit after
+        # Quit while this script still holds one of its objects.
+        $sheet = $null
+        $cover = $null
         try {{
-            Write-Output ("EXCEL-OPENED-ON=" + $book.ActiveSheet.Name)
+            $sheet = $book.ActiveSheet
+            Write-Output ("EXCEL-OPENED-ON=" + $sheet.Name)
             $cover = $book.Worksheets.Item({quoted(COVER_SHEET)})
             $cover.ExportAsFixedFormat(0, (Join-Path $evidence {quoted(COVER_PICTURE)}))
             Write-Output "EXCEL-COVER=SAVED"
         }} catch {{
             Write-Output ("EXCEL-COVER=FAILED; " + $_.Exception.Message)
+        }} finally {{
+            foreach ($held in @($sheet, $cover)) {{
+                if ($null -ne $held) {{
+                    try {{
+                        [void][System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($held)
+                    }} catch {{
+                    }}
+                }}
+            }}
+            $held = $null
+            $sheet = $null
+            $cover = $null
         }}
 {calls}
     }}

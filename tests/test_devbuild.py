@@ -944,7 +944,8 @@ class LibreOfficeSmoke(unittest.TestCase):
               ) -> tuple[int, dict[str, Any], list[tuple[str, ...]], check_excel_run.Policy]:
         """Exit code and summary of main with LibreOffice replaced by mocks, on a policy
         with other names and one project suite, whose run ends with ``project_result``
-        (a passing run when empty) and whose results file holds ``project_results``."""
+        (a passing run when empty) and whose results file holds ``project_results``,
+        and a second one marked "libreoffice": false, which is never run or read."""
         project_result = project_result or self.result_line()
         data = json.loads((ROOT / check_excel_run.POLICY).read_text(encoding="utf-8"))
         data["suite"]["source"] = "tests/modules/TEST_Renamed.bas"
@@ -957,7 +958,13 @@ class LibreOfficeSmoke(unittest.TestCase):
                            "certification_entry_point": "CertifyProject", "expected_cases": 1,
                            "expected_assertions": 1, "log": "project.log",
                            "certification_log": "project-certification.log",
-                           "results": "project-results.json"}]
+                           "results": "project-results.json"},
+                          {"name": "windows", "source": "tests/modules/TEST_Windows.bas",
+                           "certification_entry_point": "CertifyWindows",
+                           "expected_cases": 1, "expected_assertions": 1,
+                           "log": "windows.log",
+                           "certification_log": "windows-certification.log",
+                           "libreoffice": False}]
         policy = check_excel_run.parse_policy(json.dumps(data))
         injected = policy.logs["INJECTED_FAILURE"]
         called: list[tuple[str, ...]] = []
@@ -997,8 +1004,10 @@ class LibreOfficeSmoke(unittest.TestCase):
     def test_the_entry_points_logs_and_results_files_come_from_the_evidence_policy(
             self) -> None:
         code, summary, called, policy = self.smoke()
-        # One session runs the example suite's entry point, then each project suite's.
+        # One session runs the example suite's entry point, then each project suite's,
+        # but not that of a suite marked "libreoffice": false, which the summary names.
         self.assertEqual(called, [("TEST_Renamed.CertifyRenamed", "TEST_Project.CertifyProject")])
+        self.assertEqual(summary["left_out"], ["windows"])
         self.assertEqual(list(summary["logs"]),
                          [*policy.logs.values(), "renamed-certification.log", "project.log",
                           "project-certification.log"])
