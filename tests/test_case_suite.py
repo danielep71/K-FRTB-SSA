@@ -325,7 +325,7 @@ class CaseSuite(unittest.TestCase):
         self.assertEqual(typed - areas, set())
         count = re.search(r"Private Const INPUT_AREAS\s+As Long = (\d+)", self.text)
         assert count is not None
-        cases = re.findall(r"^\s+Case (\d+):", area.group(0), re.M)
+        cases = re.findall(r"^\s+Case (\d+)\r?$", area.group(0), re.M)
         self.assertEqual([int(c) for c in cases], list(range(1, int(count.group(1)) + 1)))
         for kept in ("mKept", "mFormulas"):
             self.assertRegex(self.text, rf"Private {kept}\(1 To INPUT_AREAS\)")

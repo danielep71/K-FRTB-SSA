@@ -388,10 +388,6 @@ Private Sub RunSuite( _
         mMode = Mode
     'Begin the run with the expected counts; a refusal propagates directly
         TEST_Harness.BeginRun SUITE_NAME, Mode, EXPECTED_CASES, EXPECTED_ASSERTIONS
-
-'------------------------------------------------------------------------------
-' INITIALIZE
-'------------------------------------------------------------------------------
     'Catch an error that escapes a case handler
         On Error GoTo RunFailed
 
@@ -1143,10 +1139,10 @@ Private Sub CaseCleanupKeepsPrimaryError()
         TEST_Harness.AssertRaised "primary-error", ERR_EXAMPLE_OPERATION, RaisedError
     'Expect the Calculation restoration failure to be reported
         TEST_Harness.AssertTrue "calculation-failure-reported", _
-            InStr(Details, "Calculation not restored") > 0, "details='" & Details & "'"
+            InStr(1, Details, "Calculation not restored", vbBinaryCompare) > 0, "details='" & Details & "'"
     'Expect the ScreenUpdating restoration failure to be reported
         TEST_Harness.AssertTrue "screen-failure-reported", _
-            InStr(Details, "ScreenUpdating not restored") > 0, "details='" & Details & "'"
+            InStr(1, Details, "ScreenUpdating not restored", vbBinaryCompare) > 0, "details='" & Details & "'"
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -1328,7 +1324,7 @@ Private Sub CaseCleanupChangeFailure()
         TEST_Harness.AssertRaised "change-error", ERR_EXAMPLE_HOST, RaisedError
     'Expect the restoration of Calculation to have been attempted
         TEST_Harness.AssertTrue "calculation-restore-attempted", _
-            InStr(Details, "Calculation not restored") > 0, "details='" & Details & "'"
+            InStr(1, Details, "Calculation not restored", vbBinaryCompare) > 0, "details='" & Details & "'"
     'Expect ScreenUpdating restored
         TEST_Harness.AssertTrue "screen-updating-restored", _
             Application.ScreenUpdating = SavedScreen, "ScreenUpdating differs after the operation"
@@ -1516,8 +1512,8 @@ Private Sub CaseCleanupEachRestorationFailure()
     'Expect the cleanup error and only the Calculation failure in the details
         TEST_Harness.AssertRaised "calculation-cleanup-error", ERR_CLEANUP_FAILED, RaisedError
         TEST_Harness.AssertTrue "only-calculation-reported", _
-            InStr(Details, "Calculation not restored") > 0 _
-            And InStr(Details, "ScreenUpdating") = 0, "details='" & Details & "'"
+            InStr(1, Details, "Calculation not restored", vbBinaryCompare) > 0 _
+            And InStr(1, Details, "ScreenUpdating", vbBinaryCompare) = 0, "details='" & Details & "'"
 
 '------------------------------------------------------------------------------
 ' FAIL THE SCREEN RESTORATION
@@ -1532,8 +1528,8 @@ Private Sub CaseCleanupEachRestorationFailure()
     'Expect the cleanup error and only the ScreenUpdating failure in the details
         TEST_Harness.AssertRaised "screen-cleanup-error", ERR_CLEANUP_FAILED, RaisedError
         TEST_Harness.AssertTrue "only-screen-reported", _
-            InStr(Details, "ScreenUpdating not restored") > 0 _
-            And InStr(Details, "Calculation") = 0, "details='" & Details & "'"
+            InStr(1, Details, "ScreenUpdating not restored", vbBinaryCompare) > 0 _
+            And InStr(1, Details, "Calculation", vbBinaryCompare) = 0, "details='" & Details & "'"
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -1741,11 +1737,16 @@ Private Function ExampleSquareRoot( _
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME As String = "TEST_Examples.ExampleSquareRoot"
+
+'------------------------------------------------------------------------------
 ' VALIDATE INPUT
 '------------------------------------------------------------------------------
     'Reject a negative value
         If Value < 0# Then
-            Err.Raise ERR_EXAMPLE_INVALID, "TEST_Examples.ExampleSquareRoot", _
+            Err.Raise ERR_EXAMPLE_INVALID, PROC_NAME, _
                 "Value must be >= 0; got " & CStr(Value) & "."
         End If
 
@@ -1831,6 +1832,8 @@ Private Sub RunExampleOperation( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "TEST_Examples.RunExampleOperation"
+
     Dim SavedCalculation        As XlCalculation    'Calculation mode before the operation
     Dim SavedScreen             As Boolean          'ScreenUpdating before the operation
     Dim RestoreCalculationDue   As Boolean          'Calculation captured and about to change
@@ -1854,7 +1857,7 @@ Private Sub RunExampleOperation( _
         SavedCalculation = Application.Calculation
     'Simulate a failure capturing ScreenUpdating
         If FailAt = "capture-screen" Then
-            Err.Raise ERR_EXAMPLE_HOST, "TEST_Examples.RunExampleOperation", _
+            Err.Raise ERR_EXAMPLE_HOST, PROC_NAME, _
                 "Simulated failure capturing ScreenUpdating."
         End If
     'Capture ScreenUpdating, register its restoration and then change it
@@ -1865,7 +1868,7 @@ Private Sub RunExampleOperation( _
         RestoreCalculationDue = True
     'Simulate a failure changing Calculation
         If FailAt = "change-calculation" Then
-            Err.Raise ERR_EXAMPLE_HOST, "TEST_Examples.RunExampleOperation", _
+            Err.Raise ERR_EXAMPLE_HOST, PROC_NAME, _
                 "Simulated failure changing Calculation."
         End If
     'Switch to manual calculation
@@ -1876,7 +1879,7 @@ Private Sub RunExampleOperation( _
 '------------------------------------------------------------------------------
     'Simulate a failure of the operation itself
         If FailAt = "work" Then
-            Err.Raise ERR_EXAMPLE_OPERATION, "TEST_Examples.RunExampleOperation", _
+            Err.Raise ERR_EXAMPLE_OPERATION, PROC_NAME, _
                 "Simulated failure of the operation."
         End If
 
@@ -1906,7 +1909,7 @@ CleanUp:
         End If
     'Raise a cleanup failure when only the cleanup failed
         If Len(CleanupDetails) > 0 Then
-            Err.Raise ERR_CLEANUP_FAILED, "TEST_Examples.RunExampleOperation", CleanupDetails
+            Err.Raise ERR_CLEANUP_FAILED, PROC_NAME, CleanupDetails
         End If
 
 '------------------------------------------------------------------------------
@@ -1974,6 +1977,11 @@ Private Function RestoreCalculation( _
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME As String = "TEST_Examples.RestoreCalculation"
+
+'------------------------------------------------------------------------------
 ' INITIALIZE
 '------------------------------------------------------------------------------
     'Turn any error of the restoration into the returned text
@@ -1986,7 +1994,7 @@ Private Function RestoreCalculation( _
         Application.Calculation = SavedCalculation
     'Report a simulated failure after the restoration
         If SimulateFailure Then
-            Err.Raise ERR_EXAMPLE_RESTORE, "TEST_Examples.RestoreCalculation", "simulated"
+            Err.Raise ERR_EXAMPLE_RESTORE, PROC_NAME, "simulated"
         End If
 
 '------------------------------------------------------------------------------
@@ -2050,6 +2058,11 @@ Private Function RestoreScreenUpdating( _
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME As String = "TEST_Examples.RestoreScreenUpdating"
+
+'------------------------------------------------------------------------------
 ' INITIALIZE
 '------------------------------------------------------------------------------
     'Turn any error of the restoration into the returned text
@@ -2062,7 +2075,7 @@ Private Function RestoreScreenUpdating( _
         Application.ScreenUpdating = SavedScreen
     'Report a simulated failure after the restoration
         If SimulateFailure Then
-            Err.Raise ERR_EXAMPLE_RESTORE, "TEST_Examples.RestoreScreenUpdating", "simulated"
+            Err.Raise ERR_EXAMPLE_RESTORE, PROC_NAME, "simulated"
         End If
 
 '------------------------------------------------------------------------------

@@ -77,9 +77,10 @@ Option Explicit
 '
 
 Private Sub Workbook_Open()
+
 '
 '------------------------------------------------------------------------------
-'                              CHECK ON OPEN
+'                                CHECK ON OPEN
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Marks the results OUTDATED when an input changed after the last run and
@@ -192,7 +193,7 @@ Private Sub Workbook_AfterSave( _
     ByVal Success As Boolean)
 '
 '------------------------------------------------------------------------------
-'                              HIDE AFTER SAVE
+'                               HIDE AFTER SAVE
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Hides the Cover's notice for a reader without macros again once the

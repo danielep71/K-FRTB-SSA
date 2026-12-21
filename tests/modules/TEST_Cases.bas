@@ -132,7 +132,7 @@ Public Sub RunCaseTests()
 
 '
 '------------------------------------------------------------------------------
-'                                RUN CASES SUITE
+'                               RUN CASES SUITE
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Run the cases suite. A passing run ends with
@@ -232,7 +232,7 @@ Public Sub CertifyCases( _
     ByVal Fixtures As String)
 '
 '------------------------------------------------------------------------------
-'                              CERTIFY CASES SUITE
+'                             CERTIFY CASES SUITE
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Certify the cases suite's run as evidence of an Excel run: run it, save
@@ -343,7 +343,7 @@ Private Sub RunSuite()
 
 '
 '------------------------------------------------------------------------------
-'                                   RUN CASES
+'                                  RUN CASES
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Run every case in a fixed order between BeginRun and EndRun.
@@ -486,7 +486,7 @@ End Sub
 '
 '------------------------------------------------------------------------------
 '
-'                                     CASES
+'                                    CASES
 '
 '------------------------------------------------------------------------------
 '
@@ -15526,7 +15526,7 @@ End Sub
 '
 '------------------------------------------------------------------------------
 '
-'                                    HELPERS
+'                                   HELPERS
 '
 '------------------------------------------------------------------------------
 '
@@ -15535,7 +15535,7 @@ Private Sub AllowWritingToSheets()
 
 '
 '------------------------------------------------------------------------------
-'                            ALLOW WRITING TO SHEETS
+'                           ALLOW WRITING TO SHEETS
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Let the suite write the sheets of its workbook, which the template
@@ -15605,8 +15605,8 @@ Private Function InputArea( _
 '     rows of Eligibility; 15: the approach to commodities risk.
 '
 ' RETURNS
-'   The range of the area. Nothing for an Index outside 1 to 15, since the
-'   selection has no other branch.
+'   The range of the area. Nothing for an Index outside 1 to 15, which the
+'   selection leaves unset.
 '
 ' BEHAVIOR
 '   Returns the range of the area that Index names: the table of a position
@@ -15642,29 +15642,46 @@ Private Function InputArea( _
 '------------------------------------------------------------------------------
     'Pick the area by its number: position sheets, FX table, date, currency, charges
         Select Case Index
-            Case 1: Set Header = PositionHeader(1)
-                    Set InputArea = Header.Offset(1, 0).Resize(PositionRows(1), IR_INPUT_WIDTH)
-            Case 2: Set Header = PositionHeader(2)
-                    Set InputArea = Header.Offset(1, 0).Resize(PositionRows(2), EQ_INPUT_WIDTH)
-            Case 3: Set Header = PositionHeader(3)
-                    Set InputArea = Header.Offset(1, 0).Resize(PositionRows(3), CO_INPUT_WIDTH)
-            Case 4: Set Header = PositionHeader(4)
-                    Set InputArea = Header.Offset(1, 0).Resize(PositionRows(4), FX_INPUT_WIDTH)
-            Case 5: Set Codes = ThisWorkbook.Names(NM_FX_CCY).RefersToRange
-                    Set Rates = ThisWorkbook.Names(NM_FX_RATE).RefersToRange
-                    Set InputArea = Codes.Resize(Codes.Rows.Count, _
-                                                 Rates.Column - Codes.Column + 1)
-            Case 6: Set InputArea = ThisWorkbook.Names("AsOfDate").RefersToRange
-            Case 7: Set InputArea = ThisWorkbook.Names("ReportingCcy").RefersToRange
-            Case 8: Set InputArea = ThisWorkbook.Names(NM_OPTIONS_PREFIX & "IR").RefersToRange
-            Case 9: Set InputArea = ThisWorkbook.Names(NM_OPTIONS_PREFIX & "EQ").RefersToRange
-            Case 10: Set InputArea = ThisWorkbook.Names(NM_OPTIONS_PREFIX & "CO").RefersToRange
-            Case 11: Set InputArea = ThisWorkbook.Names(NM_OPTIONS_PREFIX & "FX").RefersToRange
-            Case 12: Set InputArea = ThisWorkbook.Names("Regime").RefersToRange
-            Case 13: Set InputArea = ThisWorkbook.Names("TotalOwnFunds").RefersToRange
-            Case 14: Set InputArea = ThisWorkbook.Names(NM_EL_HEADER).RefersToRange _
-                        .Offset(1, 0).Resize(ELIGIBILITY_ROWS, EL_INPUT_WIDTH)
-            Case 15: Set InputArea = ThisWorkbook.Names("CommodityApproach").RefersToRange
+            Case 1
+                Set Header = PositionHeader(1)
+                Set InputArea = Header.Offset(1, 0).Resize(PositionRows(1), IR_INPUT_WIDTH)
+            Case 2
+                Set Header = PositionHeader(2)
+                Set InputArea = Header.Offset(1, 0).Resize(PositionRows(2), EQ_INPUT_WIDTH)
+            Case 3
+                Set Header = PositionHeader(3)
+                Set InputArea = Header.Offset(1, 0).Resize(PositionRows(3), CO_INPUT_WIDTH)
+            Case 4
+                Set Header = PositionHeader(4)
+                Set InputArea = Header.Offset(1, 0).Resize(PositionRows(4), FX_INPUT_WIDTH)
+            Case 5
+                Set Codes = ThisWorkbook.Names(NM_FX_CCY).RefersToRange
+                Set Rates = ThisWorkbook.Names(NM_FX_RATE).RefersToRange
+                Set InputArea = Codes.Resize(Codes.Rows.Count, _
+                    Rates.Column - Codes.Column + 1)
+            Case 6
+                Set InputArea = ThisWorkbook.Names("AsOfDate").RefersToRange
+            Case 7
+                Set InputArea = ThisWorkbook.Names("ReportingCcy").RefersToRange
+            Case 8
+                Set InputArea = ThisWorkbook.Names(NM_OPTIONS_PREFIX & "IR").RefersToRange
+            Case 9
+                Set InputArea = ThisWorkbook.Names(NM_OPTIONS_PREFIX & "EQ").RefersToRange
+            Case 10
+                Set InputArea = ThisWorkbook.Names(NM_OPTIONS_PREFIX & "CO").RefersToRange
+            Case 11
+                Set InputArea = ThisWorkbook.Names(NM_OPTIONS_PREFIX & "FX").RefersToRange
+            Case 12
+                Set InputArea = ThisWorkbook.Names("Regime").RefersToRange
+            Case 13
+                Set InputArea = ThisWorkbook.Names("TotalOwnFunds").RefersToRange
+            Case 14
+                Set InputArea = ThisWorkbook.Names(NM_EL_HEADER).RefersToRange _
+                    .Offset(1, 0).Resize(ELIGIBILITY_ROWS, EL_INPUT_WIDTH)
+            Case 15
+                Set InputArea = ThisWorkbook.Names("CommodityApproach").RefersToRange
+            Case Else
+                'Another number returns Nothing; the callers pass only 1 to INPUT_AREAS
         End Select
 
 End Function
@@ -15674,7 +15691,7 @@ Private Function PositionHeader( _
     As Range
 '
 '------------------------------------------------------------------------------
-'                              GET POSITION HEADER
+'                             GET POSITION HEADER
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   The header cell of one of the four position sheets.
@@ -15688,8 +15705,8 @@ Private Function PositionHeader( _
 '     Long: 1 interest rate, 2 equity, 3 commodity, 4 foreign exchange.
 '
 ' RETURNS
-'   The header cell. Nothing for an Index outside 1 to 4, since the
-'   selection has no other branch.
+'   The header cell. Nothing for an Index outside 1 to 4, which the
+'   selection leaves unset.
 '
 ' BEHAVIOR
 '   Maps the number to the workbook name of the sheet's header cell and
@@ -15714,10 +15731,16 @@ Private Function PositionHeader( _
 '------------------------------------------------------------------------------
     'Take the header name of the sheet the number selects
         Select Case Index
-            Case 1: Set PositionHeader = ThisWorkbook.Names(NM_IR_POS_HEADER).RefersToRange
-            Case 2: Set PositionHeader = ThisWorkbook.Names(NM_EQ_POS_HEADER).RefersToRange
-            Case 3: Set PositionHeader = ThisWorkbook.Names(NM_CO_POS_HEADER).RefersToRange
-            Case 4: Set PositionHeader = ThisWorkbook.Names(NM_FX_POS_HEADER).RefersToRange
+            Case 1
+                Set PositionHeader = ThisWorkbook.Names(NM_IR_POS_HEADER).RefersToRange
+            Case 2
+                Set PositionHeader = ThisWorkbook.Names(NM_EQ_POS_HEADER).RefersToRange
+            Case 3
+                Set PositionHeader = ThisWorkbook.Names(NM_CO_POS_HEADER).RefersToRange
+            Case 4
+                Set PositionHeader = ThisWorkbook.Names(NM_FX_POS_HEADER).RefersToRange
+            Case Else
+                'Another number returns Nothing; the callers pass only 1 to 4
         End Select
 
 End Function
@@ -15727,7 +15750,7 @@ Private Function PositionRows( _
     As Long
 '
 '------------------------------------------------------------------------------
-'                               GET POSITION ROWS
+'                              GET POSITION ROWS
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   The rows of a position sheet a test case replaces and puts back: those
@@ -15843,7 +15866,7 @@ Private Sub KeepInputs()
 
 '
 '------------------------------------------------------------------------------
-'                                  KEEP INPUTS
+'                                 KEEP INPUTS
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Keep what every input area holds, before a case replaces it: its values
@@ -16027,7 +16050,7 @@ Private Function InputDifferences() As Long
 
 '
 '------------------------------------------------------------------------------
-'                               COUNT DIFFERENCES
+'                              COUNT DIFFERENCES
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Count the input cells that do not hold what KeepInputs kept: a value
@@ -16325,7 +16348,7 @@ Private Sub SetNamed( _
     ByVal Value As Variant)
 '
 '------------------------------------------------------------------------------
-'                                SET NAMED VALUE
+'                               SET NAMED VALUE
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Type a value in the cell a workbook name refers to.
@@ -16374,7 +16397,7 @@ Private Sub PutRate( _
     ByVal Rate As Variant)
 '
 '------------------------------------------------------------------------------
-'                                  PUT FX RATE
+'                                 PUT FX RATE
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Type one row of the FX table: a currency and its rate.
@@ -16434,7 +16457,7 @@ Private Sub PutRow( _
     ByVal Values As Variant)
 '
 '------------------------------------------------------------------------------
-'                                 PUT INPUT ROW
+'                                PUT INPUT ROW
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Type one row of a position sheet or of Eligibility.
@@ -16503,7 +16526,7 @@ Private Sub PutValue( _
     ByVal Value As Variant)
 '
 '------------------------------------------------------------------------------
-'                                   PUT VALUE
+'                                  PUT VALUE
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Type a value in a cell so that the cell holds it as the test case gives
@@ -16620,7 +16643,7 @@ Private Function RowCell( _
     As Variant
 '
 '------------------------------------------------------------------------------
-'                                 READ ROW CELL
+'                                READ ROW CELL
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   The value of one cell of a calculation sheet.
@@ -16673,7 +16696,7 @@ Private Function ResultsCell( _
     As Variant
 '
 '------------------------------------------------------------------------------
-'                               READ RESULTS CELL
+'                              READ RESULTS CELL
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   The value of one cell of the table of Results.
@@ -16724,7 +16747,7 @@ Private Function NamedCell( _
     As Variant
 '
 '------------------------------------------------------------------------------
-'                                READ NAMED CELL
+'                               READ NAMED CELL
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   The value of the cell a workbook name refers to.
@@ -16767,7 +16790,7 @@ Private Function RunLine() _
     As String
 '
 '------------------------------------------------------------------------------
-'                                READ RUN STATUS
+'                               READ RUN STATUS
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   The status line of Results, without the time of the run at its end.
@@ -16880,7 +16903,7 @@ Private Function CurrencyRow( _
     As Range
 '
 '------------------------------------------------------------------------------
-'                               FIND CURRENCY ROW
+'                              FIND CURRENCY ROW
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   The row of a table by currency: the first row under the header whose
@@ -16925,6 +16948,8 @@ Private Function CurrencyRow( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "TEST_Cases.CurrencyRow"
+
     Dim Header  As Range    'Header cell
     Dim r       As Long     'Row under the header
 
@@ -16949,7 +16974,7 @@ Private Function CurrencyRow( _
 ' RAISE NOT FOUND
 '------------------------------------------------------------------------------
     'No row holds the code
-        Err.Raise 5, "TEST_Cases.CurrencyRow", "No row of " & HeaderName & " holds " & Code & "."
+        Err.Raise 5, PROC_NAME, "No row of " & HeaderName & " holds " & Code & "."
 
 End Function
 
@@ -16959,7 +16984,7 @@ Private Function ZonesTotal( _
     As Double
 '
 '------------------------------------------------------------------------------
-'                                SUM ZONES CELLS
+'                               SUM ZONES CELLS
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   The sum of some cells of a currency's row of IR_Zones.
@@ -17129,7 +17154,7 @@ Private Function NumberOf( _
     As Double
 '
 '------------------------------------------------------------------------------
-'                                  READ NUMBER
+'                                 READ NUMBER
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   The number a cell holds, for an assertion that compares numbers.
@@ -17163,11 +17188,16 @@ Private Function NumberOf( _
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME As String = "TEST_Cases.NumberOf"
+
+'------------------------------------------------------------------------------
 ' READ NUMBER
 '------------------------------------------------------------------------------
     'Refuse a value that is not a number, and convert the others
         If Not IsNumberValue(Value) Then
-            Err.Raise 13, "TEST_Cases.NumberOf", "The result is not a number."
+            Err.Raise 13, PROC_NAME, "The result is not a number."
         End If
         NumberOf = CDbl(Value)
 
@@ -17233,7 +17263,7 @@ Private Sub Lap( _
     ByVal Phase As Long)
 '
 '------------------------------------------------------------------------------
-'                                   END PHASE
+'                                  END PHASE
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Add the time since the last lap to a phase of the case.
@@ -17346,7 +17376,7 @@ Private Sub SaveTiming( _
     ByVal Path As String)
 '
 '------------------------------------------------------------------------------
-'                                  SAVE TIMING
+'                                 SAVE TIMING
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Write the times of the cases of the run as a table: cases-timing.tsv.

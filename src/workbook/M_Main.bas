@@ -676,7 +676,7 @@ Public Sub OpenOnCover_OnEvent()
 
 '
 '------------------------------------------------------------------------------
-'                               OPEN ON COVER
+'                                OPEN ON COVER
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Shows the Cover when the workbook is opened with macros enabled, and hides
@@ -755,7 +755,6 @@ End Sub
 
 Public Sub CoverNotice_OnEvent( _
     ByVal Shown As Boolean)
-
 '
 '------------------------------------------------------------------------------
 '                              SHOW COVER NOTICE
@@ -902,6 +901,8 @@ Private Function ExecuteOperation( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "M_Main.ExecuteOperation"
+
     Dim SavedCalculation    As Long     'Calculation mode before the operation
     Dim SavedScreen         As Boolean  'ScreenUpdating before the operation
     Dim SavedEvents         As Boolean  'EnableEvents before the operation
@@ -949,6 +950,8 @@ Private Function ExecuteOperation( _
                 ResultLine = "RESULT=CLEARED"
             Case OP_CHECK
                 ResultLine = CheckResults()
+            Case Else
+                'The command macros pass only the three operations above
         End Select
 
 '------------------------------------------------------------------------------
@@ -967,7 +970,7 @@ CleanUp:
         If ErrNumber <> 0 Then Err.Raise ErrNumber, ErrSource, ErrDescription
     'Raise a cleanup failure when only the restoration failed
         If Len(CleanupDetails) > 0 Then
-            Err.Raise ERR_CLEANUP_FAILED, "M_Main.ExecuteOperation", CleanupDetails
+            Err.Raise ERR_CLEANUP_FAILED, PROC_NAME, CleanupDetails
         End If
     'Return the result line
         ExecuteOperation = ResultLine & "; cleanup=PASS"
@@ -1114,6 +1117,8 @@ Public Sub AllowWriting( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "M_Main.AllowWriting"
+
     Dim Late            As Object   'Sheet, so that the host binds the options when it runs
     Dim ErrNumber       As Long     'Primary error number
     Dim ErrDescription  As String   'Primary error description
@@ -1125,7 +1130,7 @@ Public Sub AllowWriting( _
         If Not Sheet.ProtectContents Then Exit Sub
 
 '------------------------------------------------------------------------------
-' INITIALIZE
+' BIND SHEET
 '------------------------------------------------------------------------------
     'Bind the sheet late, so that the host binds the options when it runs
         Set Late = Sheet
@@ -1177,7 +1182,7 @@ Failed:
         ErrDescription = Err.Description
         On Error GoTo 0
     'Raise ERR_LAYOUT with the sheet, the reason and the error number
-        Err.Raise ERR_LAYOUT, "M_Main.AllowWriting", "Sheet " & Sheet.Name & _
+        Err.Raise ERR_LAYOUT, PROC_NAME, "Sheet " & Sheet.Name & _
                   " is protected and cannot be written by code: " & ErrDescription & _
                   " (error " & CStr(ErrNumber) & ")"
 
@@ -1908,6 +1913,8 @@ Private Function ColumnValues( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "M_Main.ColumnValues"
+
     Dim Target  As Range    'Named range
 
 '------------------------------------------------------------------------------
@@ -1921,7 +1928,7 @@ Private Function ColumnValues( _
 '------------------------------------------------------------------------------
     'Reject a range that is not one column of the expected size
         If Target.Rows.Count <> ExpectedCount Or Target.Columns.Count <> 1 Then
-            Err.Raise ERR_LAYOUT, "M_Main.ColumnValues", _
+            Err.Raise ERR_LAYOUT, PROC_NAME, _
                 "Workbook name " & RangeName & " must refer to " & ExpectedCount & " cells in one column."
         End If
 
@@ -2137,6 +2144,8 @@ Private Sub WriteResults( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "M_Main.WriteResults"
+
     Dim Header          As Range    'Header cell of a table
     Dim MarketTable     As Variant  'Buckets equity block
     Dim CommodityTable  As Variant  'Buckets commodity block
@@ -2195,7 +2204,7 @@ Private Sub WriteResults( _
     'Reject a result block of another size, then write the status and the figures of each approach
         Set Header = NamedRange(NM_EL_RESULTS)
         If Header.Rows.Count <> EL_BLOCK_ROWS Or Header.Columns.Count <> EL_BLOCK_WIDTH Then
-            Err.Raise ERR_LAYOUT, "M_Main.WriteResults", _
+            Err.Raise ERR_LAYOUT, PROC_NAME, _
                 "Workbook name " & NM_EL_RESULTS & " must refer to " & EL_BLOCK_ROWS & _
                 " rows of " & EL_BLOCK_WIDTH & " cells."
         End If
@@ -2346,6 +2355,8 @@ Private Sub WriteRules( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "M_Main.WriteRules"
+
     Dim Header      As Range    'Rule header cell
     Dim Found       As Boolean  'Rule row found
     Dim r           As Long     'Rule
@@ -2372,7 +2383,7 @@ Private Sub WriteRules( _
             Next RowOffset
             'Stop when the rule has no row
             If Not Found Then
-                Err.Raise ERR_LAYOUT, "M_Main.WriteRules", _
+                Err.Raise ERR_LAYOUT, PROC_NAME, _
                     "Rule " & Rules(r, 1) & " not found on " & SH_CHECKS & "."
             End If
             'Write the count and the result of the rule
@@ -2491,6 +2502,8 @@ Private Sub ClearAllOutputs()
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "M_Main.ClearAllOutputs"
+
     Dim NotCleared  As String   'Areas that could not be cleared
 
 '------------------------------------------------------------------------------
@@ -2503,7 +2516,7 @@ Private Sub ClearAllOutputs()
 ' REPORT UNCLEARED AREAS
 '------------------------------------------------------------------------------
     'Raise an error that names the areas that could not be cleared
-        If Len(NotCleared) > 0 Then Err.Raise ERR_LAYOUT, "M_Main.ClearAllOutputs", NotCleared
+        If Len(NotCleared) > 0 Then Err.Raise ERR_LAYOUT, PROC_NAME, NotCleared
 
 End Sub
 
@@ -2696,6 +2709,8 @@ Private Function ClearPart( _
                 ClearRows NM_BK_COL_HEADER, NamedRange(NM_CO_SPREAD).Row, BK_COL_WIDTH
                 NamedRange(NM_BK_COL_HEADER).Worksheet.Cells(NamedRange(NM_CO_SPREAD).Row, _
                     NamedRange(NM_BK_COL_HEADER).Column + 1).Value = LBL_TOTAL_COL
+            Case Else
+                'The caller passes only the parts 1 to CLEAR_PARTS above
         End Select
 
 '------------------------------------------------------------------------------
@@ -2905,6 +2920,8 @@ Private Function NamedRange( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "M_Main.NamedRange"
+
     Dim Target  As Range    'Result
 
 '------------------------------------------------------------------------------
@@ -2922,7 +2939,7 @@ Private Function NamedRange( _
 '------------------------------------------------------------------------------
     'Reject a name that is missing or not a range
         If Target Is Nothing Then
-            Err.Raise ERR_LAYOUT, "M_Main.NamedRange", _
+            Err.Raise ERR_LAYOUT, PROC_NAME, _
                 "Workbook name " & RangeName & " is missing or does not refer to a range."
         End If
 

@@ -181,13 +181,26 @@ than one line, the lone apostrophe follows it directly.
 - Separate two procedures with one blank line, and a group banner block with one
   blank line below it. Between the declarations and the first group banner
   block leave two blank lines.
-- The body is a sequence of section banners: `DECLARE`, with
-  `Const PROC_NAME As String = "<Component>.<Procedure>"`, a blank line and every
-  `Dim`, aligned as in the declarations; `INITIALIZE`, with
+- The body is a sequence of section banners: `DECLARE`, with every `Dim`,
+  aligned as in the declarations; `INITIALIZE`, with
   `On Error GoTo ErrorHandler` and the initial state; one section for each
   logical step, with a short verb phrase for its title, such as
   `VALIDATE INPUTS`; `EXIT PROCEDURE`; and `ERROR HANDLER`. A trivial procedure
-  keeps only the sections it needs.
+  keeps only the sections it needs, and one with no local and no error of its
+  own has no `DECLARE`.
+- A procedure that raises an error of its own starts `DECLARE` with
+  `Const PROC_NAME As String = "<Component>.<Procedure>"` and a blank line, and
+  passes `PROC_NAME` as the source of each such `Err.Raise`. A procedure that
+  raises nothing of its own declares no `PROC_NAME`. The usage errors of
+  `TEST_Harness` are the exception that [Error handler](#error-handler)
+  describes.
+- A handler that must not cover the first steps is armed in the section of the
+  first statement it covers: after a guard that exits early or refuses the
+  call, after a call whose refusal must reach the caller unchanged, such as
+  `TEST_Harness.BeginRun` in a test runner, or after the `Open` of the file it
+  closes.
+- A second handler, or the target of a `Resume`, stands in its own section
+  between `EXIT PROCEDURE` and `ERROR HANDLER`, with its label at column zero.
 - Inside a section, an intent comment of one line precedes each statement or
   small group of statements. The comment stands at four spaces, with no space
   after the apostrophe, in sentence case and with no final period; the code
@@ -197,9 +210,13 @@ than one line, the lone apostrophe follows it directly.
 ### Error handler
 
 The handler captures `Err.Number`, `Err.Source` and `Err.Description` into
-variables before any other call, restores normal error handling with
-`On Error GoTo 0`, and raises the saved error again with `PROC_NAME` as its
-source and a message that says what failed. The rest of
+variables before any other call and restores normal error handling with
+`On Error GoTo 0`. It then raises the saved error again with its saved number,
+source and description, so that the error still names the procedure that
+raised it first, or raises an error of the project with `PROC_NAME` as its
+source and a message that says what failed. The usage errors of
+`TEST_Harness` take `"TEST_Harness"` as their source, because their message
+names the test procedure that made the call. The rest of
 [Operation and cleanup outcomes](#operation-and-cleanup-outcomes) applies to a
 procedure that changes host state. An error of the project is raised with its
 `ERR_` constant, which already holds the `vbObjectError` offset as a literal.

@@ -972,6 +972,8 @@ Private Sub CountBySeverity( _
                     Errors = Errors + Count
                 Case SEV_WARNING
                     Warnings = Warnings + Count
+                Case Else
+                    'A rule of severity SEV_INFO counts as neither
             End Select
         Next i
 
