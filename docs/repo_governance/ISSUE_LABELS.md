@@ -98,7 +98,7 @@ A blocked issue, for example:
 
 ## ✅ Closing issues
 
-Close an issue as completed only when linked evidence meets its acceptance criteria, and check an acceptance box only when that evidence demonstrates it. When the issue is closed, add a **Resolution** section to its body with:
+Close an issue as completed only when linked evidence meets its acceptance criteria, and check an acceptance box only when that evidence demonstrates it. When the issue is closed, record a **Resolution** in a comment headed `## Resolution`, or in a section of that name in its body; a comment notifies the issue's subscribers and leaves the original description unchanged. The Resolution gives:
 
 - links to the change (pull request and commit);
 - the checks actually run, with their results;
