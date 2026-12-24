@@ -222,6 +222,11 @@ Public Sub BeginRun( _
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME As String = "TEST_Harness.BeginRun"
+
+'------------------------------------------------------------------------------
 ' REFUSE AN UNSAFE START
 '------------------------------------------------------------------------------
     'Treat a run still active as interrupted; a project reset clears its state, so that stop is not seen
@@ -238,12 +243,12 @@ Public Sub BeginRun( _
             Say "RECOVERY=REQUIRED; reason=" & mRecoveryReason & _
                 "; action=check Excel state, then run TEST_Harness.ResetTests"
             Say mLastResult
-            Err.Raise ERR_TEST_DIRTY_START, "TEST_Harness.BeginRun", _
+            Err.Raise ERR_TEST_DIRTY_START, PROC_NAME, _
                 "Recovery required: " & mRecoveryReason & ". Run TEST_Harness.ResetTests."
         End If
     'Reject expected counts below 1
         If ExpectedCases < 1 Or ExpectedAssertions < 1 Then
-            Err.Raise ERR_TEST_USAGE, "TEST_Harness.BeginRun", _
+            Err.Raise ERR_TEST_USAGE, PROC_NAME, _
                 "Expected counts must be at least 1; got cases=" & CStr(ExpectedCases) & _
                 ", assertions=" & CStr(ExpectedAssertions) & "."
         End If
@@ -370,7 +375,6 @@ Public Sub BeginCase( _
         Else
             mCaseIds.Add CaseId, CaseId
         End If
-
 
 End Sub
 
@@ -511,6 +515,8 @@ Public Sub EndRun( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "TEST_Harness.EndRun"
+
     Dim CleanupDetail   As String   'Reason for the cleanup outcome
     Dim CleanupPassed   As Boolean  'True when the host state is unchanged
     Dim Completed       As Boolean  'True when both expected counts were met
@@ -613,7 +619,7 @@ Public Sub EndRun( _
         End If
     'Raise ERR_TEST_FAILED for any other run that did not pass
         If Verdict <> "PASS" Then
-            Err.Raise ERR_TEST_FAILED, "TEST_Harness.EndRun", _
+            Err.Raise ERR_TEST_FAILED, PROC_NAME, _
                 "Suite " & mSuite & " did not pass; see the log."
         End If
 
@@ -1171,11 +1177,16 @@ Public Sub BeginCertification( _
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME As String = "TEST_Harness.BeginCertification"
+
+'------------------------------------------------------------------------------
 ' REFUSE LEFTOVER STATE
 '------------------------------------------------------------------------------
     'Refuse a second certification while one is active
         If mCertActive Then
-            Err.Raise ERR_TEST_USAGE, "TEST_Harness.BeginCertification", _
+            Err.Raise ERR_TEST_USAGE, PROC_NAME, _
                 "The certification of " & mCertSuite & " is still active. " & _
                 "Run TEST_Harness.ResetTests."
         End If
@@ -1186,7 +1197,7 @@ Public Sub BeginCertification( _
         End If
     'Refuse the start while recovery is required
         If mRecoveryRequired Then
-            Err.Raise ERR_TEST_DIRTY_START, "TEST_Harness.BeginCertification", _
+            Err.Raise ERR_TEST_DIRTY_START, PROC_NAME, _
                 "Recovery required: " & mRecoveryReason & ". Run TEST_Harness.ResetTests."
         End If
 
@@ -1297,7 +1308,7 @@ Public Sub CertifyRun( _
             Completeness = "NONE"
         Else
             Verdict = IIf(Left$(mLastResult, 12) = "RESULT=PASS;", "PASS", "FAIL")
-            Completeness = IIf(InStr(mLastResult, "; completeness=COMPLETE;") > 0, _
+            Completeness = IIf(InStr(1, mLastResult, "; completeness=COMPLETE;", vbBinaryCompare) > 0, _
                                "COMPLETE", "INCOMPLETE")
         End If
     'Clear the RESULT record once it is read
@@ -1379,6 +1390,8 @@ Public Sub EndCertification( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "TEST_Harness.EndCertification"
+
     Dim Completed   As Boolean  'True when every required run was complete
     Dim Verdict     As String   'PASS or FAIL
 
@@ -1408,7 +1421,7 @@ Public Sub EndCertification( _
         WriteRecords Path, mCertLog
     'Fail the caller when the certification did not pass
         If Verdict <> "PASS" Then
-            Err.Raise ERR_TEST_FAILED, "TEST_Harness.EndCertification", _
+            Err.Raise ERR_TEST_FAILED, PROC_NAME, _
                 "Certification of " & mCertSuite & " did not pass; see " & Path & "."
         End If
 
@@ -1570,11 +1583,16 @@ Public Sub SaveLog( _
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME As String = "TEST_Harness.SaveLog"
+
+'------------------------------------------------------------------------------
 ' VALIDATE THE LOG
 '------------------------------------------------------------------------------
     'Refuse to save when no record is kept
         If mLog Is Nothing Then
-            Err.Raise ERR_TEST_USAGE, "TEST_Harness.SaveLog", "No log record is kept."
+            Err.Raise ERR_TEST_USAGE, PROC_NAME, "No log record is kept."
         End If
 
 '------------------------------------------------------------------------------
@@ -1767,6 +1785,8 @@ Public Sub SaveResults( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "TEST_Harness.SaveResults"
+
     Dim Text    As String   'The whole file
     Dim Entry   As Variant  'One recorded result
     Dim Count   As Long     'Results written so far
@@ -1776,7 +1796,7 @@ Public Sub SaveResults( _
 '------------------------------------------------------------------------------
     'Refuse to save before any run has recorded results
         If mResults Is Nothing Then
-            Err.Raise ERR_TEST_USAGE, "TEST_Harness.SaveResults", "No run has recorded results."
+            Err.Raise ERR_TEST_USAGE, PROC_NAME, "No run has recorded results."
         End If
     'Open the document with the schema version, the kind and the commit of the build stamp
         Text = "{" & vbLf & "  ""schema_version"": 1," & vbLf & _
@@ -1981,7 +2001,6 @@ Private Sub RequireActiveRun( _
             Err.Raise ERR_TEST_USAGE, "TEST_Harness", _
                 "No test run is active for " & Caller & "; call BeginRun first."
         End If
-
 
 End Sub
 
@@ -2726,7 +2745,7 @@ Private Function IsCaseId( _
             Exit Function
         End If
     'Reject two hyphens in a row
-        If InStr(CaseId, "--") > 0 Then
+        If InStr(1, CaseId, "--", vbBinaryCompare) > 0 Then
             IsCaseId = False
             Exit Function
         End If
@@ -2938,6 +2957,8 @@ Private Function HostProperty( _
                 HostProperty = CStr(Application.Build)
             Case "OperatingSystem"
                 HostProperty = Application.OperatingSystem
+            Case Else
+                'Another name returns Empty; the callers pass only the four above
         End Select
 
 '------------------------------------------------------------------------------

@@ -178,6 +178,8 @@ Public Sub CalculateEquity( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "CORE_Equity.CalculateEquity"
+
     Dim RowCount        As Long     'Input rows
     Dim IndexRate       As Double   'Charge on an index of the regime
     Dim Ids()           As String   'Distinct PositionIDs
@@ -205,7 +207,7 @@ Public Sub CalculateEquity( _
 '------------------------------------------------------------------------------
     'Reject an InputRows array narrower than the EQPositions layout
         If UBound(InputRows, 2) < EQ_INPUT_WIDTH Then
-            Err.Raise ERR_ARGUMENT, "CORE_Equity.CalculateEquity", _
+            Err.Raise ERR_ARGUMENT, PROC_NAME, _
                 "InputRows must be " & EQ_INPUT_WIDTH & " columns wide."
         End If
 

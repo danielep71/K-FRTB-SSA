@@ -172,6 +172,8 @@ Public Function BuildParameters( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "CORE_Parameters.BuildParameters"
+
     Dim ErrorCount  As Long     'Unusable values found
     Dim Code        As String   'Parameter code
     Dim Domain      As String   'Domain letter of the parameter
@@ -183,7 +185,7 @@ Public Function BuildParameters( _
 '------------------------------------------------------------------------------
     'Reject a raw array of the wrong shape, a layout fault and not an input fault
         If LBound(RawNumeric) <> 1 Or UBound(RawNumeric) <> PI_COUNT Then
-            Err.Raise ERR_ARGUMENT, "CORE_Parameters.BuildParameters", _
+            Err.Raise ERR_ARGUMENT, PROC_NAME, _
                 "RawNumeric must be (1 To " & PI_COUNT & ")."
         End If
 
@@ -781,6 +783,8 @@ Public Function BuildLadder( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "CORE_Parameters.BuildLadder"
+
     Dim ErrorCount  As Long     'Unusable values found
     Dim Previous    As Double   'Previous finite bound in the column
     Dim Value       As Variant  'Cell value
@@ -793,7 +797,7 @@ Public Function BuildLadder( _
 '------------------------------------------------------------------------------
     'Reject a raw ladder of another shape
         If UBound(RawLadder, 1) <> BAND_COUNT Or UBound(RawLadder, 2) <> LD_WIDTH Then
-            Err.Raise ERR_ARGUMENT, "CORE_Parameters.BuildLadder", _
+            Err.Raise ERR_ARGUMENT, PROC_NAME, _
                 "RawLadder must be (1 To " & BAND_COUNT & ", 1 To " & LD_WIDTH & ")."
         End If
 

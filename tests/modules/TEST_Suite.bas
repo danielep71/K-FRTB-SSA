@@ -610,7 +610,10 @@ Private Sub CaseLadderCharges()
     'Weight ladder A: band 4 long 100 and short 60, band 6 short 50, band 10 long 80
         ReDim Longs(1 To BAND_COUNT)
         ReDim Shorts(1 To BAND_COUNT)
-        Longs(4) = 100: Shorts(4) = 60: Shorts(6) = 50: Longs(10) = 80
+        Longs(4) = 100
+        Shorts(4) = 60
+        Shorts(6) = 50
+        Longs(10) = 80
         LadderCharges Longs, Shorts, Ladder, Parameters, Components
     'Check the vertical, between-zones, net and total charges
         TEST_Harness.AssertNear "a-vertical", 6, Components(ZC_VERTICAL), TOL_ABSOLUTE, TOL_RELATIVE
@@ -625,7 +628,8 @@ Private Sub CaseLadderCharges()
     'Weight ladder B: band 1 long 10 and band 2 short 4
         ReDim Longs(1 To BAND_COUNT)
         ReDim Shorts(1 To BAND_COUNT)
-        Longs(1) = 10: Shorts(2) = 4
+        Longs(1) = 10
+        Shorts(2) = 4
         LadderCharges Longs, Shorts, Ladder, Parameters, Components
     'Check the charge within zone 1 and the total
         TEST_Harness.AssertNear "b-within-zone-1", 1.6, _
@@ -638,7 +642,8 @@ Private Sub CaseLadderCharges()
     'Weight ladder C: band 3 long 30 and band 12 short 50
         ReDim Longs(1 To BAND_COUNT)
         ReDim Shorts(1 To BAND_COUNT)
-        Longs(3) = 30: Shorts(12) = 50
+        Longs(3) = 30
+        Shorts(12) = 50
         LadderCharges Longs, Shorts, Ladder, Parameters, Components
     'Check the offset between zones 1 and 3 and the total
         TEST_Harness.AssertNear "c-matched-zones-1-and-3", 30, _
@@ -658,7 +663,10 @@ Private Sub CaseLadderCharges()
     'Weight ladder A again: it has no such offset, so its total is the same
         ReDim Longs(1 To BAND_COUNT)
         ReDim Shorts(1 To BAND_COUNT)
-        Longs(4) = 100: Shorts(4) = 60: Shorts(6) = 50: Longs(10) = 80
+        Longs(4) = 100
+        Shorts(4) = 60
+        Shorts(6) = 50
+        Longs(10) = 80
         LadderCharges Longs, Shorts, Ladder, Parameters, Components
     'Check the total of ladder A under the CRR
         TEST_Harness.AssertNear "a-total-crr", 96, Components(ZC_GENERAL), TOL_ABSOLUTE, TOL_RELATIVE
@@ -1060,7 +1068,7 @@ Private Sub CaseCommodityLadder()
 
 '
 '------------------------------------------------------------------------------
-'                        CHECK COMMODITY MATURITY LADDER
+'                       CHECK COMMODITY MATURITY LADDER
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Commodity approach and maturity ladders of CRR Articles 359 and 361.
@@ -1350,8 +1358,10 @@ Private Sub CaseInterestRateRows()
     'Size the specific-risk table and enter its two charges
         ReDim SrKeys(1 To 2)
         ReDim SrCharges(1 To 2)
-        SrKeys(1) = "QUAL|A+ TO BBB-|>24M": SrCharges(1) = 0.016
-        SrKeys(2) = "GOV|AAA TO AA-|ANY": SrCharges(2) = 0
+        SrKeys(1) = "QUAL|A+ TO BBB-|>24M"
+        SrCharges(1) = 0.016
+        SrKeys(2) = "GOV|AAA TO AA-|ANY"
+        SrCharges(2) = 0
     'Set the reporting date
         AsOfDate = CDbl(DateSerial(2026, 9, 30))
 
@@ -1523,12 +1533,18 @@ Private Sub CaseSpecificRiskCrr()
     'Size the specific-risk table and enter its six charges
         ReDim SrKeys(1 To 6)
         ReDim SrCharges(1 To 6)
-        SrKeys(1) = "CRR|RW 0%|ANY": SrCharges(1) = 0
-        SrKeys(2) = "CRR|RW 10%|>24M": SrCharges(2) = 0.008
-        SrKeys(3) = "CRR|RW 20%|<=6M": SrCharges(3) = 0.0025
-        SrKeys(4) = "CRR|RW 75%|ANY": SrCharges(4) = 0.08
-        SrKeys(5) = "CRR|RW 150%|ANY": SrCharges(5) = 0.12
-        SrKeys(6) = "GOV|AAA TO AA-|ANY": SrCharges(6) = 0
+        SrKeys(1) = "CRR|RW 0%|ANY"
+        SrCharges(1) = 0
+        SrKeys(2) = "CRR|RW 10%|>24M"
+        SrCharges(2) = 0.008
+        SrKeys(3) = "CRR|RW 20%|<=6M"
+        SrCharges(3) = 0.0025
+        SrKeys(4) = "CRR|RW 75%|ANY"
+        SrCharges(4) = 0.08
+        SrKeys(5) = "CRR|RW 150%|ANY"
+        SrCharges(5) = 0.12
+        SrKeys(6) = "GOV|AAA TO AA-|ANY"
+        SrCharges(6) = 0
     'Set the reporting date
         AsOfDate = CDbl(DateSerial(2026, 9, 30))
     'Select the CRR regime
@@ -1711,8 +1727,10 @@ Private Sub CaseIssueNetting()
     'Size the specific-risk table and enter its two charges
         ReDim SrKeys(1 To 2)
         ReDim SrCharges(1 To 2)
-        SrKeys(1) = "QUAL|A+ TO BBB-|>24M": SrCharges(1) = 0.016
-        SrKeys(2) = "GOV|AAA TO AA-|ANY": SrCharges(2) = 0
+        SrKeys(1) = "QUAL|A+ TO BBB-|>24M"
+        SrCharges(1) = 0.016
+        SrKeys(2) = "GOV|AAA TO AA-|ANY"
+        SrCharges(2) = 0
     'Set the reporting date
         AsOfDate = CDbl(DateSerial(2026, 9, 30))
 
@@ -1880,7 +1898,8 @@ Private Sub CaseDateBounds()
     'Size the specific-risk table and enter its charge
         ReDim SrKeys(1 To 1)
         ReDim SrCharges(1 To 1)
-        SrKeys(1) = "GOV|AAA TO AA-|ANY": SrCharges(1) = 0
+        SrKeys(1) = "GOV|AAA TO AA-|ANY"
+        SrCharges(1) = 0
     'Set the reporting date
         AsOfDate = CDbl(DateSerial(2026, 9, 30))
 
@@ -2063,9 +2082,12 @@ Private Sub CaseParameters()
 '------------------------------------------------------------------------------
     'Enter an FX table with a duplicate code and a reporting currency not at 1
         ReDim RawFx(1 To 3, 1 To 2)
-        RawFx(1, 1) = "USD": RawFx(1, 2) = 0.9
-        RawFx(2, 1) = "usd": RawFx(2, 2) = 0.9
-        RawFx(3, 1) = "EUR": RawFx(3, 2) = 1.1
+        RawFx(1, 1) = "USD"
+        RawFx(1, 2) = 0.9
+        RawFx(2, 1) = "usd"
+        RawFx(2, 2) = 0.9
+        RawFx(3, 1) = "EUR"
+        RawFx(3, 2) = 1.1
     'Validate the FX table
         BuildFxTable RawFx, "EUR", FxCodes, FxRates, ReportingErrors, DuplicateErrors, RateErrors, _
                      Findings, FindingCount
@@ -2503,7 +2525,7 @@ Private Sub CaseEligibilityEngine()
 
 '
 '------------------------------------------------------------------------------
-'                        CHECK ELIGIBILITY IN THE ENGINE
+'                       CHECK ELIGIBILITY IN THE ENGINE
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   The eligibility in the whole calculation: an approach that must cease is a
@@ -2662,7 +2684,7 @@ Private Sub CaseBook()
 
 '
 '------------------------------------------------------------------------------
-'                                 CHECK BOOK
+'                                  CHECK BOOK
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   The Book column of the four position sheets: a non-trading book FX or
@@ -3029,7 +3051,10 @@ Private Sub CaseFacade()
             Longs(b) = 0
             Shorts(b) = 0
         Next b
-        Longs(4) = 100: Shorts(4) = 60: Shorts(6) = 50: Longs(10) = 80
+        Longs(4) = 100
+        Shorts(4) = 60
+        Shorts(6) = 50
+        Longs(10) = 80
 
 '------------------------------------------------------------------------------
 ' CHECK TIME BANDS
@@ -3245,11 +3270,16 @@ Private Function NumberOf( _
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME As String = "TEST_Suite.NumberOf"
+
+'------------------------------------------------------------------------------
 ' VALIDATE VALUE
 '------------------------------------------------------------------------------
     'Refuse a value that is not a number
         If Not IsNumberValue(Value) Then
-            Err.Raise 13, "TEST_Suite.NumberOf", "The result is not a number."
+            Err.Raise 13, PROC_NAME, "The result is not a number."
         End If
 
 '------------------------------------------------------------------------------
@@ -3435,7 +3465,7 @@ Private Sub FxTable( _
 '     Receives the rates, base 1; every rate is 1.
 '
 ' RETURNS
-'   Codes and Rates, base 1.
+'   Nothing; Codes and Rates hold the result, base 1.
 '
 ' BEHAVIOR
 '   Splits the list at "|", sizes both arrays to the number of codes, and sets
@@ -3490,7 +3520,7 @@ Private Function MonthRows( _
     As Variant
 '
 '------------------------------------------------------------------------------
-'                          BUILD ELIGIBILITY MONTHS
+'                           BUILD ELIGIBILITY MONTHS
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Build the cells of Eligibility, as Range.Value would return them, from a
@@ -3599,12 +3629,12 @@ Private Sub EngineInputs( _
 '     Receives the vector (1 To IN_COUNT).
 '
 ' RETURNS
-'   Inputs: the reference parameters, the reporting date 30 September 2026,
-'   EUR and XAU, the reference ladder with its open bounds blank, a blank
-'   specific-risk table, EUR at 1 and USD at 0.9, no option charge, empty
-'   interest rate, equity and commodity tables, one FX row long USD 1,000,000,
-'   the regime, the last date 31 December 2029, total own funds of 1,000,000
-'   and the months.
+'   Nothing; Inputs holds the reference parameters, the reporting date
+'   30 September 2026, EUR and XAU, the reference ladder with its open bounds
+'   blank, a blank specific-risk table, EUR at 1 and USD at 0.9, no option
+'   charge, empty interest rate, equity and commodity tables, one FX row long
+'   USD 1,000,000, the regime, the last date 31 December 2029, total own funds
+'   of 1,000,000 and the months.
 '
 ' BEHAVIOR
 '   Sizes the vector, then fills each input with an array of its own, as

@@ -60,27 +60,27 @@ Option Private Module
 ' PRIVATE CONSTANTS
 '------------------------------------------------------------------------------
     'Columns of the COCalc output, counted from column C
-    Private Const OC_ID             As Long = 1 'PositionID
-    Private Const OC_STATUS         As Long = 2 'Status
-    Private Const OC_COMMODITY      As Long = 3 'Commodity code
-    Private Const OC_FX             As Long = 4 'FX rate
-    Private Const OC_SIGNED         As Long = 5 'Signed value, reporting currency
-    Private Const OC_GROSS          As Long = 6 'Gross value
-    Private Const OC_COMMODITY_NO   As Long = 7 'Commodity number
-    Private Const OC_ERROR_NO       As Long = 8 'Running number of rejected rows
-    Private Const OC_BAND           As Long = 9 'Maturity band, under a ladder
+    Private Const OC_ID             As Long = 1  'PositionID
+    Private Const OC_STATUS         As Long = 2  'Status
+    Private Const OC_COMMODITY      As Long = 3  'Commodity code
+    Private Const OC_FX             As Long = 4  'FX rate
+    Private Const OC_SIGNED         As Long = 5  'Signed value, reporting currency
+    Private Const OC_GROSS          As Long = 6  'Gross value
+    Private Const OC_COMMODITY_NO   As Long = 7  'Commodity number
+    Private Const OC_ERROR_NO       As Long = 8  'Running number of rejected rows
+    Private Const OC_BAND           As Long = 9  'Maturity band, under a ladder
     Private Const OC_CATEGORY       As Long = 10 'Category code, under the extended ladder
 
     'Columns of the maturity ladder block of Buckets, counted from column C
-    Private Const LC_NUMBER         As Long = 1 'Commodity number
-    Private Const LC_COMMODITY      As Long = 2 'Commodity code
-    Private Const LC_BAND           As Long = 3 'Maturity band
-    Private Const LC_LONG           As Long = 4 'Sum of the long positions of the band
-    Private Const LC_SHORT          As Long = 5 'Sum of the short positions, as a positive amount
-    Private Const LC_MATCHED        As Long = 6 'Matched position in the band
-    Private Const LC_UNMATCHED      As Long = 7 'Unmatched position of the band, long positive
-    Private Const LC_SPREAD         As Long = 8 'Spread charge
-    Private Const LC_CARRIED        As Long = 9 'Position carried into the band and matched
+    Private Const LC_NUMBER         As Long = 1  'Commodity number
+    Private Const LC_COMMODITY      As Long = 2  'Commodity code
+    Private Const LC_BAND           As Long = 3  'Maturity band
+    Private Const LC_LONG           As Long = 4  'Sum of the long positions of the band
+    Private Const LC_SHORT          As Long = 5  'Sum of the short positions, as a positive amount
+    Private Const LC_MATCHED        As Long = 6  'Matched position in the band
+    Private Const LC_UNMATCHED      As Long = 7  'Unmatched position of the band, long positive
+    Private Const LC_SPREAD         As Long = 8  'Spread charge
+    Private Const LC_CARRIED        As Long = 9  'Position carried into the band and matched
     Private Const LC_CARRY          As Long = 10 'Carry charge
 
 
@@ -230,6 +230,8 @@ Public Sub CalculateCommodity( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "CORE_Commodity.CalculateCommodity"
+
     Dim RowCount            As Long     'Input rows
     Dim Ids()               As String   'Distinct PositionIDs
     Dim IdCount             As Long     'Distinct PositionIDs in use
@@ -265,7 +267,7 @@ Public Sub CalculateCommodity( _
 '------------------------------------------------------------------------------
     'Reject an input array narrower than the COPositions layout
         If UBound(InputRows, 2) < CO_INPUT_WIDTH Then
-            Err.Raise ERR_ARGUMENT, "CORE_Commodity.CalculateCommodity", _
+            Err.Raise ERR_ARGUMENT, PROC_NAME, _
                 "InputRows must be " & CO_INPUT_WIDTH & " columns wide."
         End If
 
@@ -377,7 +379,7 @@ Public Sub CalculateCommodity( _
                 RowOutput(r, OC_COMMODITY) = Commodity
                 RowOutput(r, OC_SIGNED) = 0#
                 RowOutput(r, OC_GROSS) = 0#
-                'Give a category of Table 2 under the extended ladder, whatever the status, for the test of the other rows
+                'Under the extended ladder, give every row its category of Table 2, for the test of the other rows
                 If Approach = CO_FLAG_EXTENDED And CategoryNumber > 0 Then RowOutput(r, OC_CATEGORY) = Category
                 'Value a valid row; number and count a rejected one
                 If Status = ST_OK Then
@@ -530,7 +532,7 @@ Private Function CommodityBand( _
     As Long
 '
 '------------------------------------------------------------------------------
-'                           RETURN MATURITY BAND
+'                             RETURN MATURITY BAND
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Return the maturity band of Table 1 of Article 359(1) of a Maturity date
@@ -614,7 +616,7 @@ Private Sub CommodityLadderCharges( _
     ByRef Charges() As Double)
 '
 '------------------------------------------------------------------------------
-'                          CALCULATE LADDER CHARGES
+'                           CALCULATE LADDER CHARGES
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Calculate the spread, carry and outright charges of the maturity ladder of

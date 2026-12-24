@@ -790,7 +790,7 @@ Private Sub CaseEligibility()
 
 '
 '------------------------------------------------------------------------------
-'                              CASE ELIGIBILITY
+'                               CASE ELIGIBILITY
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   The eligibility of Articles 325a and 94 of the CRR on the months the
@@ -1068,9 +1068,9 @@ Private Sub CaseCover()
     'Assert that the block says the results are current, with the time of the status line
         Status = StatusLine()
         TEST_Harness.AssertEqualText "results-after-the-run", "Current", CoverLine(COVER_RESULTS)
-        TEST_Harness.AssertTrue "status-line-gives-a-run-time", InStr(Status, " Run ") > 0, Status
+        TEST_Harness.AssertTrue "status-line-gives-a-run-time", InStr(1, Status, " Run ", vbBinaryCompare) > 0, Status
         TEST_Harness.AssertEqualText "last-run-after-the-run", _
-            Mid$(Status, InStr(Status, " Run ") + 5, 19), CoverLine(COVER_LAST_RUN)
+            Mid$(Status, InStr(1, Status, " Run ", vbBinaryCompare) + 5, 19), CoverLine(COVER_LAST_RUN)
     'Assert that the block shows the totals, the errors and the reporting date of the sheets
         TEST_Harness.AssertNear "requirement-after-the-run", SAMPLE_REQUIREMENT, _
             NumberOf(ThisWorkbook.Names("Cover_Status").RefersToRange.Cells(COVER_REQUIREMENT, 1).Value), _
@@ -1704,11 +1704,16 @@ Private Function NumberOf( _
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME As String = "TEST_Workbook.NumberOf"
+
+'------------------------------------------------------------------------------
 ' VALIDATE INPUT
 '------------------------------------------------------------------------------
     'Reject a value that is not a number, so that it is never compared as 0
         If Not IsNumberValue(Value) Then
-            Err.Raise 13, "TEST_Workbook.NumberOf", "The result is not a number."
+            Err.Raise 13, PROC_NAME, "The result is not a number."
         End If
 
 '------------------------------------------------------------------------------
