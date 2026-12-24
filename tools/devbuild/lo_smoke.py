@@ -16,7 +16,10 @@ times of the cases when the cases suite saved them, and the
 failures that LibreOffice is not known to cause, and what the RESULT line of a
 run says that no failure line does: a run that was refused, a host state that
 was not restored, a recovery that is required, and, in a project suite, a run
-that is incomplete. It exits 0 when there is none, 1 when
+that is incomplete. A session in which every entry point returned without
+an error and none wrote a log or a results file is named first as a probable
+compile failure: LibreOffice runs no macro of a project that does not
+compile, and raises nothing. It exits 0 when there is none, 1 when
 there is one, a certification wrote no log, the build of the development
 workbook fails (lo-smoke: FAIL (build: ...)), or LibreOffice could not open
 the workbook or run it, and 2 when an option is unknown, WORKBOOK does not
@@ -310,7 +313,10 @@ def main(argv: list[str] | None = None) -> int:
     summary["results"] = results[policy.results]
     summary["project_results"] = {name: content for name, content in results.items()
                                   if name != policy.results}
-    found = unexpected(summary["logs"], designed(policy))  # type: ignore[arg-type]
+    compiled = not not_compiled(summary["errors"], summary["logs"],  # type: ignore[arg-type]
+                                results)
+    found = [] if compiled else [NOT_COMPILED]
+    found += unexpected(summary["logs"], designed(policy))  # type: ignore[arg-type]
     found += result_problems(summary["logs"], policy)  # type: ignore[arg-type]
     found += [f"{name}: not written as a test-results file" for name, content in results.items()
               if not isinstance(content, dict) or content.get("kind") != "test-results"]
@@ -318,6 +324,19 @@ def main(argv: list[str] | None = None) -> int:
     summary["note"] = "LibreOffice is not a supported host; this is never Excel evidence"
     print(json.dumps(summary, indent=1, default=str))
     return 1 if summary["unexpected"] else 0
+
+
+NOT_COMPILED = ("no entry point raised an error and none wrote a log or a results file: "
+                "the VBA project probably did not compile; run the vba- checks of "
+                "tools/check_repository.py, then compile it in Excel's VBE")
+
+
+def not_compiled(errors: Mapping[str, str | None], logs: Mapping[str, object],
+                 results: Mapping[str, object]) -> bool:
+    """Whether every entry point returned without an error and nothing was written,
+    as when LibreOffice could not compile the project and ran no macro."""
+    return bool(errors) and all(error is None for error in errors.values()) and \
+        all(content is None for content in [*logs.values(), *results.values()])
 
 
 def unexpected(logs: dict[str, Any], expected: Mapping[str, frozenset[str]]) -> list[str]:
