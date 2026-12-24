@@ -78,10 +78,10 @@ suite passed in Excel 16.0 build 20527, 64-bit, on the workbooks built from
 and from `f8168db`, the release candidate of 0.3.0
 ([certification](https://github.com/danielep71/K-FRTB-SSA/issues/166)). The
 `illustrative` values validate no rule, because their derivation is the
-project's own, and LibreOffice is not a supported host. No row of the
-[traceability table](VALIDATION_PLAN.md#traceability) is *Validated*; whether
-the `published` cases that passed on `f8168db` validate their rules is
-[issue 183](https://github.com/danielep71/K-FRTB-SSA/issues/183).
+project's own, and LibreOffice is not a supported host. The `published`
+values of the three published cases, which passed on `f8168db`, make seven
+rows of the [traceability table](VALIDATION_PLAN.md#traceability)
+*Validated*: steps of `CALC-03` and `CALC-06` under the Basel regime.
 
 Three [accuracy contracts](#accuracy-contracts) cover a calculation of the
 project. `ACC-02` is on the overall net open position and the requirement of

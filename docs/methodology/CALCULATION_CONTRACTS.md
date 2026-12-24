@@ -8,10 +8,11 @@ result it defines is a `behavior-change`.
 The workbook calculates the own funds requirement for market risk under the
 simplified standardised approach of `SRC-02`, the Basel Framework's chapter
 MAR40 ([sources](SOURCES.md)). It is a prototype: the rules below are
-implemented and none is validated. Excel has run them on one host, at a commit
-that is not a release candidate
+implemented, and seven steps of `CALC-03` and `CALC-06` are validated by
+published examples; no calculation is validated as a whole. Excel has run
+them on one host
 ([tested environments](../../INSTALLATION.md#%EF%B8%8F-host-policy),
-[validation plan](VALIDATION_PLAN.md)).
+[validation plan](VALIDATION_PLAN.md#traceability)).
 
 ## Common rules
 

@@ -90,6 +90,12 @@ Use only the categories an entry needs.
 
 ### Changed
 
+- **Seven rules are *Validated***
+  ([issue 183](https://github.com/danielep71/K-FRTB-SSA/issues/183)): the steps of the
+  maturity method and of the FX calculation whose `published` values, from
+  the example C.2 of the 1996 market risk amendment and MAR40.27 and MAR40.61,
+  passed in Excel on `f8168db`, the commit of 0.3.0. No calculation is
+  validated as a whole, and no value of the `CRR` regime is.
 - **The README points to the released workbook**
   ([issue 182](https://github.com/danielep71/K-FRTB-SSA/issues/182)): its
   *Quick start* links the production workbook of v0.3.0 and tells you to

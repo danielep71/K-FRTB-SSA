@@ -268,10 +268,11 @@ leaves out.
   [tested environments](../INSTALLATION.md#%EF%B8%8F-host-policy) give the
   evidence. The workbook built from `f8168db`, the commit of version 0.3.0,
   passed the same certifications on the same host
-  ([certification](https://github.com/danielep71/K-FRTB-SSA/issues/166)). No
-  row of the [traceability table](methodology/VALIDATION_PLAN.md#traceability)
-  is *Validated* ([issue 183](https://github.com/danielep71/K-FRTB-SSA/issues/183)),
-  and no other host has been run. The
+  ([certification](https://github.com/danielep71/K-FRTB-SSA/issues/166)). Seven
+  rows of the [traceability table](methodology/VALIDATION_PLAN.md#traceability)
+  are *Validated*: the steps of the maturity method and of the FX calculation
+  whose `published` values passed there. No calculation is validated as a
+  whole, and no other host has been run. The
   [Host behaviour](methodology/VALIDATION_PLAN.md#host-behaviour) table lists
   what the code relies on Excel to do, which of it was measured on that host,
   and which is still assumed.

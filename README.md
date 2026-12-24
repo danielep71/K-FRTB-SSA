@@ -289,10 +289,12 @@ delta already deducted.
   `f8168db`, the commit of version 0.3.0
   ([certification](https://github.com/danielep71/K-FRTB-SSA/issues/166)),
   compiled in Excel 16.0 build 20527, 64-bit, on Windows 11, and the five
-  certifications of the harness passed there, the `cases` suite included. No
-  row of the [traceability table](docs/methodology/VALIDATION_PLAN.md#traceability)
-  is *Validated* ([issue 183](https://github.com/danielep71/K-FRTB-SSA/issues/183)),
-  and no other Excel build, channel or bitness has been run. The
+  certifications of the harness passed there, the `cases` suite included.
+  Seven rows of the
+  [traceability table](docs/methodology/VALIDATION_PLAN.md#traceability) are
+  *Validated*: the steps of the maturity method and of the FX calculation
+  whose `published` values passed there. No calculation is validated as a
+  whole, and no other Excel build, channel or bitness has been run. The
   [host behaviour](docs/methodology/VALIDATION_PLAN.md#host-behaviour) table
   lists what the code relies on Excel to do, which of it was measured on that
   host, and which is still assumed.
@@ -402,8 +404,9 @@ repository tooling. LibreOffice is an early warning, not a supported host.
 # ⚠️ Known limitations
 
 - **Prototype.** Version 0.3.0 is certified in Excel on one host only
-  ([tested environments](INSTALLATION.md#%EF%B8%8F-host-policy)), and no rule
-  is validated for regulatory reporting.
+  ([tested environments](INSTALLATION.md#%EF%B8%8F-host-policy)). Seven rules
+  of the Basel regime reproduce a published example, but no calculation is
+  validated as a whole, so do not use it for regulatory reporting.
 - **The CRR regime is not validated.** Its values are `illustrative`, so their
   passing in Excel validates nothing, and some of its rules rest on my reading
   of the text:
