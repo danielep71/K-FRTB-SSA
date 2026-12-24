@@ -206,7 +206,10 @@ of each project suite in headless LibreOffice, except `host`, which calls a
 Windows library;
 `python3 tools/devbuild/lo_smoke.py WORKBOOK` runs a workbook you built. It
 reports only failures that LibreOffice is not known to cause, which are all
-in the example suite: the run of a project suite must pass. It exits 0 when there is none, 1 on such a failure, when the build fails or
+in the example suite: the run of a project suite must pass. When every
+entry point returns without an error and nothing is written, it reports a
+probable compile failure first: LibreOffice runs no macro of a project that
+does not compile. It exits 0 when there is none, 1 on such a failure, when the build fails or
 when LibreOffice cannot run the workbook, and 2 for an unknown option, a
 missing workbook, a missing or malformed evidence policy, or a missing
 LibreOffice or UNO bridge. LibreOffice is not a supported host, and this is

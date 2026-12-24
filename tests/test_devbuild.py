@@ -940,12 +940,13 @@ class LibreOfficeSmoke(unittest.TestCase):
         return "; ".join(f"{name}={value}" for name, value in fields.items())
 
     def smoke(self, project_result: str = "",
-              project_results: str = '{"kind": "test-results"}'
+              project_results: str = '{"kind": "test-results"}', *, writes: bool = True
               ) -> tuple[int, dict[str, Any], list[tuple[str, ...]], check_excel_run.Policy]:
         """Exit code and summary of main with LibreOffice replaced by mocks, on a policy
         with other names and one project suite, whose run ends with ``project_result``
         (a passing run when empty) and whose results file holds ``project_results``,
-        and a second one marked "libreoffice": false, which is never run or read."""
+        and a second one marked "libreoffice": false, which is never run or read. Without
+        ``writes``, every entry point returns without an error and writes nothing."""
         project_result = project_result or self.result_line()
         data = json.loads((ROOT / check_excel_run.POLICY).read_text(encoding="utf-8"))
         data["suite"]["source"] = "tests/modules/TEST_Renamed.bas"
@@ -972,6 +973,8 @@ class LibreOfficeSmoke(unittest.TestCase):
         def certify(_context: object, workbook: Path, folder: Path,
                     procedures: tuple[str, ...]) -> dict[str, object]:
             called.append(procedures)
+            if not writes:
+                return {"workbook": str(workbook), "errors": dict.fromkeys(procedures)}
             for name in policy.logs.values():
                 failure = "FAILURE=exact-double/half-plus-quarter\n" if name == injected else ""
                 ending = self.result_line("examples", RESULT="FAIL", operation="FAIL",
@@ -1019,6 +1022,20 @@ class LibreOfficeSmoke(unittest.TestCase):
         # The injected mode's designed failure is found under the policy's log name.
         self.assertEqual(summary["unexpected"], [])
         self.assertEqual(code, 0)
+
+    def test_a_session_that_wrote_nothing_is_named_a_probable_compile_failure(self) -> None:
+        code, summary, called, _ = self.smoke(writes=False)
+        self.assertEqual(len(called), 1)
+        self.assertEqual(summary["unexpected"][0], lo_smoke.NOT_COMPILED)
+        self.assertIn("probably did not compile", lo_smoke.NOT_COMPILED)
+        self.assertTrue(all(item.endswith("not written") or "not written as" in item
+                            for item in summary["unexpected"][1:]))
+        self.assertEqual(code, 1)
+        # An entry point that raised, or one log written, is not a compile failure.
+        self.assertFalse(lo_smoke.not_compiled({"A": "error"}, {"a.log": None}, {}))
+        self.assertFalse(lo_smoke.not_compiled({"A": None}, {"a.log": ["x"]}, {}))
+        self.assertFalse(lo_smoke.not_compiled({}, {}, {}))
+        self.assertTrue(lo_smoke.not_compiled({"A": None}, {"a.log": None}, {"r.json": None}))
 
     def test_a_project_suite_whose_run_does_not_pass_is_unexpected(self) -> None:
         # No failure line: a refused start ends so.
