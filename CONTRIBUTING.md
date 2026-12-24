@@ -14,7 +14,7 @@ an assignee, exactly one priority label, an open milestone, a target end date
 earlier than the milestone's due date, and a dependency section. The
 [issue guide](docs/repo_governance/ISSUE_LABELS.md) explains the labels, the
 priorities (`P1` only for a confirmed calculation bug) and how an issue is
-closed, with a *Resolution* section.
+closed, with a *Resolution* comment or section.
 
 ## 🌿 Branches and pull requests
 
