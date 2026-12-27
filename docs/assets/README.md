@@ -9,8 +9,8 @@ workbook or replace the [methodology](../methodology/README.md).
 README shows it. To use it as the social preview too, upload the same file in
 **Settings → General → Social preview**: GitHub offers no API for it.
 
-It shows the stage, *Prototype*, and that the workbook has not been run in
-Excel yet, and no result of a calculation. Its only figures are the four scaling
+It shows the stage, *Prototype*, and that the workbook has been run on one
+Excel host, and no result of a calculation. Its only figures are the four scaling
 factors of the simplified standardised approach, 1.30 for interest rate risk,
 3.50 for equity risk, 1.90 for commodity risk and 1.20 for foreign exchange
 risk. They are those of MAR40.2 of `SRC-02` and of Article 325(2) of
