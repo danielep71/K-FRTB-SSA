@@ -43,11 +43,12 @@ The workbook's scope, feature by feature:
 | The net open position in each currency, from its components | Entered by the user | `DS-09.net_position` | The workbook derives no FX position from the other sheets |
 | Interest rate risk by the duration method | Not supported | `CALC-03` | No input selects it: the maturity method always applies |
 | Securitisation positions, credit derivatives and the correlation trading portfolio | Not supported | `CALC-02` | No input identifies one: entered as a debt position, it is calculated as one. Do not enter it |
-| Commodities risk by the maturity ladder approach | Not supported | `CALC-05` | The maturity date of a commodity position is not used |
+| Commodities risk by the maturity ladder of the Basel Framework | Not supported | `CALC-05` | The run stops when the `Basel` regime is given a ladder |
 | National discretions, the equity arbitrage treatments, the offset of depository receipts and the exemption for insignificant FX business | Not supported | `CALC-02` to `CALC-06` | Each contract's *Limits and non-goals* names them |
 | The regime: Basel MAR40, or the simplified standardised approach of Article 325(2) of the CRR | Supported | `CALC-02` to `CALC-09`; `DS-02.regime` | Selected by the `Regime` parameter. The differences are in the [comparison](CRR_COMPARISON.md). No value of the CRR regime is validated |
 | Under the `CRR` regime: the transitional multiplier of Article 495s(2), the specific risk of Article 336, 150% between zones 1 and 3, no index charge and the de minimis of Article 351 | Supported | `CALC-02`, `CALC-03`, `CALC-04`, `CALC-06`, `CALC-08` | Values are `illustrative` |
-| Under the `CRR` regime: the cap of Article 335, the reversal of the first two offsets, the duration method, the collective investment undertakings, the commodity maturity ladders, ancillary agricultural business, the closely correlated currencies and the exclusions of Article 104c | Not supported | `CALC-02` to `CALC-06` | Each contract's *Limits and non-goals* names them |
+| Under the `CRR` regime: commodities risk by the maturity ladder of Article 359 or the extended maturity ladder of Article 361 | Supported | `CALC-05`; `DS-02.commodity_approach` | Selected by the `CommodityApproach` parameter. Values are `illustrative` |
+| Under the `CRR` regime: the cap of Article 335, the reversal of the first two offsets, the duration method, the collective investment undertakings, the netting of Article 359(2), ancillary agricultural business, the closely correlated currencies and the exclusions of Article 104c | Not supported | `CALC-02` to `CALC-06` | Each contract's *Limits and non-goals* names them |
 | A jurisdiction's own implementation other than the Basel Framework's and the CRR | Not supported | [Sources](SOURCES.md#decisions) | |
 
 - **Supported:** in scope. The workbook calculates it, as the named

@@ -76,7 +76,9 @@ LibreOffice and looks each expected value up in the workbook. The `cases`
 suite passed in Excel 16.0 build 20527, 64-bit, on the workbooks built from
 `2a195ee` ([tested environments](../../INSTALLATION.md#%EF%B8%8F-host-policy))
 and from `f8168db`, the release candidate of 0.3.0
-([certification](https://github.com/danielep71/K-FRTB-SSA/issues/166)). The
+([certification](https://github.com/danielep71/K-FRTB-SSA/issues/166)), and
+with all 52 cases, those of the maturity ladders included, on the workbooks
+built from `a5511a6` and, in build 20625, from `0cbca59`. The
 `illustrative` values validate no rule, because their derivation is the
 project's own, and LibreOffice is not a supported host. The `published`
 values of the three published cases, which passed on `f8168db`, make seven
