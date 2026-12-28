@@ -2,7 +2,7 @@
 
 This guide is for you if you want to use the workbook, or to understand what
 it does before you read its contracts. It is a prototype: it has run in
-LibreOffice's VBA mode and, on one commit and one host, in Excel, and I have
+LibreOffice's VBA mode and, on one host, in Excel, and I have
 not validated it for regulatory reporting. It calculates under two regimes, Basel MAR40 and the EU
 CRR, and the CRR regime is not validated either. [What has been
 checked](#what-has-been-checked) says what exists.
@@ -63,8 +63,10 @@ worked example and no independent implementation to compare it with.
 - Microsoft 365 Excel desktop on Windows, 64-bit, the host the
   [installation guide](../INSTALLATION.md#%EF%B8%8F-host-policy) names.
   Nothing here needs a lower macro-security level.
-- A workbook you build from the source of one commit. The repository ships no
-  workbook, and none is released: [How to build it](#how-to-build-it).
+- A workbook: the production workbook of the
+  [release of 0.3.0](https://github.com/danielep71/K-FRTB-SSA/releases/tag/v0.3.0),
+  or one you build from the source of one commit. The repository stores none:
+  [How to build it](#how-to-build-it).
 - Macros enabled in that workbook. Its code reads and writes the workbook
   itself and nothing else: [`SECURITY.md`](../SECURITY.md#%EF%B8%8F-runtime-risk-surface)
   says what each entry point does.
@@ -247,15 +249,15 @@ leaves out.
 
 - **MAR40.** Every parameter of the engine equals the text of the Basel
   Framework chapter in force from 2023-01-01, compared on 2026-11-16.
-- **Test cases.** 49 [test cases](methodology/TEST_CASES.md) cover the
-  calculations, the limits, the invalid inputs and the CRR rules. The 47 with
-  a JSON fixture run in the workbook's `cases` suite, which passed in Excel on
-  `2a195ee` and on `f8168db`, the commit of version 0.3.0, and hold 827
-  expected values. 16 are published: two of
+- **Test cases.** 54 [test cases](methodology/TEST_CASES.md) cover the
+  calculations, the limits, the invalid inputs and the CRR rules, the
+  commodity maturity ladders among them. The 52 with a JSON fixture run in the
+  workbook's `cases` suite, which passed in Excel on `0cbca59`, the newest run,
+  and hold 885 expected values. 16 are published: two of
   the example of table 9 of MAR40.61, the overall net open position and the
   requirement; three of the example of MAR40.27, the vertical disallowance of
   one band; and eleven of the worked example of the maturity method in the
-  2005 update of the 1996 Amendment. The other 811 are `illustrative`: I
+  2005 update of the 1996 Amendment. The other 869 are `illustrative`: I
   derived them from the contracts, as I wrote the engine from them, so their
   agreement validates no rule, and every value of the `CRR` regime is among
   them.
@@ -271,7 +273,9 @@ leaves out.
   ([certification](https://github.com/danielep71/K-FRTB-SSA/issues/166)). Seven
   rows of the [traceability table](methodology/VALIDATION_PLAN.md#traceability)
   are *Validated*: the steps of the maturity method and of the FX calculation
-  whose `published` values passed there. No calculation is validated as a
+  whose `published` values passed there. Later commits of 0.4.0, in
+  preparation, passed the certifications on the same host too: `a5511a6` in
+  build 20527 and `0cbca59` in build 20625. No calculation is validated as a
   whole, and no other host has been run. The
   [Host behaviour](methodology/VALIDATION_PLAN.md#host-behaviour) table lists
   what the code relies on Excel to do, which of it was measured on that host,

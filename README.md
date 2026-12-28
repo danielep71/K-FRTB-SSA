@@ -63,7 +63,8 @@
 > [tested environments](INSTALLATION.md#%EF%B8%8F-host-policy) list with its
 > evidence, and at `f8168db`, the commit of the release, which its
 > [certification](https://github.com/danielep71/K-FRTB-SSA/issues/166) records.
-> No other host has been run. The Basel rules
+> Later commits of 0.4.0, in preparation, ran on the same host in builds 20527
+> and 20625. No other host has been run. The Basel rules
 > are checked against the values MAR40 and the Basel Committee publish; the
 > **CRR regime is implemented but not validated**, because I found no
 > published worked example and no independent implementation to compare it
@@ -294,7 +295,10 @@ delta already deducted.
   [traceability table](docs/methodology/VALIDATION_PLAN.md#traceability) are
   *Validated*: the steps of the maturity method and of the FX calculation
   whose `published` values passed there. No calculation is validated as a
-  whole, and no other Excel build, channel or bitness has been run. The
+  whole. Later commits of 0.4.0, in preparation, passed the same
+  certifications on the same host, at `a5511a6` in build 20527 and at
+  `0cbca59` in build 20625, the newest run; no other channel or bitness has
+  been run. The
   [host behaviour](docs/methodology/VALIDATION_PLAN.md#host-behaviour) table
   lists what the code relies on Excel to do, which of it was measured on that
   host, and which is still assumed.
