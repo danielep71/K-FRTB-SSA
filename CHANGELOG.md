@@ -65,6 +65,8 @@ Use only the categories an entry needs.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-28
+
 ### Added
 
 - **Commodity maturity ladders under the CRR**
@@ -806,5 +808,6 @@ Use only the categories an entry needs.
 - The pull request guide no longer says that Codex needs an environment to
   review: it reviews this repository's pull requests without one (#10).
 
-[Unreleased]: https://github.com/danielep71/K-FRTB-SSA/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/danielep71/K-FRTB-SSA/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/danielep71/K-FRTB-SSA/releases/tag/v0.4.0
 [0.3.0]: https://github.com/danielep71/K-FRTB-SSA/releases/tag/v0.3.0
