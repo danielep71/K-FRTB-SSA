@@ -55,7 +55,8 @@
 </div>
 
 > [!IMPORTANT]
-> **Version 0.3.0 is published, and the workbook is a prototype.** Its
+> **Version 0.3.0 is published, 0.4.0 is prepared and not yet published, and
+> the workbook is a prototype.** The 0.3.0
 > [GitHub Release](https://github.com/danielep71/K-FRTB-SSA/releases/tag/v0.3.0)
 > holds the source bundle and the production workbook. I have compiled and run
 > it in Excel on one host, Excel 16.0 build 20527, 64-bit, on Windows 11: at
@@ -436,9 +437,12 @@ The full list is in the
 
 ## 📌 Status
 
-Version 0.3.0, the milestone *v0.3.0 - CRR regime*, is published: its
-changelog section is dated, `VERSION` names it, and its candidate passed the
-release gates of [`RELEASING.md`](RELEASING.md) before the tag `v0.3.0` and its
+Version 0.4.0, the milestone *v0.4.0 - CRR commodities maturity ladder*, is
+prepared: its changelog section is dated and `VERSION` names it. It is not
+published: its tag and GitHub Release do not exist until its candidate passes
+the release gates of [`RELEASING.md`](RELEASING.md). Version 0.3.0, the
+milestone *v0.3.0 - CRR regime*, is the newest published release: its tag
+`v0.3.0` and its
 [GitHub Release](https://github.com/danielep71/K-FRTB-SSA/releases/tag/v0.3.0)
 were created on 2026-12-12. The release state is recorded in one
 place: the [*Current status*](RELEASING.md#current-status) of `RELEASING.md`,
