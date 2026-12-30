@@ -54,9 +54,10 @@ Option Explicit
 '
 ' NOTES
 '   Public surface: RunSSA, RunSSA_Silent, ClearOutputs, ClearOutputs_Silent,
-'   CheckStatus, CheckStatus_Silent (command macros), CheckStatus_OnEvent (for
-'   the workbook's event procedures) and AllowWriting (for the test modules);
-'   not part of the supported worksheet-function API
+'   CheckStatus, CheckStatus_Silent (command macros), CheckStatus_OnEvent,
+'   OpenOnCover_OnEvent and CoverNotice_OnEvent (for the workbook's event
+'   procedures) and AllowWriting (for the test modules); not part of the
+'   supported worksheet-function API
 '
 '   State ownership: reads the input sheets and Params; clears and writes the
 '   output sheets (IRCalc, EQCalc, COCalc, FXCalc, IR_Ladder, IR_Zones,
@@ -65,7 +66,9 @@ Option Explicit
 '   the duration of an operation and restores them. Applies UserInterfaceOnly
 '   to the protection of each output sheet and of Eligibility, without a
 '   password, so that code may write a sheet that users cannot change; the
-'   setting lasts until the workbook is closed. mSilent holds the silent flag
+'   setting lasts until the workbook is closed. Hides and shows the rows of
+'   the notice of the Cover, and activates the Cover when the workbook is
+'   opened. mSilent holds the silent flag
 '   of the running operation, and mStatusWritten tells whether the last check
 '   changed the status line
 '
@@ -76,7 +79,7 @@ Option Explicit
 '   Author: Daniele Penza
 '
 ' UPDATED
-'   2026-11-21
+'   2026-12-20
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -86,7 +89,7 @@ Option Explicit
     Private Const OP_CLEAR              As Long = 2                                 'Operation: clear outputs
     Private Const OP_CHECK              As Long = 3                                 'Operation: check the status line
 
-    Private Const CLEAR_PARTS           As Long = 20                                'Parts ClearPart clears
+    Private Const CLEAR_PARTS           As Long = 21                                'Parts ClearPart clears
     Private Const CHECKS_COUNT_COLUMN   As Long = 4                                 'Count, from the rule column (F)
     Private Const CHECKS_RESULT_COLUMN  As Long = 5                                 'Result, from the rule column (G)
 
@@ -669,6 +672,174 @@ Failed:
 
 End Sub
 
+Public Sub OpenOnCover_OnEvent()
+
+'
+'------------------------------------------------------------------------------
+'                                OPEN ON COVER
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Shows the Cover when the workbook is opened with macros enabled, and hides
+'   its notice for a reader without macros
+'
+' WHY THIS EXISTS
+'   The workbook may have been saved on another sheet; a reader who opens it
+'   starts on the Cover, and the notice says only what a reader without
+'   macros needs to know
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Remembers whether the workbook had no unsaved change, activates the sheet
+'   of the Cover_Notice name, hides the notice through CoverNotice_OnEvent and
+'   sets ThisWorkbook.Saved to True again if it was True before
+'
+' ERROR POLICY
+'   Contains every error: an event procedure has no caller to report to, and
+'   the workbook stays usable on whatever sheet it opened
+'
+' DEPENDENCIES
+'   NamedRange, CoverNotice_OnEvent; NM_COVER_NOTICE (CORE_Config);
+'   ThisWorkbook.Saved
+'
+' NOTES
+'   Opening the workbook leaves no unsaved change, as CheckStatus_OnEvent
+'
+' UPDATED
+'   2026-12-20
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim WasSaved    As Boolean  'Workbook had no unsaved change
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Route any error to the handler
+        On Error GoTo Failed
+    'Remember whether the workbook had no unsaved change
+        WasSaved = ThisWorkbook.Saved
+
+'------------------------------------------------------------------------------
+' SHOW COVER
+'------------------------------------------------------------------------------
+    'Activate the Cover and hide its notice
+        NamedRange(NM_COVER_NOTICE).Worksheet.Activate
+        CoverNotice_OnEvent False
+
+'------------------------------------------------------------------------------
+' RESTORE SAVED STATE
+'------------------------------------------------------------------------------
+    'Leave the workbook saved if it was
+        If WasSaved Then ThisWorkbook.Saved = True
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Leave before the error handler
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+Failed:
+    'Contain the error: the workbook opens on the sheet it was saved on
+
+End Sub
+
+Public Sub CoverNotice_OnEvent( _
+    ByVal Shown As Boolean)
+'
+'------------------------------------------------------------------------------
+'                              SHOW COVER NOTICE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Shows or hides the rows of the notice that the Cover gives a reader
+'   without macros
+'
+' WHY THIS EXISTS
+'   A reader who opens the workbook without macros must see the notice, so
+'   every saved file shows it; with macros enabled it says nothing useful and
+'   is hidden
+'
+' INPUTS
+'   Shown
+'     True to show the notice, before a save; False to hide it, when the
+'     workbook is opened and after a save (Boolean)
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   Remembers whether the workbook had no unsaved change, lets code change the
+'   sheet of the Cover_Notice name through AllowWriting, hides or shows every
+'   row of the notice's merged cells and sets ThisWorkbook.Saved to True again
+'   if it was True before
+'
+' ERROR POLICY
+'   Contains every error: an event procedure has no caller to report to, and
+'   a save or an open is never stopped
+'
+' DEPENDENCIES
+'   NamedRange, AllowWriting; NM_COVER_NOTICE (CORE_Config);
+'   ThisWorkbook.Saved
+'
+' NOTES
+'   Changes the visibility of rows only, never a value
+'
+' UPDATED
+'   2026-12-20
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim WasSaved    As Boolean  'Workbook had no unsaved change
+    Dim Notice      As Range    'The notice
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Route any error to the handler
+        On Error GoTo Failed
+    'Remember whether the workbook had no unsaved change
+        WasSaved = ThisWorkbook.Saved
+
+'------------------------------------------------------------------------------
+' SHOW OR HIDE
+'------------------------------------------------------------------------------
+    'Find the notice and let code change its sheet
+        Set Notice = NamedRange(NM_COVER_NOTICE)
+        AllowWriting Notice.Worksheet
+    'Show or hide every row of its merged cells
+        Notice.MergeArea.EntireRow.Hidden = Not Shown
+
+'------------------------------------------------------------------------------
+' RESTORE SAVED STATE
+'------------------------------------------------------------------------------
+    'Leave the workbook saved if it was
+        If WasSaved Then ThisWorkbook.Saved = True
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Leave before the error handler
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+Failed:
+    'Contain the error: the notice stays as it was
+
+End Sub
+
 '
 '------------------------------------------------------------------------------
 '
@@ -730,6 +901,8 @@ Private Function ExecuteOperation( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "M_Main.ExecuteOperation"
+
     Dim SavedCalculation    As Long     'Calculation mode before the operation
     Dim SavedScreen         As Boolean  'ScreenUpdating before the operation
     Dim SavedEvents         As Boolean  'EnableEvents before the operation
@@ -777,6 +950,8 @@ Private Function ExecuteOperation( _
                 ResultLine = "RESULT=CLEARED"
             Case OP_CHECK
                 ResultLine = CheckResults()
+            Case Else
+                'The command macros pass only the three operations above
         End Select
 
 '------------------------------------------------------------------------------
@@ -795,7 +970,7 @@ CleanUp:
         If ErrNumber <> 0 Then Err.Raise ErrNumber, ErrSource, ErrDescription
     'Raise a cleanup failure when only the restoration failed
         If Len(CleanupDetails) > 0 Then
-            Err.Raise ERR_CLEANUP_FAILED, "M_Main.ExecuteOperation", CleanupDetails
+            Err.Raise ERR_CLEANUP_FAILED, PROC_NAME, CleanupDetails
         End If
     'Return the result line
         ExecuteOperation = ResultLine & "; cleanup=PASS"
@@ -942,6 +1117,8 @@ Public Sub AllowWriting( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "M_Main.AllowWriting"
+
     Dim Late            As Object   'Sheet, so that the host binds the options when it runs
     Dim ErrNumber       As Long     'Primary error number
     Dim ErrDescription  As String   'Primary error description
@@ -953,7 +1130,7 @@ Public Sub AllowWriting( _
         If Not Sheet.ProtectContents Then Exit Sub
 
 '------------------------------------------------------------------------------
-' INITIALIZE
+' BIND SHEET
 '------------------------------------------------------------------------------
     'Bind the sheet late, so that the host binds the options when it runs
         Set Late = Sheet
@@ -1005,7 +1182,7 @@ Failed:
         ErrDescription = Err.Description
         On Error GoTo 0
     'Raise ERR_LAYOUT with the sheet, the reason and the error number
-        Err.Raise ERR_LAYOUT, "M_Main.AllowWriting", "Sheet " & Sheet.Name & _
+        Err.Raise ERR_LAYOUT, PROC_NAME, "Sheet " & Sheet.Name & _
                   " is protected and cannot be written by code: " & ErrDescription & _
                   " (error " & CStr(ErrNumber) & ")"
 
@@ -1462,7 +1639,7 @@ Private Sub ReadInputs( _
 '
 ' BEHAVIOR
 '   Sizes Inputs, then reads the numeric parameters and the other Params
-'   values, the ladder matrix and its labels, the specific-risk and foreign
+'   values, among them the approach to commodities risk, the ladder matrix and its labels, the specific-risk and foreign
 '   exchange tables, the option charges, the four position tables with the
 '   sheet row of each first data row, the capacity of the equity and
 '   commodity blocks of Buckets, and the ELIGIBILITY_ROWS rows of Eligibility
@@ -1523,6 +1700,8 @@ Private Sub ReadInputs( _
         Inputs(IN_REGIME) = NamedRange(PRM_REGIME).Value2
         Inputs(IN_TRANSITION_END) = NamedRange(PRM_TRANSITION_END).Value2
         Inputs(IN_OWN_FUNDS) = NamedRange(PRM_OWN_FUNDS).Value2
+    'Read the approach to commodities risk
+        Inputs(IN_CO_APPROACH) = NamedRange(PRM_CO_APPROACH).Value2
 
 '------------------------------------------------------------------------------
 ' READ LADDER
@@ -1734,6 +1913,8 @@ Private Function ColumnValues( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "M_Main.ColumnValues"
+
     Dim Target  As Range    'Named range
 
 '------------------------------------------------------------------------------
@@ -1747,7 +1928,7 @@ Private Function ColumnValues( _
 '------------------------------------------------------------------------------
     'Reject a range that is not one column of the expected size
         If Target.Rows.Count <> ExpectedCount Or Target.Columns.Count <> 1 Then
-            Err.Raise ERR_LAYOUT, "M_Main.ColumnValues", _
+            Err.Raise ERR_LAYOUT, PROC_NAME, _
                 "Workbook name " & RangeName & " must refer to " & ExpectedCount & " cells in one column."
         End If
 
@@ -1937,8 +2118,9 @@ Private Sub WriteResults( _
 '
 ' BEHAVIOR
 '   Writes the IRCalc, EQCalc, COCalc and FXCalc tables, the ladder, the zones
-'   and the Results table, then the equity and commodity blocks of Buckets, the
-'   currency block and the FX ONOP and charge cells, and last the calculated
+'   and the Results table, then the equity and commodity blocks of Buckets,
+'   the commodity maturity ladders, the currency block and the FX ONOP and
+'   charge cells, and last the calculated
 '   columns of Eligibility, right of its input columns, and its result block
 '
 ' ERROR POLICY
@@ -1962,9 +2144,12 @@ Private Sub WriteResults( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "M_Main.WriteResults"
+
     Dim Header          As Range    'Header cell of a table
     Dim MarketTable     As Variant  'Buckets equity block
     Dim CommodityTable  As Variant  'Buckets commodity block
+    Dim LadderTable     As Variant  'Buckets commodity maturity ladder block
     Dim SummaryTable    As Variant  'FX ONOP and charge
     Dim Capacity        As Long     'Rows of a Buckets block
     Dim Shown           As Long     'Rows written to a Buckets block
@@ -1999,6 +2184,11 @@ Private Sub WriteResults( _
         Capacity = NamedRange(NM_CO_DIRECTIONAL).Row - Header.Row - 1
         CommodityTable = Outputs(OUT_COMMODITIES)
         Shown = WriteBuckets(Header, CommodityTable, Capacity)
+    'Write the commodity maturity ladders the same way
+        Set Header = NamedRange(NM_BK_COL_HEADER)
+        Capacity = NamedRange(NM_CO_SPREAD).Row - Header.Row - 1
+        LadderTable = Outputs(OUT_CO_LADDER)
+        Shown = WriteBuckets(Header, LadderTable, Capacity)
     'Write the currency block
         WriteBlock NamedRange(NM_BK_FX_HEADER).Offset(1, 0), Outputs(OUT_CURRENCIES)
     'Write the FX ONOP and charge cells
@@ -2014,7 +2204,7 @@ Private Sub WriteResults( _
     'Reject a result block of another size, then write the status and the figures of each approach
         Set Header = NamedRange(NM_EL_RESULTS)
         If Header.Rows.Count <> EL_BLOCK_ROWS Or Header.Columns.Count <> EL_BLOCK_WIDTH Then
-            Err.Raise ERR_LAYOUT, "M_Main.WriteResults", _
+            Err.Raise ERR_LAYOUT, PROC_NAME, _
                 "Workbook name " & NM_EL_RESULTS & " must refer to " & EL_BLOCK_ROWS & _
                 " rows of " & EL_BLOCK_WIDTH & " cells."
         End If
@@ -2032,10 +2222,10 @@ Private Function WriteBuckets( _
 '                             WRITE BUCKETS BLOCK
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Writes an equity or commodity block of Buckets: up to Capacity bucket rows
-'   below the header, and the total row (the table's last row) on the row after
-'   the capacity. Totals include every bucket; rule C10 / C11 reports buckets
-'   not shown
+'   Writes an equity or commodity block of Buckets, or the commodity maturity
+'   ladders: up to Capacity bucket rows below the header, and the total row
+'   (the table's last row) on the row after the capacity. Totals include every
+'   bucket; rule C10 / C11 reports buckets not shown
 '
 ' WHY THIS EXISTS
 '   The block has a fixed number of bucket rows and a total row below them, and
@@ -2165,6 +2355,8 @@ Private Sub WriteRules( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "M_Main.WriteRules"
+
     Dim Header      As Range    'Rule header cell
     Dim Found       As Boolean  'Rule row found
     Dim r           As Long     'Rule
@@ -2191,7 +2383,7 @@ Private Sub WriteRules( _
             Next RowOffset
             'Stop when the rule has no row
             If Not Found Then
-                Err.Raise ERR_LAYOUT, "M_Main.WriteRules", _
+                Err.Raise ERR_LAYOUT, PROC_NAME, _
                     "Rule " & Rules(r, 1) & " not found on " & SH_CHECKS & "."
             End If
             'Write the count and the result of the rule
@@ -2310,6 +2502,8 @@ Private Sub ClearAllOutputs()
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "M_Main.ClearAllOutputs"
+
     Dim NotCleared  As String   'Areas that could not be cleared
 
 '------------------------------------------------------------------------------
@@ -2322,7 +2516,7 @@ Private Sub ClearAllOutputs()
 ' REPORT UNCLEARED AREAS
 '------------------------------------------------------------------------------
     'Raise an error that names the areas that could not be cleared
-        If Len(NotCleared) > 0 Then Err.Raise ERR_LAYOUT, "M_Main.ClearAllOutputs", NotCleared
+        If Len(NotCleared) > 0 Then Err.Raise ERR_LAYOUT, PROC_NAME, NotCleared
 
 End Sub
 
@@ -2411,8 +2605,8 @@ Private Function ClearPart( _
 '   Clears the part that Part selects: the status line, the fingerprint, the
 '   calculation tables, the findings, the zones, the Buckets blocks (with the
 '   label of each total row put back), the FX ONOP and charge cells, the
-'   Results table, the Checks cells, and the calculated columns and the result
-'   block of Eligibility
+'   Results table, the Checks cells, the calculated columns and the result
+'   block of Eligibility, and the commodity maturity ladders of Buckets
 '
 ' ERROR POLICY
 '   Contains its own error; never raises
@@ -2510,6 +2704,13 @@ Private Function ClearPart( _
                                                                           EL_CALC_WIDTH).ClearContents
             Case 20
                 NamedRange(NM_EL_RESULTS).ClearContents
+            'Clear the commodity maturity ladders and put the label of their total row back
+            Case 21
+                ClearRows NM_BK_COL_HEADER, NamedRange(NM_CO_SPREAD).Row, BK_COL_WIDTH
+                NamedRange(NM_BK_COL_HEADER).Worksheet.Cells(NamedRange(NM_CO_SPREAD).Row, _
+                    NamedRange(NM_BK_COL_HEADER).Column + 1).Value = LBL_TOTAL_COL
+            Case Else
+                'The caller passes only the parts 1 to CLEAR_PARTS above
         End Select
 
 '------------------------------------------------------------------------------
@@ -2719,6 +2920,8 @@ Private Function NamedRange( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "M_Main.NamedRange"
+
     Dim Target  As Range    'Result
 
 '------------------------------------------------------------------------------
@@ -2736,7 +2939,7 @@ Private Function NamedRange( _
 '------------------------------------------------------------------------------
     'Reject a name that is missing or not a range
         If Target Is Nothing Then
-            Err.Raise ERR_LAYOUT, "M_Main.NamedRange", _
+            Err.Raise ERR_LAYOUT, PROC_NAME, _
                 "Workbook name " & RangeName & " is missing or does not refer to a range."
         End If
 

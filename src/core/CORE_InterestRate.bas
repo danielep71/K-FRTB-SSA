@@ -234,6 +234,8 @@ Public Sub CalculateInterestRate( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "CORE_InterestRate.CalculateInterestRate"
+
     Dim RowCount        As Long     'Input rows
     Dim SlotCount       As Long     'FX table slots
     Dim Ids()           As String   'Normalised PositionIDs, for duplicates
@@ -278,7 +280,7 @@ Public Sub CalculateInterestRate( _
 '------------------------------------------------------------------------------
     'Reject an input table narrower than the columns the calculation reads
         If UBound(InputRows, 2) < IR_INPUT_WIDTH Then
-            Err.Raise ERR_ARGUMENT, "CORE_InterestRate.CalculateInterestRate", _
+            Err.Raise ERR_ARGUMENT, PROC_NAME, _
                 "InputRows must be " & IR_INPUT_WIDTH & " columns wide."
         End If
 
@@ -742,9 +744,12 @@ Public Sub LadderCharges( _
     'Write the net long, net short, matched, charge and net of each zone
         For z = 1 To ZONE_COUNT
             Select Case z
-                Case 1: WithinRate = Parameters(PI_ZONE1)
-                Case 2: WithinRate = Parameters(PI_ZONE2)
-                Case Else: WithinRate = Parameters(PI_ZONE3)
+                Case 1
+                    WithinRate = Parameters(PI_ZONE1)
+                Case 2
+                    WithinRate = Parameters(PI_ZONE2)
+                Case Else
+                    WithinRate = Parameters(PI_ZONE3)
             End Select
             BlockStart = ZC_ZONE_FIRST + 5 * (z - 1)
             ZoneNet(z) = ZoneLong(z) - ZoneShort(z)

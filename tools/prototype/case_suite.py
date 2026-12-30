@@ -57,7 +57,7 @@ CALC_HEADERS = {"IRCalc": "NM_IR_CALC_HEADER", "EQCalc": "NM_EQ_CALC_HEADER",
                 "COCalc": "NM_CO_CALC_HEADER", "FXCalc": "NM_FX_CALC_HEADER"}
 # Quantity of the whole calculation that a workbook name holds: how the module names it.
 NAMES = {"FX_ONOP": "NM_FX_ONOP", "SSA_Requirement": '"SSA_Requirement"',
-         "SSA_RWA": '"SSA_RWA"'}
+         "SSA_RWA": '"SSA_RWA"', "CO_Spread": "NM_CO_SPREAD", "CO_Carry": "NM_CO_CARRY"}
 
 
 class SuiteError(ValueError):
@@ -65,7 +65,7 @@ class SuiteError(ValueError):
 
 
 def centred(name: str) -> str:
-    return "'" + " " * ((79 - len(name)) // 2) + name
+    return "'" + " " * ((78 - len(name)) // 2) + name
 
 
 def flow(text: str, width: int = 72) -> list[str]:
@@ -159,15 +159,25 @@ def procedure(signature: list[str], title: str, head: list[tuple[str, str]],
               dims: list[tuple[str, str, str]], sections: list[tuple[str, list[str]]],
               updated: str = WRITTEN) -> list[str]:
     """A procedure in the house style: the signature, the header, a DECLARE section for
-    ``dims``, one section for each of ``sections`` and the End statement. A line of a
-    section that is a label stays at the margin; a line that starts with an apostrophe
-    is an intent comment; any other is code."""
+    PROC_NAME and ``dims``, one section for each of ``sections`` and the End statement.
+    A procedure whose sections raise an error with its own name as the source declares
+    PROC_NAME and raises with it. A line of a section that is a label stays at the
+    margin; a line that starts with an apostrophe is an intent comment; any other is
+    code."""
     match = re.search(r"(Sub|Function) (\w+)", signature[0])
     assert match is not None
     assert match.group(1) == "Sub" or dict(head)["RETURNS"] != "Nothing", signature[0]
+    source = f'"TEST_Cases.{match.group(2)}"'
+    raises = any("Err.Raise" in line and source in line for _, body in sections for line in body)
+    if raises:
+        sections = [(name, [line.replace(source, "PROC_NAME") if "Err.Raise" in line else line
+                            for line in body]) for name, body in sections]
     lines = [*signature, *([""] if len(signature) == 1 else []), *header(title, head, updated)]
-    if dims:
+    if dims or raises:
         lines += ["", *section("DECLARE")]
+    if raises:
+        lines += [f"    Const PROC_NAME As String = {source}", *([""] if dims else [])]
+    if dims:
         lines += aligned([(f"Dim {name}", f"As {kind}", comment) for name, kind, comment in dims])
     for name, body in sections:
         lines += ["", *section(name), *(body_line(line) for line in body)]
@@ -499,8 +509,9 @@ FIXED_HEADER = [
      "certification log as evidence of an Excel run\n"
      "\n"
      "Each case replaces the inputs of the workbook with those of its test case: the "
-     "reporting date and currency, the regime and the total own funds, the FX table, the "
-     "option charges, the four position sheets and the month ends of Eligibility. It "
+     "reporting date and currency, the regime, the total own funds and the approach to "
+     "commodities risk, the FX table, the option charges, the four position sheets and "
+     "the month ends of Eligibility. It "
      "rewrites the output sheets through RunSSA_Silent, puts back "
      "the inputs the workbook had, on the success and the error path, and asserts it. "
      "It clears the output sheets when it puts the inputs back."),
@@ -683,15 +694,15 @@ def helpers() -> list[str]:
         "Returns the range of the area that Index names: the table of a position sheet "
         "with the rows PositionRows gives, the FX table, the reporting date, the "
         "reporting currency, the option charge of a risk class, the regime, the total own "
-        "funds or the month ends of Eligibility.",
+        "funds, the month ends of Eligibility or the approach to commodities risk.",
         inputs=arguments(("Index", "Long: 1 to 4: the rows of the four position sheets, "
                                    "as many as PositionRows gives; 5: the FX table, with its "
                                    "descriptions; 6 and 7: the reporting date and currency; "
                                    "8 to 11: the option charges; 12 and 13: the regime and "
                                    "the total own funds; 14: the input columns of the rows "
-                                   "of Eligibility.")),
-        returns="The range of the area. Nothing for an Index outside 1 to 14, since the "
-                "selection has no other branch.",
+                                   "of Eligibility; 15: the approach to commodities risk.")),
+        returns="The range of the area. Nothing for an Index outside 1 to 15, which the "
+                "selection leaves unset.",
         deps="PositionHeader; PositionRows; the IR_, EQ_ and FX_ and CO_INPUT_WIDTH, "
              "NM_EL_HEADER, ELIGIBILITY_ROWS and EL_INPUT_WIDTH constants of CORE_Config; "
              "the workbook's names"),
@@ -700,28 +711,46 @@ def helpers() -> list[str]:
         ("SELECT AREA", [
             "'Pick the area by its number: position sheets, FX table, date, currency, charges",
             "Select Case Index",
-            "    Case 1: Set Header = PositionHeader(1)",
-            "            Set InputArea = Header.Offset(1, 0).Resize(PositionRows(1), IR_INPUT_WIDTH)",
-            "    Case 2: Set Header = PositionHeader(2)",
-            "            Set InputArea = Header.Offset(1, 0).Resize(PositionRows(2), EQ_INPUT_WIDTH)",
-            "    Case 3: Set Header = PositionHeader(3)",
-            "            Set InputArea = Header.Offset(1, 0).Resize(PositionRows(3), CO_INPUT_WIDTH)",
-            "    Case 4: Set Header = PositionHeader(4)",
-            "            Set InputArea = Header.Offset(1, 0).Resize(PositionRows(4), FX_INPUT_WIDTH)",
-            "    Case 5: Set Codes = ThisWorkbook.Names(NM_FX_CCY).RefersToRange",
-            "            Set Rates = ThisWorkbook.Names(NM_FX_RATE).RefersToRange",
-            "            Set InputArea = Codes.Resize(Codes.Rows.Count, _",
-            "                                         Rates.Column - Codes.Column + 1)",
-            '    Case 6: Set InputArea = ThisWorkbook.Names("AsOfDate").RefersToRange',
-            '    Case 7: Set InputArea = ThisWorkbook.Names("ReportingCcy").RefersToRange',
-            '    Case 8: Set InputArea = ThisWorkbook.Names(NM_OPTIONS_PREFIX & "IR").RefersToRange',
-            '    Case 9: Set InputArea = ThisWorkbook.Names(NM_OPTIONS_PREFIX & "EQ").RefersToRange',
-            '    Case 10: Set InputArea = ThisWorkbook.Names(NM_OPTIONS_PREFIX & "CO").RefersToRange',
-            '    Case 11: Set InputArea = ThisWorkbook.Names(NM_OPTIONS_PREFIX & "FX").RefersToRange',
-            '    Case 12: Set InputArea = ThisWorkbook.Names("Regime").RefersToRange',
-            '    Case 13: Set InputArea = ThisWorkbook.Names("TotalOwnFunds").RefersToRange',
-            "    Case 14: Set InputArea = ThisWorkbook.Names(NM_EL_HEADER).RefersToRange _",
-            "                .Offset(1, 0).Resize(ELIGIBILITY_ROWS, EL_INPUT_WIDTH)",
+            "    Case 1",
+            "        Set Header = PositionHeader(1)",
+            "        Set InputArea = Header.Offset(1, 0).Resize(PositionRows(1), IR_INPUT_WIDTH)",
+            "    Case 2",
+            "        Set Header = PositionHeader(2)",
+            "        Set InputArea = Header.Offset(1, 0).Resize(PositionRows(2), EQ_INPUT_WIDTH)",
+            "    Case 3",
+            "        Set Header = PositionHeader(3)",
+            "        Set InputArea = Header.Offset(1, 0).Resize(PositionRows(3), CO_INPUT_WIDTH)",
+            "    Case 4",
+            "        Set Header = PositionHeader(4)",
+            "        Set InputArea = Header.Offset(1, 0).Resize(PositionRows(4), FX_INPUT_WIDTH)",
+            "    Case 5",
+            "        Set Codes = ThisWorkbook.Names(NM_FX_CCY).RefersToRange",
+            "        Set Rates = ThisWorkbook.Names(NM_FX_RATE).RefersToRange",
+            "        Set InputArea = Codes.Resize(Codes.Rows.Count, _",
+            "            Rates.Column - Codes.Column + 1)",
+            "    Case 6",
+            '        Set InputArea = ThisWorkbook.Names("AsOfDate").RefersToRange',
+            "    Case 7",
+            '        Set InputArea = ThisWorkbook.Names("ReportingCcy").RefersToRange',
+            "    Case 8",
+            '        Set InputArea = ThisWorkbook.Names(NM_OPTIONS_PREFIX & "IR").RefersToRange',
+            "    Case 9",
+            '        Set InputArea = ThisWorkbook.Names(NM_OPTIONS_PREFIX & "EQ").RefersToRange',
+            "    Case 10",
+            '        Set InputArea = ThisWorkbook.Names(NM_OPTIONS_PREFIX & "CO").RefersToRange',
+            "    Case 11",
+            '        Set InputArea = ThisWorkbook.Names(NM_OPTIONS_PREFIX & "FX").RefersToRange',
+            "    Case 12",
+            '        Set InputArea = ThisWorkbook.Names("Regime").RefersToRange',
+            "    Case 13",
+            '        Set InputArea = ThisWorkbook.Names("TotalOwnFunds").RefersToRange',
+            "    Case 14",
+            "        Set InputArea = ThisWorkbook.Names(NM_EL_HEADER).RefersToRange _",
+            "            .Offset(1, 0).Resize(ELIGIBILITY_ROWS, EL_INPUT_WIDTH)",
+            "    Case 15",
+            '        Set InputArea = ThisWorkbook.Names("CommodityApproach").RefersToRange',
+            "    Case Else",
+            "        'Another number returns Nothing; the callers pass only 1 to INPUT_AREAS",
             "End Select"])])
     lines += procedure(["Private Function PositionHeader( _", "    ByVal Index As Long) _",
                         "    As Range"], "GET POSITION HEADER", fields(
@@ -732,16 +761,22 @@ def helpers() -> list[str]:
         "cell that name refers to.",
         inputs=arguments(("Index", "Long: 1 interest rate, 2 equity, 3 commodity, "
                                    "4 foreign exchange.")),
-        returns="The header cell. Nothing for an Index outside 1 to 4, since the selection "
-                "has no other branch.",
+        returns="The header cell. Nothing for an Index outside 1 to 4, which the selection "
+                "leaves unset.",
         deps="The NM_IR_POS_HEADER, NM_EQ_POS_HEADER, NM_CO_POS_HEADER and "
              "NM_FX_POS_HEADER names of CORE_Config"),
         [], [("SELECT HEADER", ["'Take the header name of the sheet the number selects",
                                 "Select Case Index",
-                                "    Case 1: Set PositionHeader = ThisWorkbook.Names(NM_IR_POS_HEADER).RefersToRange",
-                                "    Case 2: Set PositionHeader = ThisWorkbook.Names(NM_EQ_POS_HEADER).RefersToRange",
-                                "    Case 3: Set PositionHeader = ThisWorkbook.Names(NM_CO_POS_HEADER).RefersToRange",
-                                "    Case 4: Set PositionHeader = ThisWorkbook.Names(NM_FX_POS_HEADER).RefersToRange",
+                                "    Case 1",
+                                "        Set PositionHeader = ThisWorkbook.Names(NM_IR_POS_HEADER).RefersToRange",
+                                "    Case 2",
+                                "        Set PositionHeader = ThisWorkbook.Names(NM_EQ_POS_HEADER).RefersToRange",
+                                "    Case 3",
+                                "        Set PositionHeader = ThisWorkbook.Names(NM_CO_POS_HEADER).RefersToRange",
+                                "    Case 4",
+                                "        Set PositionHeader = ThisWorkbook.Names(NM_FX_POS_HEADER).RefersToRange",
+                                "    Case Else",
+                                "        'Another number returns Nothing; the callers pass only 1 to 4",
                                 "End Select"])])
     lines += procedure(["Private Function PositionRows( _", "    ByVal Index As Long) _",
                         "    As Long"], "GET POSITION ROWS", fields(
@@ -960,17 +995,17 @@ def helpers() -> list[str]:
     lines += procedure(["Private Sub ClearInputs()"], "CLEAR INPUTS", fields(
         "Empty every input area a test case fills: the position sheets, the FX table, the "
         "option charges, the total own funds and the month ends. The reporting date and "
-        "currency and the regime are always set by the case.",
+        "currency, the regime and the approach to commodities risk are always set by the case.",
         "A case replaces the inputs of the workbook with those of its test case, so the "
         "areas it fills must be empty before it types.",
-        "Clears the contents of every input area except 6, 7 and 12, the reporting date "
-        "and currency and the regime.",
+        "Clears the contents of every input area except 6, 7, 12 and 15, the reporting date "
+        "and currency, the regime and the approach to commodities risk.",
         deps="InputArea; INPUT_AREAS",
         notes="Clears the contents of those areas; their formats stay."),
         [("i", "Long", "Input area")], [
-        ("CLEAR AREAS", ["'Empty every area but the reporting date and currency and the regime",
+        ("CLEAR AREAS", ["'Empty every area but the reporting date and currency, the regime and the approach",
                          "For i = 1 To INPUT_AREAS",
-                         "    If i <> 6 And i <> 7 And i <> 12 Then InputArea(i).ClearContents",
+                         "    If i <> 6 And i <> 7 And i <> 12 And i <> 15 Then InputArea(i).ClearContents",
                          "Next i"])])
     lines += procedure(["Private Sub SetNamed( _", "    ByVal CellName As String, _",
                         "    ByVal Value As Variant)"], "SET NAMED VALUE", fields(
@@ -1470,7 +1505,7 @@ def module() -> str:
                       ("Private Const EXPECTED_ASSERTIONS", f"As Long = {assertions}",
                        "Assertions a complete run evaluates")], tight=True),
             "", "    'The inputs a test case replaces (InputArea)",
-            *aligned([("Private Const INPUT_AREAS", "As Long = 14", "Areas kept and put back"),
+            *aligned([("Private Const INPUT_AREAS", "As Long = 15", "Areas kept and put back"),
                       ("Private Const INPUT_ROWS", f"As Long = {run_cases.CAPACITY}",
                        "Fewest rows of a position sheet kept")]),
             "", "    'Where a result per currency is found",
@@ -1487,9 +1522,9 @@ def module() -> str:
                      + [("Private Const PHASES", f"As Long = {len(PHASES)}", "Phases timed")]),
             "", *section("PRIVATE STATE"),
             *aligned([("Private mRows(1 To 4)", "As Long", "Rows of each position sheet kept"),
-                      ("Private mKept(1 To 14)", "As Variant",
+                      ("Private mKept(1 To INPUT_AREAS)", "As Variant",
                        "What each input area held: values"),
-                      ("Private mFormulas(1 To 14)", "As Variant",
+                      ("Private mFormulas(1 To INPUT_AREAS)", "As Variant",
                        "What each input area held: formulas"),
                       ("Private mTiming", "As String", "Times of the cases that ended"),
                       ("Private mTimedCase", "As String", "Case being timed"),

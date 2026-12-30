@@ -105,13 +105,16 @@ the Actions tab are the signals.
 - the triggers, the schedule or the permissions of either job differ from the
   standard, a job checks out code or uses a secret, or any workflow is
   started by `pull_request_target`;
+- the runs of a pull request share a concurrency group with other pull
+  requests or can be cancelled; or the watch job runs on the schedule, or not
+  on the events of the default branch;
 - a fork pull request is not skipped by the job condition, or a fork or
   Dependabot run sends a change, whatever its token could do;
 - `.github/dependabot.yml` sets a milestone;
 - any refusal is accepted, in a pull request run or a scan, or a failure is
   published as a deferral; a rate limit passes as an authorization failure;
-  or a milestone title or an error body spreads over several lines of an
-  annotation;
+  a milestone title, an error URL or an error body spreads over several lines
+  of an annotation; or the body is read twice or not cut at 300 characters;
 - the scan skips a page, a closed or a merged pull request, repeats a change,
   touches an issue, or accepts a milestone that is still set after the change;
 - the watch job passes a disabled workflow, a missing, stale or unsuccessful

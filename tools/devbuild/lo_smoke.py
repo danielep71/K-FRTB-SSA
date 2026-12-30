@@ -6,17 +6,20 @@ Without WORKBOOK it builds the development workbook first.
 
 It opens the workbook in LibreOffice with VBA compatibility and runs the
 certification entry point of the example suite, then that of each project
-suite, into a temporary folder, with the checkout's tests/fixtures as the
+suite the policy does not mark "libreoffice": false, into a temporary folder, with the checkout's tests/fixtures as the
 folder of the test cases. The entry points, the run logs, the certification
 logs and the results files are the names that
 .github/excel-evidence-policy.json gives. Then it prints a JSON summary: the
-modules LibreOffice loaded, the error each certification raised, each run
+modules LibreOffice loaded, the suites it left out, the error each certification raised, each run
 log's RESULT and failures, the certification logs, the results files, the
 times of the cases when the cases suite saved them, and the
 failures that LibreOffice is not known to cause, and what the RESULT line of a
 run says that no failure line does: a run that was refused, a host state that
 was not restored, a recovery that is required, and, in a project suite, a run
-that is incomplete. It exits 0 when there is none, 1 when
+that is incomplete. A session in which every entry point returned without
+an error and none wrote a log or a results file is named first as a probable
+compile failure: LibreOffice runs no macro of a project that does not
+compile, and raises nothing. It exits 0 when there is none, 1 when
 there is one, a certification wrote no log, the build of the development
 workbook fails (lo-smoke: FAIL (build: ...)), or LibreOffice could not open
 the workbook or run it, and 2 when an option is unknown, WORKBOOK does not
@@ -34,6 +37,8 @@ valid VBA differently in known ways:
 - Application.Build does not exist, so ENVIRONMENT has an empty build;
 - after a call that raised under On Error Resume Next, Err.Number reads 0,
   so the assertions on raised errors fail (KNOWN_FAILURES below);
+- a Declare of a Windows library, such as kernel32, cannot be loaded, so a
+  suite that calls one is marked "libreoffice": false and not run;
 - a cell given an error value by VBA, CVErr(#N/A), stays empty, and an error
   value typed in a cell reads as 0 in the engine, so the probes of the
   probes suite that read an error value fail (KNOWN_FAILURES below); that
@@ -43,6 +48,7 @@ valid VBA differently in known ways:
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import importlib
 import importlib.util
 import json
@@ -91,6 +97,13 @@ KNOWN_FAILURES = frozenset({
 # The failure each deliberate failure mode is designed to produce, by mode.
 DESIGNED = {"INJECTED_FAILURE": frozenset({"exact-double/half-plus-quarter"}),
             "SKIPPED_CASE": frozenset({"harness.completeness"})}
+
+
+def libreoffice_policy(policy: check_excel_run.Policy) -> check_excel_run.Policy:
+    """The policy without the project suites it marks \"libreoffice\": false, which
+    call a library that LibreOffice cannot load; Excel still runs them."""
+    return dataclasses.replace(policy, project_suites=tuple(
+        item for item in policy.project_suites if item.libreoffice))
 
 
 def entry_points(policy: check_excel_run.Policy) -> tuple[str, ...]:
@@ -244,10 +257,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"lo-smoke: ERROR (no workbook at {args.workbook})", file=sys.stderr)
         return 2
     try:
-        policy = check_excel_run.working_policy(ROOT)
+        full = check_excel_run.working_policy(ROOT)
     except check_excel_run.PolicyError as error:
         print(f"lo-smoke: ERROR ({error})", file=sys.stderr)
         return 2
+    policy = libreoffice_policy(full)
+    left_out = [item.name for item in full.project_suites if not item.libreoffice]
     soffice = shutil.which("soffice")
     if soffice is None or importlib.util.find_spec("uno") is None:
         print("lo-smoke: SKIP (needs LibreOffice and python3-uno; this is never Excel evidence)")
@@ -294,10 +309,14 @@ def main(argv: list[str] | None = None) -> int:
         timing = written(folder, check_excel_run.TIMING_FILE)
         summary["timing"] = (check_excel_run.timing_summary(
             timing.read_text(encoding="utf-8", errors="replace")) if timing else None)
+    summary["left_out"] = left_out
     summary["results"] = results[policy.results]
     summary["project_results"] = {name: content for name, content in results.items()
                                   if name != policy.results}
-    found = unexpected(summary["logs"], designed(policy))  # type: ignore[arg-type]
+    compiled = not not_compiled(summary["errors"], summary["logs"],  # type: ignore[arg-type]
+                                results)
+    found = [] if compiled else [NOT_COMPILED]
+    found += unexpected(summary["logs"], designed(policy))  # type: ignore[arg-type]
     found += result_problems(summary["logs"], policy)  # type: ignore[arg-type]
     found += [f"{name}: not written as a test-results file" for name, content in results.items()
               if not isinstance(content, dict) or content.get("kind") != "test-results"]
@@ -305,6 +324,19 @@ def main(argv: list[str] | None = None) -> int:
     summary["note"] = "LibreOffice is not a supported host; this is never Excel evidence"
     print(json.dumps(summary, indent=1, default=str))
     return 1 if summary["unexpected"] else 0
+
+
+NOT_COMPILED = ("no entry point raised an error and none wrote a log or a results file: "
+                "the VBA project probably did not compile; run the vba- checks of "
+                "tools/check_repository.py, then compile it in Excel's VBE")
+
+
+def not_compiled(errors: Mapping[str, str | None], logs: Mapping[str, object],
+                 results: Mapping[str, object]) -> bool:
+    """Whether every entry point returned without an error and nothing was written,
+    as when LibreOffice could not compile the project and ran no macro."""
+    return bool(errors) and all(error is None for error in errors.values()) and \
+        all(content is None for content in [*logs.values(), *results.values()])
 
 
 def unexpected(logs: dict[str, Any], expected: Mapping[str, frozenset[str]]) -> list[str]:

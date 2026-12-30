@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "kind": "test-fixture",
+  "id": "illustrative-invalid-crr-co-ladder-rows",
+  "synthetic": true,
+  "description": "Commodity rows that the extended maturity ladder rejects: a maturity date typed as text, a maturity before the reporting date, a category outside Table 2 of Article 361, a blank category and two categories for one commodity, which reject both of its rows; the valid rows are charged without them",
+  "category": "invalid",
+  "calculation": "CALC-05",
+  "reporting_date": "2026-09-30",
+  "reporting_currency_code": "EUR",
+  "parameters": {
+    "regime_code": "CRR",
+    "total_own_funds_amount": 50000000,
+    "commodity_approach_code": "extended ladder"
+  },
+  "datasets": {
+    "DS-05": [
+      {
+        "id": "EUR",
+        "inputs": {
+          "fx_rate": 1.0
+        }
+      },
+      {
+        "id": "USD",
+        "inputs": {
+          "fx_rate": 0.9
+        }
+      }
+    ],
+    "DS-08": [
+      {
+        "id": "IL-1",
+        "inputs": {
+          "commodity_code": "Copper",
+          "direction_code": "Long",
+          "quantity_count": 10,
+          "spot_price_amount": 9000,
+          "currency_code": "EUR",
+          "maturity_date": "2027-06-30",
+          "book_code": null,
+          "category_code": "Base metals"
+        }
+      },
+      {
+        "id": "IL-2",
+        "inputs": {
+          "commodity_code": "Copper",
+          "direction_code": "Long",
+          "quantity_count": 5,
+          "spot_price_amount": 9000,
+          "currency_code": "EUR",
+          "maturity_date": "next June",
+          "book_code": null,
+          "category_code": "Base metals"
+        }
+      },
+      {
+        "id": "IL-3",
+        "inputs": {
+          "commodity_code": "Copper",
+          "direction_code": "Short",
+          "quantity_count": 5,
+          "spot_price_amount": 9000,
+          "currency_code": "EUR",
+          "maturity_date": "2026-09-29",
+          "book_code": null,
+          "category_code": "Base metals"
+        }
+      },
+      {
+        "id": "IL-4",
+        "inputs": {
+          "commodity_code": "Zinc",
+          "direction_code": "Long",
+          "quantity_count": 20,
+          "spot_price_amount": 2800,
+          "currency_code": "EUR",
+          "maturity_date": "2027-06-30",
+          "book_code": null,
+          "category_code": "Energy"
+        }
+      },
+      {
+        "id": "IL-5",
+        "inputs": {
+          "commodity_code": "Zinc",
+          "direction_code": "Long",
+          "quantity_count": 20,
+          "spot_price_amount": 2800,
+          "currency_code": "EUR",
+          "maturity_date": "2027-06-30",
+          "book_code": null
+        }
+      },
+      {
+        "id": "IL-6",
+        "inputs": {
+          "commodity_code": "Tin",
+          "direction_code": "Short",
+          "quantity_count": 2,
+          "spot_price_amount": 30000,
+          "currency_code": "EUR",
+          "maturity_date": "2027-06-30",
+          "book_code": null,
+          "category_code": "Other"
+        }
+      },
+      {
+        "id": "IL-7",
+        "inputs": {
+          "commodity_code": "Copper",
+          "direction_code": "Short",
+          "quantity_count": 4,
+          "spot_price_amount": 9000,
+          "currency_code": "EUR",
+          "maturity_date": "2026-09-30",
+          "book_code": null,
+          "category_code": "Base metals"
+        }
+      },
+      {
+        "id": "IL-8",
+        "inputs": {
+          "commodity_code": "Tin",
+          "direction_code": "Long",
+          "quantity_count": 3,
+          "spot_price_amount": 30000,
+          "currency_code": "EUR",
+          "maturity_date": "2027-06-30",
+          "book_code": null,
+          "category_code": "Base metals"
+        }
+      }
+    ]
+  }
+}

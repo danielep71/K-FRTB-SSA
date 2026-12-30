@@ -55,7 +55,8 @@
 </div>
 
 > [!IMPORTANT]
-> **Version 0.3.0 is published, and the workbook is a prototype.** Its
+> **Version 0.3.0 is published, 0.4.0 is prepared and not yet published, and
+> the workbook is a prototype.** The 0.3.0
 > [GitHub Release](https://github.com/danielep71/K-FRTB-SSA/releases/tag/v0.3.0)
 > holds the source bundle and the production workbook. I have compiled and run
 > it in Excel on one host, Excel 16.0 build 20527, 64-bit, on Windows 11: at
@@ -63,7 +64,8 @@
 > [tested environments](INSTALLATION.md#%EF%B8%8F-host-policy) list with its
 > evidence, and at `f8168db`, the commit of the release, which its
 > [certification](https://github.com/danielep71/K-FRTB-SSA/issues/166) records.
-> No other host has been run. The Basel rules
+> Later commits of 0.4.0, in preparation, ran on the same host in builds 20527
+> and 20625. No other host has been run. The Basel rules
 > are checked against the values MAR40 and the Basel Committee publish; the
 > **CRR regime is implemented but not validated**, because I found no
 > published worked example and no independent implementation to compare it
@@ -121,7 +123,7 @@ built for people who need to **check** a number as well as produce one:
 | Status and staleness | A status line on every output sheet, and a check that says whether the results shown are those of the inputs now on the sheets |
 | Worksheet functions | Four `FRTBSSA_*` functions for the building blocks, returning Excel errors for invalid inputs |
 | Deployment | Plain exported VBA and a macro-free template; no add-in, COM component, DLL or extra VBA reference |
-| Testing | 49 registered numerical cases, VBA suites under a test harness, static checks of the VBA in CI, and an offline check that the evidence of an Excel run matches one commit |
+| Testing | 54 registered numerical cases, VBA suites under a test harness, static checks of the VBA in CI, and an offline check that the evidence of an Excel run matches one commit |
 | Reproducibility | Tools that build the workbook from the source of one commit, byte for byte |
 
 The [support matrix](docs/methodology/README.md#support-matrix) lists what is
@@ -156,7 +158,7 @@ python tools/devbuild/build_workbook.py --configuration production
 ```
 
 It writes `test-results/build/Workbook-production.xlsm`, which Git ignores:
-the 19 sheets of the template, the VBA modules of `src/` and a build stamp with
+the 20 sheets of the template, the VBA modules of `src/` and a build stamp with
 the commit. The `development` configuration adds the test modules. Open the
 workbook, enable macros and compile it (**Alt+F11**, then **Debug → Compile
 VBAProject**); [`INSTALLATION.md`](INSTALLATION.md) gives the host policy, the
@@ -186,7 +188,7 @@ python tools/run_tests.py
 ```
 
 runs the Python tests, one module per process. The workbook's own VBA tests
-are four suites of the [test harness](docs/methodology/TEST_HARNESS.md), each
+are five suites of the [test harness](docs/methodology/TEST_HARNESS.md), each
 with a certification entry point; recording an Excel run is described in
 [`INSTALLATION.md`](INSTALLATION.md). The tests write to the input and output
 sheets: never run them on real data.
@@ -204,11 +206,14 @@ flowchart LR
     O --> S["Status line<br/>OK, INCOMPLETE, STOPPED..."]
 ```
 
-The workbook has 19 sheets, all visible and protected without a password:
+The workbook has 20 sheets, all visible and protected without a password. It
+opens on `Cover`, which shows on one screen what the file is, its reporting
+date, currency and regime, whether the results are current and their totals,
+with links to the other sheets; these work without macros:
 
 | Kind | Sheets | What you do |
 | --- | --- | --- |
-| Reference | `Home`, `README` | Read them. They hold the conventions, the limits and the build stamp |
+| Reference | `Cover`, `Home`, `README` | Read them. They hold the status of the last run, the conventions, the limits and the build stamp |
 | Input | `Params`, `IRPositions`, `EQPositions`, `COPositions`, `FXPositions`, `OptionCharges`, `Eligibility` | Type in the yellow cells, and on `Params` the grey cells of the constants |
 | Output | `Results`, `IR_Zones`, `IR_Ladder`, `Buckets`, `IRCalc`, `EQCalc`, `COCalc`, `FXCalc` | Read them. A run replaces their content |
 | Diagnostics | `Checks`, `TestCatalogue` | Read them: the findings of a run, and the sample data against expected values |
@@ -248,7 +253,7 @@ shows what the EU text changes, and every result says which regime it used.
 | Equity index | A further 2% | No charge of its own (Article 344) |
 | Foreign exchange | 8% of the overall net open position, gold included | Zero while that position is at most 2% of your total own funds (Article 351) |
 | Size of the business | Not read | Articles 325a and 94: from the months you enter, each approach is `MET`, `NOT MET` or `CEASE`, a finding that changes no requirement |
-| Commodities | Simplified approach: 15% of the net and 3% of the gross position | The same, Article 360 |
+| Commodities | Simplified approach: 15% of the net and 3% of the gross position | The same, Article 360, by default; or, as you choose, the maturity ladder of Article 359 or the extended maturity ladder of Article 361, by maturity band and, for the extended ladder, by category of commodity |
 
 [`CRR_COMPARISON.md`](docs/methodology/CRR_COMPARISON.md) compares every rule
 of the contracts with the CRR and names the issue that takes each difference.
@@ -256,8 +261,8 @@ of the contracts with the CRR and names the issue that takes each difference.
 **Not supported under the CRR, and reported rather than calculated silently
 where an input can say so:** the duration method (Article 340), the cap of
 Article 335, the reversal of the first two zone offsets (Article 339(6)), the
-collective investment undertakings of Article 348, the commodity maturity
-ladders (Articles 359 and 361), ancillary agricultural business (Article 356),
+collective investment undertakings of Article 348, the optional netting of
+Article 359(2), ancillary agricultural business (Article 356),
 the closely correlated currencies of Article 354, the exclusions of Article
 104c, securitisation and credit derivatives. Under the CRR you enter the
 delta-equivalent position of every option, and the non-delta charge with the
@@ -270,10 +275,10 @@ delta already deducted.
 | Class | Meaning | Used for |
 | --- | --- | --- |
 | `published` | A value printed in MAR40 or in the Basel Committee's 2005 update of its 1996 market risk amendment, checked against the text | Three cases: the example of table 9 of MAR40.61, the vertical disallowance of MAR40.27 and the maturity-method example |
-| `illustrative` | A derivation of mine, separate from the code under test, written from the contracts | The other 46 cases; it never counts as validation |
+| `illustrative` | A derivation of mine, separate from the code under test, written from the contracts | The other 51 cases; it never counts as validation |
 
-- **49 registered cases** cover the calculations, the limits, the invalid
-  inputs and the CRR rules; 47 run in the workbook's `cases` suite, with 874
+- **54 registered cases** cover the calculations, the limits, the invalid
+  inputs and the CRR rules; 52 run in the workbook's `cases` suite, with 937
   assertions, and the same cases run against the formula workbook and the
   Python derivation, which must agree.
 - **No CRR value is validated.** Every value of the `CRR` regime is
@@ -286,10 +291,15 @@ delta already deducted.
   `f8168db`, the commit of version 0.3.0
   ([certification](https://github.com/danielep71/K-FRTB-SSA/issues/166)),
   compiled in Excel 16.0 build 20527, 64-bit, on Windows 11, and the five
-  certifications of the harness passed there, the `cases` suite included. No
-  row of the [traceability table](docs/methodology/VALIDATION_PLAN.md#traceability)
-  is *Validated* ([issue 183](https://github.com/danielep71/K-FRTB-SSA/issues/183)),
-  and no other Excel build, channel or bitness has been run. The
+  certifications of the harness passed there, the `cases` suite included.
+  Seven rows of the
+  [traceability table](docs/methodology/VALIDATION_PLAN.md#traceability) are
+  *Validated*: the steps of the maturity method and of the FX calculation
+  whose `published` values passed there. No calculation is validated as a
+  whole. Later commits of 0.4.0, in preparation, passed the same
+  certifications on the same host, at `a5511a6` in build 20527 and at
+  `0cbca59` in build 20625, the newest run; no other channel or bitness has
+  been run. The
   [host behaviour](docs/methodology/VALIDATION_PLAN.md#host-behaviour) table
   lists what the code relies on Excel to do, which of it was measured on that
   host, and which is still assumed.
@@ -399,8 +409,9 @@ repository tooling. LibreOffice is an early warning, not a supported host.
 # ⚠️ Known limitations
 
 - **Prototype.** Version 0.3.0 is certified in Excel on one host only
-  ([tested environments](INSTALLATION.md#%EF%B8%8F-host-policy)), and no rule
-  is validated for regulatory reporting.
+  ([tested environments](INSTALLATION.md#%EF%B8%8F-host-policy)). Seven rules
+  of the Basel regime reproduce a published example, but no calculation is
+  validated as a whole, so do not use it for regulatory reporting.
 - **The CRR regime is not validated.** Its values are `illustrative`, so their
   passing in Excel validates nothing, and some of its rules rest on my reading
   of the text:
@@ -426,9 +437,12 @@ The full list is in the
 
 ## 📌 Status
 
-Version 0.3.0, the milestone *v0.3.0 - CRR regime*, is published: its
-changelog section is dated, `VERSION` names it, and its candidate passed the
-release gates of [`RELEASING.md`](RELEASING.md) before the tag `v0.3.0` and its
+Version 0.4.0, the milestone *v0.4.0 - CRR commodities maturity ladder*, is
+prepared: its changelog section is dated and `VERSION` names it. It is not
+published: its tag and GitHub Release do not exist until its candidate passes
+the release gates of [`RELEASING.md`](RELEASING.md). Version 0.3.0, the
+milestone *v0.3.0 - CRR regime*, is the newest published release: its tag
+`v0.3.0` and its
 [GitHub Release](https://github.com/danielep71/K-FRTB-SSA/releases/tag/v0.3.0)
 were created on 2026-12-12. The release state is recorded in one
 place: the [*Current status*](RELEASING.md#current-status) of `RELEASING.md`,

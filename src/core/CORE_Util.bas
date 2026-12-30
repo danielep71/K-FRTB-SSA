@@ -393,7 +393,7 @@ Public Function BookStatus( _
     As String
 '
 '------------------------------------------------------------------------------
-'                             RETURN BOOK STATUS
+'                              RETURN BOOK STATUS
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the status a Book cell gives a position row, or an empty string
@@ -742,6 +742,8 @@ Public Sub ParseList( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "CORE_Util.ParseList"
+
     Dim Items() As String   'Items of the list
     Dim i       As Long     'Item index
 
@@ -756,7 +758,7 @@ Public Sub ParseList( _
 '------------------------------------------------------------------------------
     'Reject a list whose item count is not the expected one
         If UBound(Items) - LBound(Items) + 1 <> ExpectedCount Then
-            Err.Raise ERR_ARGUMENT, "CORE_Util.ParseList", _
+            Err.Raise ERR_ARGUMENT, PROC_NAME, _
                 "List has " & (UBound(Items) - LBound(Items) + 1) & " items, " & _
                 ExpectedCount & " expected: " & ListText
         End If

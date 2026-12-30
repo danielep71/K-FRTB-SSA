@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Check VBA identifiers: declared before assignment, called names that exist,
-and no VBA keyword used as a name.
+no VBA keyword used as a name, no name declared twice in a procedure, and no
+private procedure named like a public one of another module.
 
-Three rules, each applied in every compilation environment of
+Five rules, each applied in every compilation environment of
 check_vba_conditionals.py, so that a declaration in an inactive #If branch
 never satisfies an assignment in an active one:
 
@@ -23,7 +24,14 @@ never satisfies an assignment in an active one:
   ``obj.Method``) and a call inside an expression are not resolved;
 - no procedure, parameter, variable, constant, Enum, Enum member, Type,
   Declare or Event is named like a VBA keyword (KEYWORDS). A bracketed Enum
-  member such as ``[_First]`` may use any name, as VBA allows.
+  member such as ``[_First]`` may use any name, as VBA allows;
+- no procedure declares a name twice, as a parameter or by ``Dim``,
+  ``Static`` or ``Const``, ignoring case; the finding names both lines.
+  ``ReDim`` resizes a declared array, so it is not a second declaration;
+- no private procedure of a standard module has the name of a public
+  procedure of another standard module. VBA allows it, but LibreOffice
+  Basic, the optional smoke host, may call the private one from another
+  module.
 
 A statement the analysis cannot read, such as a parameter list it cannot
 split, or a single-line If without Then, is a finding, not a silent pass.
@@ -168,6 +176,8 @@ class Procedure:
     calls: list[tuple[int, str]] = field(default_factory=list)
     # Every statement of the body, for checks that read more than names.
     body: list[tuple[int, str]] = field(default_factory=list)
+    # The line of each name declared by a parameter, Dim, Static or Const.
+    declarations: dict[str, int] = field(default_factory=dict)
 
 
 @dataclass
@@ -257,6 +267,19 @@ def declared_names(text: str) -> list[str] | None:
     return names
 
 
+def declare_local(module: Module, procedure: Procedure, line: int, name: str) -> None:
+    """Record a parameter, Dim, Static or Const name; a second one is a finding."""
+    key = name.casefold()
+    first = procedure.declarations.get(key)
+    if first is None:
+        procedure.declarations[key] = line
+    else:
+        lines = f"line {line}" if first == line else f"lines {first} and {line}"
+        module.findings.append(Finding(module.path, line, f"{name} is declared twice in "
+                                                          f"{procedure.name}, at {lines}"))
+    procedure.names.add(key)
+
+
 def parameters(module: Module, line: int, procedure: Procedure, rest: str) -> None:
     """Read the parameter list that opens ``rest``, or report that it cannot."""
     if not rest.startswith("("):
@@ -278,7 +301,7 @@ def parameters(module: Module, line: int, procedure: Procedure, rest: str) -> No
                                                               f"{item.strip()!r} of "
                                                               f"{procedure.name}"))
             continue
-        procedure.names.add(match.group("name").casefold())
+        declare_local(module, procedure, line, match.group("name"))
         if procedure.parameters is not None:
             procedure.parameters.append(Parameter(match.group("name"),
                                                   bool(match.group("optional")),
@@ -359,7 +382,10 @@ def local_declaration(module: Module, procedure: Procedure, line: int,
                                                           f"{statement.strip()!r}"))
         return True
     for name in names:
-        procedure.names.add(name.casefold())
+        if redim:
+            procedure.names.add(name.casefold())
+        else:
+            declare_local(module, procedure, line, name)
         module.declared.append((line, name, "variable"))
     return True
 
@@ -466,6 +492,23 @@ def scan(path: str, source: str) -> Module:
     return module
 
 
+def shadowing(module: Module, public_procedures: dict[str, str]) -> list[Finding]:
+    """Private procedures of a standard module named like a public procedure of
+    another one. VBA keeps a private procedure to its module, but LibreOffice
+    Basic may call it from another module in place of the public one."""
+    if not module.standard:
+        return []
+    findings = []
+    for procedure in module.procedures:
+        other = public_procedures.get(procedure.name.casefold())
+        if not procedure.public and other is not None and other != module.path:
+            findings.append(Finding(module.path, procedure.line,
+                                    f"private procedure {procedure.name} has the name of a "
+                                    f"public procedure of {Path(other).stem}; LibreOffice "
+                                    "Basic may call it from other modules, so rename it"))
+    return findings
+
+
 def environment_findings(modules: list[Module]) -> list[Finding]:
     """The findings of one environment, across every component."""
     public_names: set[str] = set()
@@ -474,9 +517,16 @@ def environment_findings(modules: list[Module]) -> list[Finding]:
         if module.standard:
             public_names |= module.public | module.public_callables
             public_callables |= module.public_callables
+    public_procedures: dict[str, str] = {}
+    for module in modules:
+        if module.standard:
+            for procedure in module.procedures:
+                if procedure.public:
+                    public_procedures.setdefault(procedure.name.casefold(), module.path)
     findings: list[Finding] = []
     for module in modules:
         findings.extend(module.findings)
+        findings.extend(shadowing(module, public_procedures))
         findings.extend(Finding(module.path, line, f"{what} {name} is named like the VBA keyword "
                                                    f"{name.capitalize()}")
                         for line, name, what in module.declared if name.casefold() in KEYWORDS)

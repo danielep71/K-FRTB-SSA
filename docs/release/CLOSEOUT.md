@@ -76,7 +76,7 @@ and the Excel checks of an attached workbook stay manual
 
 | Issue | Subject | Evidence | Verified at candidate |
 | --- | --- | --- | :---: |
-| #N | Title | Its Resolution | ☐ |
+| #N | Title | Link to its Resolution comment or body section | ☐ |
 
 ### File audit
 

@@ -181,6 +181,8 @@ Public Sub CalculateForeignExchange( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "CORE_ForeignExchange.CalculateForeignExchange"
+
     Dim RowCount        As Long     'Input rows
     Dim SlotCount       As Long     'FX table slots
     Dim Ids()           As String   'Distinct PositionIDs
@@ -198,7 +200,7 @@ Public Sub CalculateForeignExchange( _
 '------------------------------------------------------------------------------
     'Reject an input table narrower than the FX input columns
         If UBound(InputRows, 2) < FX_INPUT_WIDTH Then
-            Err.Raise ERR_ARGUMENT, "CORE_ForeignExchange.CalculateForeignExchange", _
+            Err.Raise ERR_ARGUMENT, PROC_NAME, _
                 "InputRows must be " & FX_INPUT_WIDTH & " columns wide."
         End If
 
@@ -312,6 +314,8 @@ Public Sub CalculateForeignExchange( _
                     If CurrencyOutput(s, 6) < 0 Then CurrencyOutput(s, 8) = -CurrencyOutput(s, 6)
                 Case FX_GOLD_LABEL
                     CurrencyOutput(s, 9) = Abs(CurrencyOutput(s, 6))
+                Case Else
+                    'A slot of another kind keeps the zeros written above
             End Select
             Totals(TOT_LONG) = Totals(TOT_LONG) + CurrencyOutput(s, 7)
             Totals(TOT_SHORT) = Totals(TOT_SHORT) + CurrencyOutput(s, 8)

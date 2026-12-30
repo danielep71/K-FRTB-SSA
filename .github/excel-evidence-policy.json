@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "description": "What an Excel run of the VBA harness must leave as evidence, read by tools/check_excel_run.py from the commit it checks, and by tools/devbuild/excel_run.py, tools/devbuild/export_manifest.py, tools/devbuild/lo_smoke.py and tools/render_docs.py. suite is the example suite, which certifies the harness itself in three modes; suites lists the project's own suites, each certified in its normal run by its own entry point, which saves its log, its certification log and, when the entry names a results file, the results of that run. The results files of all suites are measured together. tests/test_check_excel_run.py keeps it equal to the example suite, its certification entry point and the host policy of INSTALLATION.md.",
+  "description": "What an Excel run of the VBA harness must leave as evidence, read by tools/check_excel_run.py from the commit it checks, and by tools/devbuild/excel_run.py, tools/devbuild/export_manifest.py, tools/devbuild/lo_smoke.py and tools/render_docs.py. suite is the example suite, which certifies the harness itself in three modes; suites lists the project's own suites, each certified in its normal run by its own entry point, which saves its log, its certification log and, when the entry names a results file, the results of that run. The results files of all suites are measured together. A suite with smoke false is left out of tools/devbuild/excel_run.py --smoke, and one with libreoffice false out of tools/devbuild/lo_smoke.py, because it calls a library that LibreOffice cannot load; the check of a full Excel run needs every suite. tests/test_check_excel_run.py keeps it equal to the example suite, its certification entry point and the host policy of INSTALLATION.md.",
   "harness": "tests/modules/TEST_Harness.bas",
   "suite": {
     "name": "examples",
@@ -14,8 +14,8 @@
       "name": "core",
       "source": "tests/modules/TEST_Suite.bas",
       "certification_entry_point": "CertifyCore",
-      "expected_cases": 17,
-      "expected_assertions": 230,
+      "expected_cases": 18,
+      "expected_assertions": 263,
       "log": "core.log",
       "certification_log": "core-certification.log"
     },
@@ -23,8 +23,8 @@
       "name": "workbook",
       "source": "tests/modules/TEST_Workbook.bas",
       "certification_entry_point": "CertifyWorkbook",
-      "expected_cases": 5,
-      "expected_assertions": 56,
+      "expected_cases": 6,
+      "expected_assertions": 80,
       "log": "workbook.log",
       "certification_log": "workbook-certification.log"
     },
@@ -38,11 +38,21 @@
       "certification_log": "probes-certification.log"
     },
     {
+      "name": "host",
+      "source": "tests/modules/TEST_Host.bas",
+      "certification_entry_point": "CertifyHost",
+      "expected_cases": 1,
+      "expected_assertions": 2,
+      "log": "host.log",
+      "certification_log": "host-certification.log",
+      "libreoffice": false
+    },
+    {
       "name": "cases",
       "source": "tests/modules/TEST_Cases.bas",
       "certification_entry_point": "CertifyCases",
-      "expected_cases": 47,
-      "expected_assertions": 874,
+      "expected_cases": 52,
+      "expected_assertions": 937,
       "log": "cases.log",
       "certification_log": "cases-certification.log",
       "results": "cases-results.json",

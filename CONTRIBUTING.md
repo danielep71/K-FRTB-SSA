@@ -14,7 +14,7 @@ an assignee, exactly one priority label, an open milestone, a target end date
 earlier than the milestone's due date, and a dependency section. The
 [issue guide](docs/repo_governance/ISSUE_LABELS.md) explains the labels, the
 priorities (`P1` only for a confirmed calculation bug) and how an issue is
-closed, with a *Resolution* section.
+closed, with a *Resolution* comment or section.
 
 ## 🌿 Branches and pull requests
 
@@ -177,6 +177,7 @@ either, `changelog` runs without `--repository`.
 | `vba-identifiers` | `python tools/check_vba_identifiers.py` |
 | `vba-errors` | `python tools/check_vba_errors.py` |
 | `vba-declares` | `python tools/check_vba_declares.py` |
+| `vba-structure` | `python tools/check_vba_structure.py` |
 | `vba-calls` | `python tools/check_vba_calls.py` (advisory: findings warn, never fail the run) |
 | `data-contract` | `python tools/check_data_contract.py` |
 | `test-cases` | `python tools/check_test_cases.py` |

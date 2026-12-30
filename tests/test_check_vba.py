@@ -23,6 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
+import check_repository  # noqa: E402
 import check_vba_calls  # noqa: E402
 import check_vba_conditionals  # noqa: E402
 import check_vba_dependencies  # noqa: E402
@@ -31,6 +32,7 @@ import check_vba_identifiers  # noqa: E402
 import check_vba_jumps  # noqa: E402
 import check_vba_public_api  # noqa: E402
 import check_vba_source  # noqa: E402
+import check_vba_structure  # noqa: E402
 from vba_lexer import (  # noqa: E402
     Finding,
     logical_units,
@@ -2167,6 +2169,15 @@ class LexerTest(unittest.TestCase):
 
 
 IDENTIFIERS_VALID = {
+    "one-name-in-two-procedures": (
+        "Public Sub Run(ByVal Value As Long)\n        Dim Total As Long\nEnd Sub\n\n"
+        "Public Sub Walk(ByVal Value As Long)\n        Dim Total As Long\nEnd Sub\n"),
+    "redim-after-dim": ("Public Sub Run()\n        Dim Values() As Long\n"
+                        "        ReDim Values(1 To 2)\n        ReDim Preserve Values(1 To 3)\n"
+                        "End Sub\n"),
+    "one-declaration-per-exclusive-branch": (
+        "Public Sub Run()\n#If VBA7 Then\n        Dim Handle As LongPtr\n#Else\n"
+        "        Dim Handle As Long\n#End If\n        Handle = 0\nEnd Sub\n"),
     "declarations-of-every-kind": """Private mCount As Long, mNames() As String
 Private Const LIMIT As Long = 3
 Private Enum Slot
@@ -2284,6 +2295,16 @@ IDENTIFIERS_INVALID = {
                                "cannot read the declaration"),
     "unreadable-redim": ("Public Sub Run()\n        ReDim 3rd(1)\nEnd Sub\n",
                          "cannot read the declaration"),
+    "dim-declared-twice": (
+        "Public Sub Run()\n        Dim Output() As Variant\n        Dim Total As Long\n"
+        "        Dim output() As Variant\nEnd Sub\n",
+        "TEST_Fixture.bas:7: output is declared twice in Run, at lines 5 and 7"),
+    "parameter-declared-again": (
+        "Public Sub Run(ByVal Value As Long)\n        Static Value As Long\nEnd Sub\n",
+        "Value is declared twice in Run, at lines 4 and 5"),
+    "const-declared-twice-on-one-line": (
+        "Public Sub Run()\n        Const Limit As Long = 1, LIMIT As Long = 2\nEnd Sub\n",
+        "LIMIT is declared twice in Run, at line 5"),
     "single-line-if-without-then": ("Public Sub Run()\n        If True x = 1\nEnd Sub\n",
                                     "cannot read the If statement"),
 }
@@ -2363,11 +2384,154 @@ class IdentifierTest(unittest.TestCase):
         self.assertEqual(len(found), 1)
         self.assertIn("Captoin is assigned in UserForm_Initialize but not declared", found[0])
 
+    def test_private_procedure_named_like_a_public_one_of_another_module(self) -> None:
+        clash = module("Public Sub Run()\n        Thing 1\nEnd Sub\n\n"
+                       "Private Sub Thing(ByVal Value As Long)\nEnd Sub\n")
+        files = {**standalone(clash), "tests/modules/TEST_Other.bas": OTHER}
+        self.assertEqual(run_check(check_vba_identifiers.check, files),
+                         ["tests/modules/TEST_Fixture.bas:8: private procedure Thing has the "
+                          "name of a public procedure of TEST_Other; LibreOffice Basic may "
+                          "call it from other modules, so rename it [vba6-win32, vba7-win32, "
+                          "vba7-win64]"])
+        renamed = clash.replace("Thing", "OwnThing")
+        files = {**standalone(renamed), "tests/modules/TEST_Other.bas": OTHER}
+        self.assertEqual(run_check(check_vba_identifiers.check, files), [])
+        # A class may keep a private member with the name of a public procedure.
+        member = CLASS + "\n\nPrivate Sub Thing(ByVal Value As Long)\nEnd Sub\n"
+        files = {**VALID, "src/classes/CCalculationResult.cls": member,
+                 "tests/modules/TEST_Other.bas": OTHER}
+        self.assertEqual(run_check(check_vba_identifiers.check, files), [])
+
     def test_counts_components_and_procedures(self) -> None:
         with repository(VALID) as root:
             _, components, procedures = check_vba_identifiers.check(root)
         self.assertEqual((components, procedures), (7, 6))
 
+
+
+STRUCTURE_VALID = {
+    "every-block-closed": (
+        "Private Sub Run(ByVal Items As Collection)\n        Dim Index As Long\n"
+        "        Dim Item As Variant\n        If Index = 0 Then\n            Index = 1\n"
+        "        ElseIf Index = 1 Then\n            Index = 2\n        Else\n"
+        "            Index = 3\n        End If\n        Select Case Index\n"
+        "            Case 1: Index = 2\n            Case Else\n        End Select\n"
+        "        For Each Item In Items\n            Do While Index < 3\n"
+        "                Index = Index + 1\n                If Index = 2 Then Exit Do\n"
+        "            Loop\n        Next Item\n        While Index > 0\n"
+        "            Index = Index - 1\n        Wend\n        With Items\n"
+        "            .Add 1\n        End With\nEnd Sub\n"),
+    "single-line-ifs": (
+        "Private Sub Run()\n        Dim x As Long\n        If x = 0 Then x = 1\n"
+        "        If x = 0 Then x = 1 Else x = 2\n        If x = 0 Then: x = 1\n"
+        "        If x = 0 Then x = 1: x = 2 Else x = 3\nEnd Sub\n"),
+    "combined-next": (
+        "Private Sub Run()\n        Dim i As Long, j As Long\n        For i = 1 To 2\n"
+        "            For j = 1 To 2\n        Next j, i\nEnd Sub\n"),
+    "labels-and-line-numbers": (
+        "Private Sub Run()\n        Dim x As Long\nStart: If x = 0 Then\n"
+        "            x = 1\n        End If\n10      For x = 1 To 2\n20      Next x\nEnd Sub\n"),
+    "keywords-in-strings-and-comments": (
+        "Private Sub Run()\n        Debug.Print \"If x Then\", \"Select Case\"  'For Each\n"
+        "        Rem With a remark\nEnd Sub\n"),
+    "continued-condition": (
+        "Private Sub Run()\n        Dim x As Long\n        If x = 0 _\n"
+        "            And x < 1 Then\n            x = 1\n        End If\nEnd Sub\n"),
+    "one-opener-per-exclusive-branch": (
+        "Private Sub Run()\n        Dim x As Long\n#If VBA7 Then\n        If x = 0 Then\n"
+        "#Else\n        If x = 1 Then\n#End If\n            x = 2\n        End If\nEnd Sub\n"),
+    "members-named-like-keywords": (
+        "Private Sub Run()\n        With Application\n            .Calculate\n"
+        "        End With\n        DoEvents\nEnd Sub\n"),
+}
+STRUCTURE_INVALID = {
+    "missing-end-select": (
+        "Private Function Part(ByVal Index As Long) As String\n        Select Case Index\n"
+        "            Case 21\n                Part = \"x\"\nEnd Function\n",
+        "TEST_Fixture.bas:5: Select Case block in Part is not closed by End Select before "
+        "End Function at line 8"),
+    "missing-end-if": (
+        "Private Sub Run()\n        If True Then\n            Debug.Print 1\nEnd Sub\n",
+        "TEST_Fixture.bas:5: If block in Run is not closed by End If before End Sub at line 7"),
+    "missing-next": ("Private Sub Run()\n        Dim i As Long\n        For i = 1 To 2\n"
+                     "End Sub\n", "TEST_Fixture.bas:6: For block in Run is not closed by Next"),
+    "missing-loop": ("Private Sub Run()\n        Do\nEnd Sub\n",
+                     "TEST_Fixture.bas:5: Do block in Run is not closed by Loop"),
+    "missing-wend": ("Private Sub Run()\n        While True\nEnd Sub\n",
+                     "TEST_Fixture.bas:5: While block in Run is not closed by Wend"),
+    "missing-end-with": ("Private Sub Run()\n        With Application\nEnd Sub\n",
+                         "TEST_Fixture.bas:5: With block in Run is not closed by End With"),
+    "crossed-blocks": (
+        "Private Sub Run()\n        Dim i As Long\n        For i = 1 To 2\n"
+        "            If i = 1 Then\n        Next i\n            End If\nEnd Sub\n",
+        "TEST_Fixture.bas:7: If block in Run is not closed by End If before Next at line 8"),
+    "else-closes-an-inner-block": (
+        "Private Sub Run()\n        If True Then\n            With Application\n"
+        "        Else\n        End If\nEnd Sub\n",
+        "TEST_Fixture.bas:6: With block in Run is not closed by End With before Else at "
+        "line 7"),
+    "stray-end-if": ("Private Sub Run()\n        End If\nEnd Sub\n",
+                     "TEST_Fixture.bas:5: End If in Run has no open If block"),
+    "case-outside-select": ("Private Sub Run()\n        Case 1\nEnd Sub\n",
+                            "TEST_Fixture.bas:5: Case in Run is outside any Select Case block"),
+    "combined-next-closes-too-many": (
+        "Private Sub Run()\n        Dim i As Long, j As Long\n        For i = 1 To 2\n"
+        "        Next j, i\nEnd Sub\n", "TEST_Fixture.bas:7: Next in Run has no open For block"),
+    "a-block-in-one-environment": (
+        "Private Sub Run()\n#If VBA7 Then\n        If True Then\n#End If\nEnd Sub\n",
+        "TEST_Fixture.bas:6: If block in Run is not closed by End If before End Sub at line 8 "
+        "[vba7-win32, vba7-win64]"),
+    "procedure-without-end": (
+        "Private Sub Run()\n        If True Then\n",
+        "If block in Run is not closed by End If before the end of the module"),
+}
+
+
+class StructureTest(unittest.TestCase):
+    def test_valid_fixtures_pass(self) -> None:
+        self.assertEqual(run_check(check_vba_structure.check, VALID), [])
+        for name, body in STRUCTURE_VALID.items():
+            with self.subTest(name=name):
+                self.assertEqual(run_check(check_vba_structure.check,
+                                           standalone(module(body))), [])
+
+    def test_invalid_fixtures_fail(self) -> None:
+        for name, (body, text) in STRUCTURE_INVALID.items():
+            with self.subTest(name=name):
+                findings = run_check(check_vba_structure.check, standalone(module(body)))
+                self.assertTrue(any(text in item for item in findings), findings)
+
+    def test_one_finding_per_unclosed_block(self) -> None:
+        body = "Private Sub Run()\n        If True Then\n            Do\nEnd Sub\n"
+        findings = run_check(check_vba_structure.check, standalone(module(body)))
+        self.assertEqual([item.split(":")[1] for item in findings], ["6", "5"])
+
+    def test_counts_components_and_procedures(self) -> None:
+        with repository(VALID) as root:
+            _, components, procedures = check_vba_structure.check(root)
+        self.assertEqual((components, procedures), (7, 6))
+
+    def test_repository_vba_has_no_findings(self) -> None:
+        findings, components, procedures = check_vba_structure.check(ROOT)
+        self.assertEqual(findings, [])
+        if components:
+            self.assertGreater(procedures, 0)
+
+    def test_main_exits_1_on_a_finding(self) -> None:
+        broken = module("Private Sub Run()\n        With Application\nEnd Sub\n")
+        for files, expected in ((VALID, 0), (standalone(broken), 1)):
+            with self.subTest(expected=expected), repository(files) as root, \
+                    contextlib.redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(check_vba_structure.main(["--root", str(root)]), expected)
+            self.assertIn("vba-structure: " + ("PASS" if expected == 0 else "FAIL"),
+                          output.getvalue())
+
+    def test_repository_integrity_runs_it_as_a_blocking_check(self) -> None:
+        listed = {check.name: check for check in check_repository.checks(
+            check_repository.Context(ROOT))}
+        self.assertEqual(listed["vba-structure"].command,
+                         [sys.executable, "tools/check_vba_structure.py"])
+        self.assertFalse(listed["vba-structure"].advisory)
 
 CALLEE = """Attribute VB_Name = "TEST_Callee"
 Option Explicit

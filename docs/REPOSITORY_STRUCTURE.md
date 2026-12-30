@@ -14,23 +14,23 @@ them are already set in `.gitattributes`, `.editorconfig` and `.gitignore`.
 | Location | Holds | In this repository |
 | --- | --- | --- |
 | Repository root | The README; the contribution, conduct, security, installation and release guides (`CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `INSTALLATION.md`, `RELEASING.md`); `CHANGELOG.md`, `AGENTS.md` and `LICENSE`; the Ruff and mypy settings in `pyproject.toml`; the Git and editor rules in `.gitattributes`, `.gitignore` and `.editorconfig`; and the [project website](WEBSITE.md), `index.html`, with the empty `.nojekyll` that publishes it without Jekyll | Present |
-| `VERSION` | The newest released version, published or not, one `X.Y.Z` line, created when the first release is prepared ([releasing](../RELEASING.md#current-status)) | Present: `0.3.0`, published, as [current status](../RELEASING.md#current-status) also states |
+| `VERSION` | The newest released version, published or not, one `X.Y.Z` line, created when the first release is prepared ([releasing](../RELEASING.md#current-status)) | Present: `0.4.0`, prepared and not yet published; `0.3.0` is the newest published version, as [current status](../RELEASING.md#current-status) also states |
 | `.github/` | Workflows (`workflows/`) and the label scripts they run (`scripts/`); issue forms (`ISSUE_TEMPLATE/`) and the pull request template; the label catalogue `labels.json`; the Dependabot configuration and the hash-locked Python packages of the tests and checks, the configuration parser and openpyxl (`requirements.txt`); the binary allowlist `binary-allowlist.json`; the Excel evidence policy `excel-evidence-policy.json`; and, when needed, the expiring link exceptions `link-exceptions.json` | Present, without `link-exceptions.json` |
 | `docs/` | The [prototype guide](PROTOTYPE.md), governance, setup, structure, style and the API inventory; the templates of the release certification and milestone closeout records and the pre-release maintenance audit (`docs/release/`); and the license texts, the third-party notice and its machine-readable provenance (`docs/licenses/`) | Present |
 | `docs/assets/` | The repository's social preview image, `social-preview.png`, shown in the README and on the website, its editable source `social-preview.html`, and the [guide](assets/README.md) to rendering it; and the website's stylesheet, `site.css` | Present |
-| `docs/native-declarations.json` | The [register of native declarations](#native-declarations): each export a `Declare` imports, with its library, whether its zero result is ambiguous and, optionally, its ABI | Present, with no declaration |
+| `docs/native-declarations.json` | The [register of native declarations](#native-declarations): each export a `Declare` imports, with its library, whether its zero result is ambiguous and, optionally, its ABI | Present, with one export: `GetCurrentProcessId` of `kernel32`, with its ABI |
 | `docs/methodology/` | The [index](methodology/README.md) of the guides: sources, data contract and its machine-readable form `data-contract.json`, calculation contracts, [CRR comparison](methodology/CRR_COMPARISON.md), validation plan, test-case format, [workbook contract](methodology/WORKBOOK_CONTRACT.md) and [VBA test harness](methodology/TEST_HARNESS.md) | Present. The workbook contract describes the prototype; the other guides are still to fill in, with the illustrative dataset `DS-01` |
 | `docs/methodology/sources/` | Byte-preserved copies of regulatory sources | Reserved |
 | `docs/methodology/workbook-protection.json` | The [protection matrix](methodology/WORKBOOK_CONTRACT.md#protection) of `src/workbook/Template.xlsx`, added with the template | Present: every sheet of the template is protected, and the matrix states its input and locked ranges |
 | `docs/user-manual/` | Optional manual for workbook recipients, one folder per released version (`docs/user-manual/X.Y.Z/MANUAL.md`), built to the PDF attached to the release ([user manual](../RELEASING.md#user-manual)) | Reserved |
 | `src/core/` | Calculations and pure validation, host-independent standard modules | Present: the MAR40 engine, in the `CORE_` modules |
 | `src/classes/` | Host-independent classes, if the design needs them | Reserved |
-| `src/modules/` | The public facade: the supported entry points | Present: `FRTBSSA_Formulas`, the worksheet functions |
+| `src/modules/` | The public facade: the supported entry points | Present: `FRTBSSA_Formulas`, the worksheet functions of the calculation, and `FRTBSSA_Host`, the process identifier of the Excel instance |
 | `src/workbook/` | Excel adapters, `ThisWorkbook` and sheet document modules, and the optional macro-free `Template.xlsx`, laid out as the [workbook contract](methodology/WORKBOOK_CONTRACT.md) defines | Present: the adapter `M_Main` and `Template.xlsx`, which `tools/prototype/build_prototype.py` writes, with no document module |
 | `src/forms/` | UserForms, each `.frm` with its `.frx` | Reserved |
 | `tests/` | Python tests of the repository tooling (`test_*.py`) | Present |
 | `tests/modules/` | VBA test modules: the [test harness](methodology/TEST_HARNESS.md), its example suite, relation tests, case runners and volume benchmarks | Present, with the harness, the example suite, the relation tests of the FX requirement and the project's three suites: `TEST_Suite`, `TEST_Workbook` and `TEST_Cases`, which `tools/prototype/case_suite.py` writes from the test cases |
-| `tests/fixtures/`, `tests/expected/` | Synthetic inputs and expected results in the [test-case format](methodology/TEST_CASES.md) | Present: the project's 47 cases, all JSON fixtures |
+| `tests/fixtures/`, `tests/expected/` | Synthetic inputs and expected results in the [test-case format](methodology/TEST_CASES.md) | Present: the project's 52 cases, all JSON fixtures |
 | `tests/derivations/` | Scripts that compute expected values from the documented method ([derivation scripts](methodology/TEST_CASES.md#derivation-scripts)) | Present: `ssa.py`, which derives the values of the project's cases |
 | `tests/accuracy/` | The [accuracy contracts](methodology/TEST_CASES.md#accuracy-contracts) of the calculations | Present, with the project's draft contracts `ACC-02` to `ACC-04` |
 | `tests/independent/` | The adapters that run an [independent implementation](methodology/TEST_CASES.md#independent-implementations) on the test cases, and their registry `adapters.json` | Reserved |
@@ -86,7 +86,8 @@ review.
 
 [PUBLIC_API.txt](PUBLIC_API.txt) lists every `Public` declaration under
 `src/`, in two tiers: the supported tier holds the four worksheet
-functions of `FRTBSSA_Formulas`, and the project-public tier the other
+functions of `FRTBSSA_Formulas` and `FRTBSSA_ProcessId` of `FRTBSSA_Host`,
+and the project-public tier the other
 public declarations of the engine and the workbook adapters.
 
 - **`[supported]`:** the supported API, the public declarations of the
@@ -156,7 +157,8 @@ the implementation.
 ## Native declarations
 
 `docs/native-declarations.json` registers each native export that a
-`Declare` imports; it lists none yet.
+`Declare` imports; it lists one, `GetCurrentProcessId`, which
+`FRTBSSA_Host` declares.
 `python tools/check_vba_declares.py`, which **Repository integrity** runs,
 reports a `Declare` whose export it does not list or whose signature differs
 from the export's ABI, and holds every call to the error-capture rules of

@@ -17,8 +17,8 @@ the version and changelog rules are in
 
 | Item | State |
 | --- | --- |
-| Released versions | `0.3.0`, dated 2026-12-07 in `CHANGELOG.md`; published on 2026-12-12 with the tag `v0.3.0` and its [GitHub Release](https://github.com/danielep71/K-FRTB-SSA/releases/tag/v0.3.0) |
-| `VERSION` | `0.3.0` |
+| Released versions | `0.4.0`, dated 2026-12-30 in `CHANGELOG.md`; not published yet: its tag `v0.4.0` and its GitHub Release do not exist. `0.3.0`, dated 2026-12-07; published on 2026-12-12 with the tag `v0.3.0` and its [GitHub Release](https://github.com/danielep71/K-FRTB-SSA/releases/tag/v0.3.0) |
+| `VERSION` | `0.4.0` |
 | Active release branch | The branch `.github/dependabot.yml` names in `target-branch`, if any |
 
 A version is released from the preparation pull request that dates its
@@ -116,7 +116,10 @@ In a task pull request into the release branch:
   day in UTC on which this pull request is merged, and add its link reference, `[X.Y.Z]: https://github.com/OWNER/REPOSITORY/releases/tag/vX.Y.Z`;
 - keep an empty `## [Unreleased]` section, with its link reference changed to
   `https://github.com/OWNER/REPOSITORY/compare/vX.Y.Z...HEAD`;
-- create `VERSION`, or update it, to `X.Y.Z`;
+- create `VERSION`, or update it, to `X.Y.Z`, then rebuild the template with
+  `python tools/prototype/build_prototype.py src/workbook/Template.xlsx --template`,
+  because the label of its `Cover` reads `VERSION` and `tests/test_prototype.py`
+  fails while the two disagree;
 - update *Current status* above, and remove the changelog's "No version has
   been released" sentence for the first release.
 

@@ -37,6 +37,8 @@ Record each host on which a commit has been compiled and run:
 | Tested environment | Commit | Evidence |
 | --- | --- | --- |
 | Microsoft 365 Excel 16.0 build 20527, channel not recorded, 64-bit, VBA7; Windows 11 Enterprise 25H2, OS build 26200.9974; the four default references; macro setting `ByUI`, run with `AutomationSecurity` set to `Low` in Excel's own instance; tested 2026-12-07 | `2a195ee` | `tools/devbuild/excel_run.py`: `excel-run: PASS`, `Binding: VERIFIED`. **Debug → Compile VBAProject**: `PASS`. The five certifications on the compiled workbook: `PASS`. The round trip with `tools/check_excel_run.py`: `PASS`. The [host checks](#host-checks-by-hand), steps 1 to 7: as expected; `compare_outputs.py` found 0 differences in 5782 cells. Report: [issue 22](https://github.com/danielep71/K-FRTB-SSA/issues/22#issuecomment-7494221690) |
+| Microsoft 365 Excel 16.0 build 20527, channel not recorded, 64-bit, VBA7; Windows 11 Enterprise 25H2, OS build 26200.9974; the four default references; macro setting `ByUI`, run with `AutomationSecurity` set to `Low` in Excel's own instance; tested 2026-12-21 | `a5511a6` | `tools/devbuild/excel_run.py`: `excel-run: PASS`, `Binding: VERIFIED`, `Compile: ON_DEMAND`, `excel-quit: EXITED`; the example suite in three modes and the suites `core`, `workbook`, `probes`, `host` and `cases`. Report: [issue 168](https://github.com/danielep71/K-FRTB-SSA/issues/168#issuecomment-7908946135) |
+| Microsoft 365 Excel 16.0 build 20625, channel not recorded, 64-bit, VBA7; Windows 11 Enterprise 25H2, OS build 26200.10251; the four default references; macro setting `ByUI`, run with `AutomationSecurity` set to `Low` in Excel's own instance; tested 2026-12-24 | `0cbca59` | `tools/devbuild/excel_run.py`: `excel-run: PASS`, `Binding: VERIFIED`, `Compile: ON_DEMAND`, `excel-quit: EXITED`; the example suite in three modes and the suites `core`, `workbook`, `probes`, `host` and `cases`. Report: [issue 165](https://github.com/danielep71/K-FRTB-SSA/issues/165#issuecomment-8036560802) |
 
 ## 🔖 Start from an exact revision
 
@@ -200,10 +202,14 @@ the failure in an issue.
 **Early warning in LibreOffice (optional).** Where LibreOffice and its
 Python UNO bridge are installed, `python3 tools/devbuild/lo_smoke.py` builds
 the development workbook and runs the certification of the example suite and
-of each project suite in headless LibreOffice;
+of each project suite in headless LibreOffice, except `host`, which calls a
+Windows library;
 `python3 tools/devbuild/lo_smoke.py WORKBOOK` runs a workbook you built. It
 reports only failures that LibreOffice is not known to cause, which are all
-in the example suite: the run of a project suite must pass. It exits 0 when there is none, 1 on such a failure, when the build fails or
+in the example suite: the run of a project suite must pass. When every
+entry point returns without an error and nothing is written, it reports a
+probable compile failure first: LibreOffice runs no macro of a project that
+does not compile. It exits 0 when there is none, 1 on such a failure, when the build fails or
 when LibreOffice cannot run the workbook, and 2 for an unknown option, a
 missing workbook, a missing or malformed evidence policy, or a missing
 LibreOffice or UNO bridge. LibreOffice is not a supported host, and this is
@@ -334,10 +340,11 @@ from an entry point without arguments:
 <!-- BEGIN generated: project-suite-results -->
 | Suite | Type | A passing run ends with |
 | --- | --- | --- |
-| `core` | `TEST_Suite.RunCoreTests` | `RESULT=PASS; suite=core; operation=PASS; completeness=COMPLETE; cases=17; assertions=230; failures=0; cleanup=PASS; recovery=NONE` |
-| `workbook` | `TEST_Workbook.RunWorkbookTests` | `RESULT=PASS; suite=workbook; operation=PASS; completeness=COMPLETE; cases=5; assertions=56; failures=0; cleanup=PASS; recovery=NONE` |
+| `core` | `TEST_Suite.RunCoreTests` | `RESULT=PASS; suite=core; operation=PASS; completeness=COMPLETE; cases=18; assertions=263; failures=0; cleanup=PASS; recovery=NONE` |
+| `workbook` | `TEST_Workbook.RunWorkbookTests` | `RESULT=PASS; suite=workbook; operation=PASS; completeness=COMPLETE; cases=6; assertions=80; failures=0; cleanup=PASS; recovery=NONE` |
 | `probes` | `TEST_Probes.RunProbeTests` | `RESULT=PASS; suite=probes; operation=PASS; completeness=COMPLETE; cases=8; assertions=54; failures=0; cleanup=PASS; recovery=NONE` |
-| `cases` | `TEST_Cases.RunCaseTests` | `RESULT=PASS; suite=cases; operation=PASS; completeness=COMPLETE; cases=47; assertions=874; failures=0; cleanup=PASS; recovery=NONE` |
+| `host` | `TEST_Host.RunHostTests` | `RESULT=PASS; suite=host; operation=PASS; completeness=COMPLETE; cases=1; assertions=2; failures=0; cleanup=PASS; recovery=NONE` |
+| `cases` | `TEST_Cases.RunCaseTests` | `RESULT=PASS; suite=cases; operation=PASS; completeness=COMPLETE; cases=52; assertions=937; failures=0; cleanup=PASS; recovery=NONE` |
 <!-- END generated: project-suite-results -->
 
 The `core` suite calls the engine's procedures and the worksheet functions on
@@ -393,7 +400,11 @@ evidence-grade. Then it:
    been disabled*, click **Enable Content** (or **File → Info → Enable
    Content**): the command waits up to `--enable-timeout` seconds (300 by
    default) for that click, which enables the macros without reopening the
-   workbook ([HB-04](docs/methodology/VALIDATION_PLAN.md#host-behaviour));
+   workbook ([HB-04](docs/methodology/VALIDATION_PLAN.md#host-behaviour)).
+   Once the macros run, it prints a `cover:` line with the sheet the
+   workbook opened on, which must be `Cover`, and saves a picture of that
+   sheet as `cover.pdf` in the evidence folder: look at it. No check reads
+   it, and a picture that cannot be saved stops nothing;
 3. runs the certification of step 5 below, with that folder and
    `tests\fixtures`;
 4. closes the workbook without saving, and quits Excel. If the Excel
@@ -450,7 +461,7 @@ run the command again.
 ### Smoke run, while you develop
 
 The full run takes about a minute in Excel (51 s on 2026-11-28), and a smoke run
-about 20 s. To check a change without running the 47 cases of the `cases`
+about 20 s. To check a change without running the 52 cases of the `cases`
 suite, add `--smoke`:
 
 ```sh
@@ -464,7 +475,7 @@ run (`smoke: false`, today the `cases` suite only), and records its evidence in
 counts of the policy, prints a report that starts with `SMOKE RUN: not release
 evidence` and saves it as `test-results\excel-smoke-report.txt`; `--timeout`
 defaults to 300 seconds and `--enable-timeout` to 120. The `workbook` and `probes` suites, where the host
-behaviours (`HB-xx`) are measured, are part of it; the 47 cases of the `cases`
+behaviours (`HB-xx`) are measured, are part of it; the 52 cases of the `cases`
 suite are not.
 
 A smoke run is never evidence for a release or for a closing issue that asks for

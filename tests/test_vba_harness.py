@@ -255,11 +255,12 @@ class ProjectSuitesTest(unittest.TestCase):
             found.append((entry, text, bodies, re.findall(r"^\s+(Case\w+)$", runner, re.M)))
         return found
 
-    def test_the_policy_lists_the_four_suites_of_the_project(self) -> None:
+    def test_the_policy_lists_the_five_suites_of_the_project(self) -> None:
         self.assertEqual([(entry["name"], entry["source"]) for entry in self.suites],
                          [("core", "tests/modules/TEST_Suite.bas"),
                           ("workbook", "tests/modules/TEST_Workbook.bas"),
                           ("probes", "tests/modules/TEST_Probes.bas"),
+                          ("host", "tests/modules/TEST_Host.bas"),
                           ("cases", "tests/modules/TEST_Cases.bas")])
 
     def test_the_runner_calls_every_case_once(self) -> None:

@@ -1,6 +1,16 @@
 {
   "schema_version": 1,
   "sheets": {
+    "shCover": {
+      "protection": {
+        "sheet": true,
+        "formatColumns": false,
+        "formatRows": false
+      },
+      "output": [
+        "A1:AB29"
+      ]
+    },
     "shHome": {
       "protection": {
         "sheet": true,
@@ -8,7 +18,7 @@
         "formatRows": false
       },
       "output": [
-        "A1:E34"
+        "A1:E35"
       ]
     },
     "shParams": {
@@ -18,27 +28,31 @@
         "formatRows": false
       },
       "input": [
-        "E6:E38",
-        "G42:G72",
-        "D77:F91",
-        "I77:J91",
-        "C96:E115"
+        "E6:E54",
+        "E57:E58",
+        "G62:G92",
+        "D97:F111",
+        "I97:J111",
+        "C116:E135"
       ],
       "output": [
         "A1:K5",
-        "A6:D38",
-        "F6:K38",
-        "A39:K41",
-        "A42:F72",
-        "H42:K72",
-        "A73:K76",
-        "A77:C91",
-        "G77:H91",
-        "K77:K91",
-        "A92:K95",
-        "A96:B115",
-        "F96:K115",
-        "A116:K116"
+        "A6:D54",
+        "F6:K54",
+        "A55:K56",
+        "A57:D58",
+        "F57:K58",
+        "A59:K61",
+        "A62:F92",
+        "H62:K92",
+        "A93:K96",
+        "A97:C111",
+        "G97:H111",
+        "K97:K111",
+        "A112:K115",
+        "A116:B135",
+        "F116:K135",
+        "A136:K136"
       ]
     },
     "shIRPositions": {
@@ -76,10 +90,10 @@
         "formatRows": false
       },
       "input": [
-        "C5:M504"
+        "C5:N504"
       ],
       "output": [
-        "A1:M4",
+        "A1:N4",
         "A5:B504"
       ]
     },
@@ -164,7 +178,7 @@
         "formatRows": false
       },
       "output": [
-        "A1:L100"
+        "A1:L316"
       ]
     },
     "shIRCalc": {
@@ -194,7 +208,7 @@
         "formatRows": false
       },
       "output": [
-        "A1:J504"
+        "A1:L504"
       ]
     },
     "shFXCalc": {
@@ -234,7 +248,7 @@
         "formatRows": false
       },
       "output": [
-        "A1:E40"
+        "A1:E41"
       ]
     }
   }

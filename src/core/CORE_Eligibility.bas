@@ -115,7 +115,7 @@ Public Sub CalculateEligibility( _
     ByRef FlaggedApproaches As Long)
 '
 '------------------------------------------------------------------------------
-'                            ASSESS ELIGIBILITY
+'                              ASSESS ELIGIBILITY
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Assesses the eligibility of both approaches from the months entered and
@@ -203,6 +203,8 @@ Public Sub CalculateEligibility( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Const PROC_NAME As String = "CORE_Eligibility.CalculateEligibility"
+
     Dim RowCount            As Long     'Input rows
     Dim LongColumn(1 To 2)  As Long     'Input column of the long total, by approach
     Dim ShortColumn(1 To 2) As Long     'Input column of the short total, by approach
@@ -229,7 +231,7 @@ Public Sub CalculateEligibility( _
 '------------------------------------------------------------------------------
     'Reject an input array narrower than the Eligibility input columns
         If UBound(InputRows, 2) < EL_INPUT_WIDTH Then
-            Err.Raise ERR_ARGUMENT, "CORE_Eligibility.CalculateEligibility", _
+            Err.Raise ERR_ARGUMENT, PROC_NAME, _
                 "InputRows must be " & EL_INPUT_WIDTH & " columns wide."
         End If
 
@@ -395,7 +397,7 @@ Private Function MonthStatus( _
     As String
 '
 '------------------------------------------------------------------------------
-'                              TEST ONE MONTH
+'                                TEST ONE MONTH
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Returns the month status of one row: ST_OK, or the first test of CALC-09

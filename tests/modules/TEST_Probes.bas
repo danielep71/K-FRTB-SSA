@@ -517,7 +517,7 @@ Private Sub CaseErrorValuesInInputs()
     Dim Detail      As String   'Why the appended rows could not be removed
 
 '------------------------------------------------------------------------------
-' START CASE
+' INITIALIZE
 '------------------------------------------------------------------------------
     'Record an error of the case instead of ending the run, and name the case
         On Error GoTo CaseFailed
@@ -671,7 +671,7 @@ Private Sub CaseReadingAnErrorValue()
     Dim Detail      As String   'Why the appended rows could not be removed
 
 '------------------------------------------------------------------------------
-' START CASE
+' INITIALIZE
 '------------------------------------------------------------------------------
     'Record an error of the case instead of ending the run, and name the case
         On Error GoTo CaseFailed
@@ -799,7 +799,7 @@ Private Sub CaseTextWrittenIntoACell()
     Dim Detail          As String   'Why the appended rows could not be removed
 
 '------------------------------------------------------------------------------
-' START CASE
+' INITIALIZE
 '------------------------------------------------------------------------------
     'Record an error of the case instead of ending the run, and name the case
         On Error GoTo CaseFailed
@@ -942,7 +942,7 @@ Private Sub CaseAreasAsTables()
     Dim Detail      As String   'Why the appended rows could not be removed
 
 '------------------------------------------------------------------------------
-' START CASE
+' INITIALIZE
 '------------------------------------------------------------------------------
     'Record an error of the case instead of ending the run, and name the case
         On Error GoTo CaseFailed
@@ -1013,7 +1013,7 @@ Private Sub CaseDateTypedAsANumber()
 
 '
 '------------------------------------------------------------------------------
-'                          PROBE DATE TYPED AS A NUMBER
+'                         PROBE DATE TYPED AS A NUMBER
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   A number above the last date serial, such as 20311231, typed in a cell
@@ -1074,7 +1074,7 @@ Private Sub CaseDateTypedAsANumber()
     Dim Detail      As String   'Why the appended rows could not be removed
 
 '------------------------------------------------------------------------------
-' START CASE
+' INITIALIZE
 '------------------------------------------------------------------------------
     'Record an error of the case instead of ending the run, and name the case
         On Error GoTo CaseFailed
@@ -1208,7 +1208,7 @@ Private Sub CaseSheetProtection()
     Dim Raised      As Long         'Err.Number right after a write
 
 '------------------------------------------------------------------------------
-' START CASE
+' INITIALIZE
 '------------------------------------------------------------------------------
     'Record an error of the case instead of ending the run, and name the case
         On Error GoTo CaseFailed
@@ -1345,7 +1345,7 @@ Private Sub CaseStatusOnTheOtherSheets()
     Dim ResultText  As String   'RunSSA_Silent result line
 
 '------------------------------------------------------------------------------
-' START CASE
+' INITIALIZE
 '------------------------------------------------------------------------------
     'Record an error of the case instead of ending the run, and name the case
         On Error GoTo CaseFailed
@@ -1465,7 +1465,7 @@ Private Sub CaseSaveStateAfterTheCheck()
     Dim ResultText  As String   'RunSSA_Silent result line, not compared
 
 '------------------------------------------------------------------------------
-' START CASE
+' INITIALIZE
 '------------------------------------------------------------------------------
     'Record an error of the case instead of ending the run, and name the case
         On Error GoTo CaseFailed
@@ -1656,10 +1656,16 @@ Private Function PositionHeader( _
 '------------------------------------------------------------------------------
     'Return the header cell of the table that Index names
         Select Case Index
-            Case 1: Set PositionHeader = ThisWorkbook.Names(NM_IR_POS_HEADER).RefersToRange
-            Case 2: Set PositionHeader = ThisWorkbook.Names(NM_EQ_POS_HEADER).RefersToRange
-            Case 3: Set PositionHeader = ThisWorkbook.Names(NM_CO_POS_HEADER).RefersToRange
-            Case 4: Set PositionHeader = ThisWorkbook.Names(NM_FX_POS_HEADER).RefersToRange
+            Case 1
+                Set PositionHeader = ThisWorkbook.Names(NM_IR_POS_HEADER).RefersToRange
+            Case 2
+                Set PositionHeader = ThisWorkbook.Names(NM_EQ_POS_HEADER).RefersToRange
+            Case 3
+                Set PositionHeader = ThisWorkbook.Names(NM_CO_POS_HEADER).RefersToRange
+            Case 4
+                Set PositionHeader = ThisWorkbook.Names(NM_FX_POS_HEADER).RefersToRange
+            Case Else
+                'Another number returns Nothing; the callers pass only 1 to 4
         End Select
 
 End Function
@@ -2262,11 +2268,16 @@ Private Function NumberOf( _
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME As String = "TEST_Probes.NumberOf"
+
+'------------------------------------------------------------------------------
 ' VALIDATE VALUE
 '------------------------------------------------------------------------------
     'Reject a value that is not a number
         If Not IsNumberValue(Value) Then
-            Err.Raise 13, "TEST_Probes.NumberOf", "The result is not a number."
+            Err.Raise 13, PROC_NAME, "The result is not a number."
         End If
 
 '------------------------------------------------------------------------------

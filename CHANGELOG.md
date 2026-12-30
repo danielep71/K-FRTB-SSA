@@ -65,8 +65,36 @@ Use only the categories an entry needs.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-30
+
+### Added
+
+- **Commodity maturity ladders under the CRR**
+  ([issue 161](https://github.com/danielep71/K-FRTB-SSA/issues/161)): the new
+  parameter `CommodityApproach` chooses the simplified approach (the default),
+  the maturity ladder of Article 359 or the extended maturity ladder of
+  Article 361, from the *Maturity date* and the new *Category* of each
+  commodity row; `Buckets` shows each ladder with its spread, carry and
+  outright charges. Its values are `illustrative`: its cases passed in Excel,
+  but no published or independent value tests them.
+- **A `Cover` sheet** ([issue 198](https://github.com/danielep71/K-FRTB-SSA/issues/198)):
+  the workbook opens on it, and it shows the version, the reporting date,
+  currency and regime, whether the results are current and their totals, also
+  without macros. Code that addresses sheets by index now reaches `Cover` first.
+- **`FRTBSSA_ProcessId`**
+  ([issue 168](https://github.com/danielep71/K-FRTB-SSA/issues/168)): a
+  worksheet function that returns the process identifier of the Excel
+  instance that calculates the workbook. It is the workbook's only call to a
+  native library, `GetCurrentProcessId` of `kernel32`.
+
 ### Changed
 
+- **Seven rules are *Validated***
+  ([issue 183](https://github.com/danielep71/K-FRTB-SSA/issues/183)): the steps of the
+  maturity method and of the FX calculation whose `published` values, from
+  the example C.2 of the 1996 market risk amendment and MAR40.27 and MAR40.61,
+  passed in Excel on `f8168db`, the commit of 0.3.0. No calculation is
+  validated as a whole, and no value of the `CRR` regime is.
 - **The README points to the released workbook**
   ([issue 182](https://github.com/danielep71/K-FRTB-SSA/issues/182)): its
   *Quick start* links the production workbook of v0.3.0 and tells you to
@@ -780,5 +808,6 @@ Use only the categories an entry needs.
 - The pull request guide no longer says that Codex needs an environment to
   review: it reviews this repository's pull requests without one (#10).
 
-[Unreleased]: https://github.com/danielep71/K-FRTB-SSA/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/danielep71/K-FRTB-SSA/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/danielep71/K-FRTB-SSA/releases/tag/v0.4.0
 [0.3.0]: https://github.com/danielep71/K-FRTB-SSA/releases/tag/v0.3.0

@@ -1312,6 +1312,8 @@ class PolicyTest(unittest.TestCase):
                 dict(PROJECT_ENTRY, runner="Run Suite")),
             "smoke must be true or false": lambda data: data["suites"].append(
                 dict(PROJECT_ENTRY, smoke="no")),
+            "libreoffice must be true or false": lambda data: data["suites"].append(
+                dict(PROJECT_ENTRY, libreoffice="no")),
         }
         for text, change in cases.items():
             with self.subTest(text=text), self.assertRaises(check_excel_run.PolicyError) as raised:
@@ -1328,6 +1330,10 @@ class PolicyTest(unittest.TestCase):
         self.assertTrue(accepted.project_suites[-1].smoke)
         self.assertEqual([item.name for item in POLICY.project_suites if not item.smoke],
                          ["cases"])
+        # LibreOffice runs every suite but one that calls a library only Windows has.
+        self.assertTrue(accepted.project_suites[-1].libreoffice)
+        self.assertEqual([item.name for item in POLICY.project_suites if not item.libreoffice],
+                         ["host"])
         named = check_excel_run.parse_policy(policy_text(
             lambda data: data["suites"].append(dict(PROJECT_ENTRY, runner="RunRelationTests"))))
         self.assertEqual(named.project_suites[-1].runner, "RunRelationTests")
