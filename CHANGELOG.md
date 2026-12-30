@@ -65,7 +65,7 @@ Use only the categories an entry needs.
 
 ## [Unreleased]
 
-## [0.4.0] - 2026-12-28
+## [0.4.0] - 2026-12-30
 
 ### Added
 
