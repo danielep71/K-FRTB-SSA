@@ -215,6 +215,17 @@ with links to the other sheets; these work without macros:
 | Output | `Results`, `IR_Zones`, `IR_Ladder`, `Buckets`, `IRCalc`, `EQCalc`, `COCalc`, `FXCalc` | Read them. A run replaces their content |
 | Diagnostics | `Checks`, `TestCatalogue` | Read them: the findings of a run, and the sample data against expected values |
 
+`Cover` is a landscape front page. On the left are the title, the key
+figures, the links and two lines for the entity and the classification. On
+the right is a mosaic of blue tiles, drawn with cell fills. This is the
+template in Excel before a run, on the sample data:
+
+<p align="center">
+  <img width="80%"
+       alt="The Cover sheet of the template in Excel before a run: the title, the reporting date, currency and regime, No run yet, the links to Home, Results, Checks and README, and a mosaic of blue tiles"
+       src="docs/assets/cover.png">
+</p>
+
 The status line of `Results`, which every output sheet repeats, is the state
 of the last run:
 
