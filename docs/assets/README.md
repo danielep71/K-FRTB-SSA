@@ -3,6 +3,17 @@
 The images in this directory illustrate K-FRTB-SSA. They do not certify the
 workbook or replace the [methodology](../methodology/README.md).
 
+## 📄 Cover
+
+`cover.png` is a picture of the template's `Cover` sheet in Excel before a
+run, on the sample data. The README shows it. Its figures are the sample
+`Params` values, not the result of a calculation.
+
+Take it again when the layout of `Cover` changes: run
+`tools/devbuild/excel_run.py`, which saves a picture of `Cover`, crop it to
+the page and save it as a PNG with no text chunks. Then update its SHA-256 in
+[`.github/binary-allowlist.json`](../../.github/binary-allowlist.json).
+
 ## 🪧 Social preview
 
 `social-preview.png` (1280 x 640) is rendered from `social-preview.html`. The

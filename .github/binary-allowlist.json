@@ -1,6 +1,10 @@
 {
   "schema_version": 1,
   "files": {
+    "docs/assets/cover.png": {
+      "sha256": "76ca022446c9b7991568b651680d18a6b58d7ffbf1de2cf53875f5f9c203d9c9",
+      "reason": "A screenshot of the template's Cover sheet in Excel, shown in the README"
+    },
     "docs/assets/social-preview.png": {
       "sha256": "a256af081a7e670ddd27b6c2503a30c9f8de10d89b299ee238511f239bdcaa51",
       "reason": "The repository's social preview and README banner, rendered from docs/assets/social-preview.html"

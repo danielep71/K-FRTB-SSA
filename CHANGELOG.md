@@ -73,7 +73,8 @@ Use only the categories an entry needs.
   `Entity` and `Classification` appear on two underlined lines. The mosaic
   beside it is a finer grid of tiles that darkens to the right and fades out
   at its edges. The figures, links and names are the same, and still work
-  without macros.
+  without macros. The README shows a screenshot of it in Excel,
+  `docs/assets/cover.png`.
 
 ## [0.4.0] - 2026-12-30
 
