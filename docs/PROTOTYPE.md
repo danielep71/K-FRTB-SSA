@@ -64,7 +64,7 @@ worked example and no independent implementation to compare it with.
   [installation guide](../INSTALLATION.md#%EF%B8%8F-host-policy) names.
   Nothing here needs a lower macro-security level.
 - A workbook: the production workbook of the
-  [release of 0.3.0](https://github.com/danielep71/K-FRTB-SSA/releases/tag/v0.3.0),
+  [release of 0.4.0](https://github.com/danielep71/K-FRTB-SSA/releases/tag/v0.4.0),
   or one you build from the source of one commit. The repository stores none:
   [How to build it](#how-to-build-it).
 - Macros enabled in that workbook. Its code reads and writes the workbook
