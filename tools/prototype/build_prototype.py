@@ -99,6 +99,23 @@ NAVY, BLUE, BAND2, GOLD = "1F3864", "2E75B6", "265A99", "FFC000"
 INPUT_FILL, CONST_FILL, TOTAL_FILL = "FFF2CC", "D9D9D9", "F2F2F2"
 GREY_TXT, NOTE_TXT, LINK = "595959", "7F6000", "0563C1"
 TAB = {"home": "1F3864", "input": "BF9000", "output": "2E75B6", "test": "548235"}
+# The navigation bar in column A of every sheet but Cover: its sections, each
+# with the colour of its edge and its sheets, in tab order. The Ribbon's Go to
+# menu lists the same sections.
+NAV_SECTIONS = (
+    ("START", "8EA9DB", ("Cover", "Home")),
+    ("INPUTS", "BF9000", ("Params", "IRPositions", "EQPositions", "COPositions", "FXPositions",
+                          "OptionCharges", "Eligibility")),
+    ("OUTPUTS", "2E75B6", ("Results", "IR_Zones", "IR_Ladder", "Buckets", "IRCalc", "EQCalc",
+                           "COCalc", "FXCalc", "Checks")),
+    ("REFERENCE AND TESTS", "548235", ("TestCatalogue", "README")),
+)
+NAV_WIDTH = 17                 # width of column A, which holds the bar
+NAV_FIRST = 3                  # first row of the bar, under the title band
+NAV_MIN_HEIGHT = 12            # a row lower than this, in points, holds no entry
+NAV_FILL, NAV_ITEM = "000000", "262626"
+# The link in the title band back to Cover.
+BACK = "◄ " + PRODUCT
 THIN = Side(style="thin", color="BFBFBF")
 BOX = Border(left=THIN, right=THIN, top=THIN, bottom=THIN)
 NF_AMT, NF_PCT, NF_DATE, NF_RATE = '#,##0;-#,##0;0', "0.00%", "yyyy-mm-dd", "0.0000##"
@@ -181,7 +198,7 @@ def new_sheet(wb: Book, name: str, title: str, subtitle: str, lastcol: str, tab:
     ws.sheet_properties.tabColor = "FF" + TAB[tab]
     ws.sheet_view.showGridLines = False
     ws.sheet_view.zoomScale = 90
-    ws.column_dimensions["A"].width = 4
+    ws.column_dimensions["A"].width = NAV_WIDTH
     ws.column_dimensions["B"].width = 1.5
     for k, w in widths.items():
         ws.column_dimensions[k].width = w
@@ -189,7 +206,9 @@ def new_sheet(wb: Book, name: str, title: str, subtitle: str, lastcol: str, tab:
     for c in range(2, lc + 1):
         ws.cell(1, c).fill = fill("000000")
         ws.cell(2, c).fill = fill(BAND2)
-    ws["B1"].value, ws["B1"].font = PRODUCT, Font(name=FONT, size=14, color="FF" + GOLD)
+    ws["B1"].value, ws["B1"].font = BACK, Font(name=FONT, size=14, color="FF" + GOLD)
+    ws["B1"].hyperlink = "#'Cover'!A1"
+    ws["B1"].hyperlink.tooltip = "Go to Cover"
     ws["B2"].value, ws["B2"].font = title, Font(name=FONT, size=18, bold=True, color="FFFFFFFF")
     ws["B1"].alignment = ws["B2"].alignment = Alignment(horizontal="left", vertical="center")
     ws["C3"].value, ws["C3"].font = subtitle, font(10, i=True, color=GREY_TXT)
@@ -2111,6 +2130,8 @@ def fill_home(ctx: Context) -> None:
          "Results updates live. If its status line says INCOMPLETE, Checks lists every rejected row with its reason."),
         ("4. Drill down", "IRCalc / EQCalc / COCalc / FXCalc per row; IR_Ladder and IR_Zones for the maturity method; "
          "Buckets per market, commodity and currency."),
+        ("Move around", "The bar on the left of every sheet but Cover links to every sheet, in tab order, and "
+         f"{BACK} at the top of each goes back to Cover. Both work with macros disabled."),
     ])
     r += 1
     section(home, r, "Sheets", "C", "D")
@@ -2303,6 +2324,62 @@ def status_lines(ctx: Context) -> None:
             STATUS_CELL, FormulaRule(formula=[not_to_rely_on("$E$1")], **RED))
 
 
+def nav_entries() -> list[tuple[str, str, str]]:
+    """The entries of the navigation bar, top to bottom: ("heading", text, edge colour)
+    for a section, then ("sheet", name, edge colour) for each of its sheets."""
+    entries = []
+    for heading, edge, sheets in NAV_SECTIONS:
+        entries.append(("heading", heading, edge))
+        entries.extend(("sheet", sheet, edge) for sheet in sheets)
+    return entries
+
+
+def nav_bar(ws: Sheet) -> None:
+    """Draw the navigation bar in column A; new_sheet sets its width and the link
+    back to Cover in B1.
+
+    Column A is empty on every sheet but Cover, so no address moves. Each entry
+    takes the next row, from NAV_FIRST down, that is at least NAV_MIN_HEIGHT points
+    high. The entry of the sheet itself is highlighted and is not a link. Columns
+    A and B are frozen, so the bar stays in view when the sheet scrolls right,
+    and the print area starts at column B, so the bar is not printed."""
+    last = ws.max_row
+    gap = Side(style="thin", color="FF" + NAV_FILL)
+    row = NAV_FIRST
+    for kind, text, edge in nav_entries():
+        while (ws.row_dimensions[row].height or 15) < NAV_MIN_HEIGHT:
+            row += 1
+        c = ws.cell(row, 1, text)
+        if kind == "heading":
+            c.fill = fill(NAV_FILL)
+            c.font = Font(name=FONT, size=7, bold=True, color="FF" + GOLD)
+            c.alignment = Alignment(horizontal="left", vertical="bottom", indent=1)
+        else:
+            here = text == ws.title
+            c.fill = fill(BLUE if here else NAV_ITEM)
+            c.font = Font(name=FONT, size=9, bold=here, color="FFFFFFFF")
+            c.alignment = Alignment(horizontal="left", vertical="center", indent=1)
+            c.border = Border(left=Side(style="thick", color="FF" + edge), top=gap, bottom=gap)
+            if not here:
+                c.hyperlink = f"#'{text}'!A1"
+                c.hyperlink.tooltip = f"Go to {text}"
+        row += 1
+    for r in range(1, max(last, row - 1) + 1):
+        if ws.cell(r, 1).value is None:
+            ws.cell(r, 1).fill = fill(NAV_FILL)
+    ws.print_area = f"B1:{COL(ws.max_column)}{last}"
+    frozen = ws.freeze_panes or "A3"
+    column = frozen.rstrip("0123456789")
+    ws.freeze_panes = f"{COL(max(CI(column), CI('C')))}{frozen[len(column):]}"
+
+
+def nav_bars(wb: Book) -> None:
+    """The navigation bar on every sheet but Cover."""
+    for ws_ in wb.worksheets:
+        if ws_.title != "Cover":
+            nav_bar(ws_)
+
+
 def assemble(template: bool) -> Book:
     """The workbook, before it is protected and saved: the template if template is set,
     else the formula prototype."""
@@ -2336,6 +2413,7 @@ def assemble(template: bool) -> Book:
     finish_workbook(wb)
     if template:
         blank_outputs(ctx)
+    nav_bars(wb)
     return wb
 
 

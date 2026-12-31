@@ -647,6 +647,92 @@ class Cover(NeedsOpenpyxl):
             self.assertFalse([n for n in package.namelist() if n.startswith(("xl/media/", "xl/drawings/"))])
 
 
+
+class NavigationBar(NeedsOpenpyxl):
+    """The navigation bar in column A of every sheet of the tracked template but Cover."""
+
+    book: Any
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        if openpyxl is not None:
+            cls.book = openpyxl.load_workbook(TEMPLATE)
+
+    @staticmethod
+    def target(cell: Any) -> str | None:
+        link = cell.hyperlink
+        return None if link is None else (link.location or link.target)
+
+    def test_the_sections_list_every_sheet_once_in_tab_order(self) -> None:
+        generator = tool("build_prototype")
+        listed = [sheet for _, _, sheets in generator.NAV_SECTIONS for sheet in sheets]
+        self.assertEqual(listed, generator.SHEET_ORDER)
+        self.assertEqual(listed, self.book.sheetnames)
+        self.assertEqual([heading for heading, _, _ in generator.NAV_SECTIONS],
+                         ["START", "INPUTS", "OUTPUTS", "REFERENCE AND TESTS"])
+        self.assertEqual(generator.NAV_SECTIONS[0][2], ("Cover", "Home"))
+
+    def test_every_sheet_but_cover_has_the_bar_with_its_own_entry_highlighted(self) -> None:
+        generator = tool("build_prototype")
+        expected = generator.nav_entries()
+        for sheet in self.book.worksheets[1:]:
+            with self.subTest(sheet=sheet.title):
+                self.assertEqual(sheet.column_dimensions["A"].width, generator.NAV_WIDTH)
+                cells = [c for c in sheet["A"] if c.value is not None]
+                self.assertEqual([c.value for c in cells], [text for _, text, _ in expected])
+                self.assertEqual(cells[0].row, generator.NAV_FIRST)
+                for cell, (kind, text, edge) in zip(cells, expected):
+                    height = sheet.row_dimensions[cell.row].height or 15
+                    self.assertGreaterEqual(height, generator.NAV_MIN_HEIGHT, cell.coordinate)
+                    if kind == "heading":
+                        self.assertIsNone(cell.hyperlink, cell.coordinate)
+                        continue
+                    self.assertEqual(str(cell.border.left.color.rgb)[-6:], edge, cell.coordinate)
+                    if text == sheet.title:
+                        self.assertIsNone(cell.hyperlink, cell.coordinate)
+                        self.assertTrue(cell.font.bold)
+                        self.assertEqual(str(cell.fill.fgColor.rgb)[-6:], generator.BLUE)
+                    else:
+                        self.assertEqual(self.target(cell), f"#'{text}'!A1", cell.coordinate)
+                        self.assertEqual(str(cell.fill.fgColor.rgb)[-6:], generator.NAV_ITEM)
+                # The rest of column A is black, down to the last row of the sheet.
+                self.assertTrue(all(str(c.fill.fgColor.rgb)[-6:] == generator.NAV_FILL
+                                    for c in sheet["A"] if c.value is None))
+
+    def test_cover_has_no_bar(self) -> None:
+        self.assertFalse([c.coordinate for c in self.book["Cover"]["A"] if c.value is not None])
+
+    def test_the_title_band_links_back_to_cover(self) -> None:
+        for sheet in self.book.worksheets[1:]:
+            with self.subTest(sheet=sheet.title):
+                self.assertEqual(sheet["B1"].value, "◄ K-FRTB-SSA")
+                self.assertEqual(self.target(sheet["B1"]), "#'Cover'!A1")
+
+    def test_columns_a_and_b_are_frozen_and_the_bar_is_not_printed(self) -> None:
+        for sheet in self.book.worksheets[1:]:
+            with self.subTest(sheet=sheet.title):
+                frozen = sheet.freeze_panes
+                self.assertIsNotNone(frozen)
+                self.assertGreaterEqual(openpyxl.utils.column_index_from_string(
+                    frozen.rstrip("0123456789")), 3, frozen)
+                self.assertTrue(str(sheet.print_area).split("!")[-1].startswith("$B$1:"),
+                                sheet.print_area)
+
+    def test_no_name_or_formula_refers_to_column_a(self) -> None:
+        column_a = re.compile(r"(?<![A-Z$])\$?A\$?\d")
+        for name, definition in self.book.defined_names.items():
+            with self.subTest(name=name):
+                self.assertNotRegex(definition.attr_text.split("!")[-1], column_a)
+        for sheet in self.book.worksheets:
+            for row in sheet.iter_rows():
+                for cell in row:
+                    if isinstance(cell.value, str) and cell.value.startswith("="):
+                        self.assertNotRegex(cell.value, column_a, f"{sheet.title}!{cell.coordinate}")
+
+    def test_home_says_how_to_move_around(self) -> None:
+        texts = [c.value for c in self.book["Home"]["D"] if isinstance(c.value, str)]
+        self.assertTrue(any("bar on the left" in text and "◄ K-FRTB-SSA" in text for text in texts))
+
 class Comparison(NeedsOpenpyxl):
     """compare_outputs.py on two small workbooks of values."""
 

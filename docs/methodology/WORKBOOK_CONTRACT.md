@@ -107,9 +107,19 @@ Tab order is the order of the table. Every sheet is visible.
 
 ## Layout
 
-- Columns A and B are margins. On every sheet but `Cover`, `B1` holds the
-  workbook's name, `B2` the sheet's title and `C3` a note on what the sheet
-  holds.
+- On every sheet but `Cover`, column A holds the navigation bar and column
+  B is a margin. `B1` holds `◄ K-FRTB-SSA`, a link back to `Cover`, `B2` the
+  sheet's title and `C3` a note on what the sheet holds.
+- The navigation bar has one link to every sheet, in tab order, under four
+  headings: *Start* (`Cover`, `Home`), *Inputs*, *Outputs* and *Reference
+  and tests*. Each section has a coloured edge, and the entry of the sheet
+  itself is highlighted and is not a link. Its entries take the rows from
+  row 3 down that are at least 12 points high, so a row's height never
+  changes for the bar. Its links are cell hyperlinks and work with macros
+  disabled. Columns A and B are frozen, so the bar stays in view when the
+  sheet scrolls right; it scrolls with the rows. The print area starts at
+  column B, so the bar is not printed. No name, formula or VBA range refers
+  to column A.
 - `Cover` is the first sheet and the template is saved with it active. It
   fits one landscape screen at 100% zoom and one printed landscape page. Its
   text block, in columns B to D, holds the version from `VERSION`, the title,
@@ -529,7 +539,7 @@ constants on `Params`, are unlocked. Two entries of the matrix:
         "formatRows": false
       },
       "output": [
-        "A1:P24"
+        "A1:P26"
       ]
     }
   }
@@ -612,3 +622,4 @@ sheet with a password too. How Excel treats `UserInterfaceOnly` is
 | 2026-11-19 | The options of the protection are those of the standard's default but for two: users may change the width of a column and the height of a row | A user who cannot read a column cannot use the sheet; inserting, deleting, sorting and filtering would break a fixed table | [26](https://github.com/danielep71/K-FRTB-SSA/issues/26) |
 | 2026-11-19 | Code writes the output sheets because each operation applies `UserInterfaceOnly` to them, through `AllowWriting` | The sheets stay protected for users while code writes, with no moment at which a sheet is unprotected, and nothing depends on an event: the setting is not saved with the workbook | [26](https://github.com/danielep71/K-FRTB-SSA/issues/26) |
 | 2026-12-20 | A `Cover` sheet comes first, and the template opens on it. Its status block is made of formulas that read workbook names, its mosaic of cell fills is drawn by the build from a fixed seed, and `ThisWorkbook` hides its macro notice once macros run | A reader of a filled workbook sees on one screen what the file is, which date, currency and regime it holds and whether its results are current, also without macros. A band on `Home` would push the operating guide below the first screen; a picture would be a file outside the build | [198](https://github.com/danielep71/K-FRTB-SSA/issues/198) |
+| 2026-12-31 | Every sheet but `Cover` has a navigation bar in column A, made of cell hyperlinks, and its title band links back to `Cover` | A reader reaches any sheet from any sheet, also without macros. Column A was empty on every sheet, so no name, formula, VBA range or test case moves; a bar of new columns would have moved them all | [222](https://github.com/danielep71/K-FRTB-SSA/issues/222) |

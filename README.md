@@ -226,6 +226,12 @@ template in Excel before a run, on the sample data:
        src="docs/assets/cover.png">
 </p>
 
+Every other sheet has a navigation bar in column A: a link to every sheet,
+in tab order, under *Start*, *Inputs*, *Outputs* and *Reference and tests*,
+with the sheet you are on highlighted. `◄ K-FRTB-SSA` at the top of each
+sheet goes back to `Cover`. The bar and the links work with macros disabled,
+and the bar stays in view when a wide sheet scrolls to the right.
+
 The status line of `Results`, which every output sheet repeats, is the state
 of the last run:
 
