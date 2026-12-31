@@ -55,17 +55,14 @@
 </div>
 
 > [!IMPORTANT]
-> **Version 0.3.0 is published, 0.4.0 is prepared and not yet published, and
-> the workbook is a prototype.** The 0.3.0
-> [GitHub Release](https://github.com/danielep71/K-FRTB-SSA/releases/tag/v0.3.0)
+> **Version 0.4.0 is published, and the workbook is a prototype.** The 0.4.0
+> [GitHub Release](https://github.com/danielep71/K-FRTB-SSA/releases/tag/v0.4.0)
 > holds the source bundle and the production workbook. I have compiled and run
-> it in Excel on one host, Excel 16.0 build 20527, 64-bit, on Windows 11: at
-> commit `2a195ee`, which the
-> [tested environments](INSTALLATION.md#%EF%B8%8F-host-policy) list with its
-> evidence, and at `f8168db`, the commit of the release, which its
-> [certification](https://github.com/danielep71/K-FRTB-SSA/issues/166) records.
-> Later commits of 0.4.0, in preparation, ran on the same host in builds 20527
-> and 20625. No other host has been run. The Basel rules
+> it in Excel on one host, Excel 16.0 build 20625, 64-bit, on Windows 11, at
+> `72ea430`, the commit of the release, which its
+> [certification](https://github.com/danielep71/K-FRTB-SSA/issues/219) records; the
+> [tested environments](INSTALLATION.md#%EF%B8%8F-host-policy) list every run
+> with its evidence. No other host has been run. The Basel rules
 > are checked against the values MAR40 and the Basel Committee publish; the
 > **CRR regime is implemented but not validated**, because I found no
 > published worked example and no independent implementation to compare it
@@ -133,7 +130,7 @@ supported, what you must enter, and what is out of scope.
 
 # ⚡ Quick start
 
-The [release of 0.3.0](https://github.com/danielep71/K-FRTB-SSA/releases/tag/v0.3.0)
+The [release of 0.4.0](https://github.com/danielep71/K-FRTB-SSA/releases/tag/v0.4.0)
 holds the production workbook, `Workbook-production.xlsm`. Before you unblock
 or open it, check that its SHA-256 is the one the release notes give. To work
 on any other commit, build the workbook from source.
@@ -408,7 +405,7 @@ repository tooling. LibreOffice is an early warning, not a supported host.
 
 # ⚠️ Known limitations
 
-- **Prototype.** Version 0.3.0 is certified in Excel on one host only
+- **Prototype.** Version 0.4.0 is certified in Excel on one host only
   ([tested environments](INSTALLATION.md#%EF%B8%8F-host-policy)). Seven rules
   of the Basel regime reproduce a published example, but no calculation is
   validated as a whole, so do not use it for regulatory reporting.
@@ -438,13 +435,11 @@ The full list is in the
 ## 📌 Status
 
 Version 0.4.0, the milestone *v0.4.0 - CRR commodities maturity ladder*, is
-prepared: its changelog section is dated and `VERSION` names it. It is not
-published: its tag and GitHub Release do not exist until its candidate passes
-the release gates of [`RELEASING.md`](RELEASING.md). Version 0.3.0, the
-milestone *v0.3.0 - CRR regime*, is the newest published release: its tag
-`v0.3.0` and its
-[GitHub Release](https://github.com/danielep71/K-FRTB-SSA/releases/tag/v0.3.0)
-were created on 2026-12-12. The release state is recorded in one
+the newest published release: its candidate passed the release gates of
+[`RELEASING.md`](RELEASING.md), and its tag `v0.4.0` and its
+[GitHub Release](https://github.com/danielep71/K-FRTB-SSA/releases/tag/v0.4.0)
+were created on 2026-12-31. The work of the next version is on the release
+branch `release/0.5.0`. The release state is recorded in one
 place: the [*Current status*](RELEASING.md#current-status) of `RELEASING.md`,
 which **Repository integrity** checks against [`CHANGELOG.md`](CHANGELOG.md).
 Changes reach `main` through task branches and pull requests, and only a
