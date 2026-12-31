@@ -580,8 +580,8 @@ class Cover(NeedsOpenpyxl):
         links = {cell.value: cell.hyperlink.location or cell.hyperlink.target
                  for row in sheet.iter_rows() for cell in row if cell.hyperlink is not None}
         # A link within the workbook, as the other sheets' links: "#" and the sheet.
-        self.assertEqual(links, {"Start here: Home": "#'Home'!A1", "Results": "#'Results'!A1",
-                                 "Checks": "#'Checks'!A1", "README": "#'README'!A1"})
+        self.assertEqual(links, {"Start here: Home ›": "#'Home'!A1", "Results ›": "#'Results'!A1",
+                                 "Checks ›": "#'Checks'!A1", "README ›": "#'README'!A1"})
 
     def test_the_notice_and_the_identity_fields(self) -> None:
         notice = self.book.defined_names["Cover_Notice"].attr_text
@@ -597,7 +597,24 @@ class Cover(NeedsOpenpyxl):
                 value = self.book["Params"][ref.replace("$", "")]
                 self.assertIsNone(value.value)
                 self.assertIs(value.protection.locked, False)
-        self.assertIn("Entity", self.book["Cover"]["B28"].value)
+        # Two labelled, underlined lines read the names, and stay blank until Params sets them.
+        sheet = self.book["Cover"]
+        for row, name in ((28, "Entity"), (29, "Classification")):
+            with self.subTest(field=name):
+                self.assertEqual(sheet[f"B{row}"].value, name)
+                self.assertEqual(sheet[f"C{row}"].value, f'=IF(TRIM({name})="","",TRIM({name}))')
+                self.assertIn(f"C{row}:D{row}", [str(r) for r in sheet.merged_cells.ranges])
+                for col in "CD":
+                    self.assertEqual(sheet[f"{col}{row}"].border.bottom.style, "thin")
+
+    def test_the_text_block_has_no_heading_and_no_rule(self) -> None:
+        sheet = self.book["Cover"]
+        values = {str(cell.value) for row in sheet.iter_rows(max_col=4) for cell in row if cell.value}
+        self.assertFalse({"STATUS", "GO TO"} & values)
+        for row in range(1, 28):
+            for col in "BCD":
+                with self.subTest(cell=f"{col}{row}"):
+                    self.assertIsNone(sheet[f"{col}{row}"].border.bottom.style)
 
     def test_the_mosaic_is_cell_fills_only_and_drawn_from_a_fixed_seed(self) -> None:
         generator = tool("build_prototype")
@@ -616,10 +633,16 @@ class Cover(NeedsOpenpyxl):
                     filled += 1
                     self.assertEqual(str(cell.fill.fgColor.rgb)[-6:], generator.MOSAIC_SHADES[shade])
         self.assertGreater(filled, 0)
-        # It darkens from left to right.
+        # It darkens from left to right, and fades out at its left edge, behind the text block.
         columns = list(zip(*first, strict=True))
         mean = [sum(s for s in col if s is not None) / max(1, sum(s is not None for s in col)) for col in columns]
         self.assertLess(sum(mean[:6]) / 6, sum(mean[-6:]) / 6)
+        self.assertTrue(all(shade is None for shade in columns[0]))
+        self.assertEqual(len(generator.MOSAIC_SHADES), generator.COVER_LEVELS)
+        self.assertEqual(generator.ramp(0.0), "FFFFFF")
+        self.assertEqual(generator.ramp(1.0), generator.NAVY)
+        # Tiles: the cells of one tile, away from the edges, change only with the gradient.
+        self.assertEqual(sheet.column_dimensions["F"].width, generator.COVER_MOSAIC_WIDTH)
         with zipfile.ZipFile(TEMPLATE) as package:
             self.assertFalse([n for n in package.namelist() if n.startswith(("xl/media/", "xl/drawings/"))])
 

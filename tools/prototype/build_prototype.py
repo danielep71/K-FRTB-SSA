@@ -469,17 +469,17 @@ def SUMR(sh: str) -> str:
 # words of the line of a run (tests/test_prototype.py keeps them equal to M_Main).
 STATUS_EMPTY, STATUS_FAILED, STATUS_OUTDATED = "Not calculated: run RunSSA.", "FAILED: ", "OUTDATED: "
 STATUS_RUN, STATUS_FAILED_RUN = " Run ", "the run of "
-# The layout of the Cover: the columns of the text block, the columns and rows of the mosaic,
-# the height of every row, and the seed that draws the mosaic.
-COVER_ROWS, COVER_ROW_HEIGHT = 29, 16.5
-COVER_MOSAIC_FIRST, COVER_MOSAIC_COLUMNS, COVER_MOSAIC_WIDTH = CI("F"), 24, 3.1
-COVER_SEED = 198
-# The rows of the status block, of the links and of the notice and footer.
+# The layout of the Cover: the columns of the text block, the narrow columns and the rows of
+# the mosaic, the height of every row, and the seed that draws the mosaic.
+COVER_ROWS, COVER_ROW_HEIGHT = 31, 16.5
+COVER_MOSAIC_FIRST, COVER_MOSAIC_COLUMNS, COVER_MOSAIC_WIDTH = CI("F"), 54, 1.71
+COVER_SEED = 221
+# The mosaic is a grid of tiles, each drawn once, over the narrow cells; COVER_LEVELS shades.
+COVER_TILES_ACROSS, COVER_TILES_DOWN, COVER_LEVELS = 11, 9, 24
+# The rows of the status block, of the links, of the notice and of the identity fields.
 COVER_STATUS_FIRST, COVER_LINKS_FIRST, COVER_NOTICE, COVER_FOOTER = 11, 21, 26, 28
-COVER_LINKS = (("Home", "Start here: Home", "How to use it, every sheet"),
-               ("Results", "Results", "Requirement by risk class, RWA"),
-               ("Checks", "Checks", "Errors and rejected rows"),
-               ("README", "README", "Methodology and limitations"))
+COVER_LINKS = (("Home", "Start here: Home ›"), ("Results", "Results ›"), ("Checks", "Checks ›"),
+               ("README", "README ›"))
 
 
 def version() -> str:
@@ -494,26 +494,48 @@ def mix(first: str, second: str, share: float) -> str:
     return "".join(f"{c:02X}" for c in channels)
 
 
-# The shades of the mosaic, from light to dark: white towards BAND2, then BAND2 towards NAVY.
-MOSAIC_SHADES = (*(mix("FFFFFF", BAND2, a) for a in (0.12, 0.3, 0.5, 0.72, 0.88)), BAND2,
-                 mix(BAND2, NAVY, 0.5), NAVY)
+# The colour ramp of the mosaic, from white to NAVY through BAND2, and its shades: shade k is
+# level (k + 1) / COVER_LEVELS of the ramp; level 0 is no fill.
+MOSAIC_RAMP = ((0.0, "FFFFFF"), (0.30, "DCE4EF"), (0.55, "9DB2CF"), (0.75, "5F82B0"), (0.90, BAND2),
+               (1.0, NAVY))
+
+
+def ramp(level: float) -> str:
+    """The colour of a level from 0 (white) to 1 (NAVY), between the stops of MOSAIC_RAMP."""
+    for (low, low_colour), (high, high_colour) in zip(MOSAIC_RAMP, MOSAIC_RAMP[1:], strict=False):
+        if level <= high:
+            return mix(low_colour, high_colour, (level - low) / (high - low))
+    return MOSAIC_RAMP[-1][1]
+
+
+MOSAIC_SHADES = tuple(ramp((k + 1) / COVER_LEVELS) for k in range(COVER_LEVELS))
+
+
+def smooth(edge0: float, edge1: float, x: float) -> float:
+    """0 below edge0, 1 above edge1, and a smooth step between them."""
+    t = min(1.0, max(0.0, (x - edge0) / (edge1 - edge0)))
+    return t * t * (3 - 2 * t)
 
 
 def mosaic(rows: int, columns: int, seed: int) -> list[list[int | None]]:
-    """The shade of each cell of the mosaic, None for a cell left empty. The shade darkens from
-    left to right; the cells thin out towards the edges, most towards the left, where the
-    mosaic opens behind the text block. random.Random(seed) draws it, so it never changes."""
+    """The shade of each cell of the mosaic, None for a cell left empty. The cells form a grid of
+    COVER_TILES_ACROSS by COVER_TILES_DOWN tiles, each drawn once by random.Random(seed), so it
+    never changes. The level darkens from left to right, varies from tile to tile, and fades out
+    over the left 42%, where the mosaic opens behind the text block, and at the other edges."""
     draw = random.Random(seed)
-    top = len(MOSAIC_SHADES) - 1
+    tiles = [[draw.random() for _ in range(COVER_TILES_ACROSS)] for _ in range(COVER_TILES_DOWN)]
     cells: list[list[int | None]] = []
     for r in range(rows):
+        v = (r + 0.5) / rows
         row: list[int | None] = []
         for c in range(columns):
-            across = c / (columns - 1)
-            edge = min(across / 0.45, (columns - 1 - c) / 2.5, (r + 0.5) / 3.0, (rows - 0.5 - r) / 3.0, 1.0)
-            filled, jitter = draw.random(), draw.random()
-            shade = max(0, min(top, round(across * top + (jitter - 0.5) * 3)))
-            row.append(shade if filled < 0.08 + 0.92 * edge ** 1.3 else None)
+            u = (c + 0.5) / columns
+            tile = tiles[int(v * COVER_TILES_DOWN)][int(u * COVER_TILES_ACROSS)]
+            value = min(1.0, max(0.0, 0.12 + 0.80 * u ** 1.15 + (tile - 0.5) * 0.38))
+            fade = (smooth(0.0, 0.42, u) * (1 - smooth(0.955, 1.0, u))
+                    * smooth(0.0, 0.07, v) * (1 - smooth(0.93, 1.0, v)))
+            level = round(value * fade * COVER_LEVELS)
+            row.append(level - 1 if level > 0 else None)
         cells.append(row)
     return cells
 
@@ -568,16 +590,10 @@ def build_cover(ctx: Context) -> None:
          merge="B5:D6")
     text("B7", "Basel MAR40 (default) and CRR Article 325(2), from positions to RWA", 10, GREY_TXT, italic=True,
          merge="B7:D8")
-    rule = Border(bottom=Side(style="medium", color="FF" + NAVY))
-    dashed = Border(bottom=Side(style="dashed", color="FFBFBFBF"))
+    underline = Border(bottom=Side(style="thin", color="FF" + GREY_TXT))
 
-    def heading(row: int, label: str) -> None:
-        text(f"B{row}", label, 9, BAND2, bold=True)
-        for col in "BCD":
-            ws[f"{col}{row}"].border = rule
-
-    # The status block: formulas only, so that it works with macros disabled.
-    heading(COVER_STATUS_FIRST - 1, "STATUS")
+    # The status block: a list of labels and values, formulas only, so that it works with
+    # macros disabled.
     status = "Results_Status"
     lines = [
         ("Reporting date", '=IF(TRIM(AsOfDate)="","Not set",AsOfDate)', NF_DATE, None),
@@ -592,25 +608,21 @@ def build_cover(ctx: Context) -> None:
     ]
     for k, (label, formula, number, unit) in enumerate(lines):
         row = COVER_STATUS_FIRST + k
-        text(f"B{row}", label, 10, "404040")
+        text(f"B{row}", label, 9, GREY_TXT)
         value = text(f"C{row}", formula, 10, NAVY, bold=True)
         value.number_format = number
         if unit:
             text(f"D{row}", unit, 9, GREY_TXT)
-        for col in "BCD":
-            ws[f"{col}{row}"].border = dashed
     results = f"$C${COVER_STATUS_FIRST + 4}"
     ws.conditional_formatting.add(results, FormulaRule(formula=[f'OR({results}="Outdated",{results}="Failed")'], **RED))
     ws.conditional_formatting.add(results, FormulaRule(formula=[f'{results}="Current"'], **GREEN))
     name(wb, "Cover_Status", f"Cover!$C${COVER_STATUS_FIRST}:$C${COVER_STATUS_FIRST + len(lines) - 1}")
 
     # The links, which work without macros.
-    heading(COVER_LINKS_FIRST - 1, "GO TO")
-    for k, (sheet, label, note) in enumerate(COVER_LINKS):
+    for k, (sheet, label) in enumerate(COVER_LINKS):
         row = COVER_LINKS_FIRST + k
         link(ws, f"B{row}", sheet, label)
-        ws[f"B{row}"].font = font(10, b=k == 0, color=LINK)
-        text(f"C{row}", note, 9, GREY_TXT, merge=f"C{row}:D{row}")
+        ws[f"B{row}"].font = font(10, b=True, color=BAND2)
 
     # The notice for a reader without macros: the VBA hides it at open and shows it in every
     # saved file. The prototype has no macros.
@@ -622,11 +634,16 @@ def build_cover(ctx: Context) -> None:
     notice.fill = fill("FFEB9C")
     name(wb, "Cover_Notice", f"Cover!$B${COVER_NOTICE}")
 
-    # The footer: the entity and the classification set on Params.
-    text(f"B{COVER_FOOTER}",
-         '=IF(AND(TRIM(Entity)="",TRIM(Classification)=""),"Entity and classification: set them on Params.",'
-         'TRIM(Entity)&IF(AND(TRIM(Entity)<>"",TRIM(Classification)<>"")," · ","")&TRIM(Classification))',
-         9, GREY_TXT, merge=f"B{COVER_FOOTER}:D{COVER_FOOTER}")
+    # The identity fields: the entity and the classification set on Params, on underlined lines
+    # that stay blank, ready to fill in on a printout, until Params names them.
+    for k, field in enumerate(("Entity", "Classification")):
+        row = COVER_FOOTER + k
+        text(f"B{row}", field, 9, GREY_TXT)
+        value = text(f"C{row}", f'=IF(TRIM({field})="","",TRIM({field}))', 9, NAVY, bold=True,
+                     merge=f"C{row}:D{row}")
+        for col in "CD":
+            ws[f"{col}{row}"].border = underline
+        value.alignment = Alignment(horizontal="left", vertical="bottom")
 
     # The mosaic: cell fills only, drawn from a fixed seed.
     for r, shades in enumerate(mosaic(COVER_ROWS, COVER_MOSAIC_COLUMNS, COVER_SEED), 1):

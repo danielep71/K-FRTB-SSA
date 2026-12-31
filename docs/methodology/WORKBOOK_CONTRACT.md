@@ -114,10 +114,11 @@ Tab order is the order of the table. Every sheet is visible.
   fits one landscape screen at 100% zoom and one printed landscape page. Its
   text block, in columns B to D, holds the version from `VERSION`, the title,
   the status block (`Cover_Status`), four links, the notice for a reader
-  without macros (`Cover_Notice`) and a footer with `Entity` and
-  `Classification`. Right of it, `tools/prototype/build_prototype.py` draws
-  a mosaic of filled cells from a fixed seed: no picture, shape or other
-  file.
+  without macros (`Cover_Notice`) and two underlined lines that show
+  `Entity` and `Classification`. Right of it, `tools/prototype/build_prototype.py`
+  draws a mosaic of filled cells in narrow columns: a grid of tiles from a
+  fixed seed that darkens from left to right and fades out at its edges. It
+  uses no picture, shape or other file.
 - Every table starts in column C. Its first header cell carries a name
   ending in `_Header`, and its data start on the row below. `Buckets` holds
   three tables one below the other, each with a fixed number of rows and a
