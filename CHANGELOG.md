@@ -65,6 +65,16 @@ Use only the categories an entry needs.
 
 ## [Unreleased]
 
+### Added
+
+- **A navigation bar on every sheet but `Cover`**
+  ([issue 222](https://github.com/danielep71/K-FRTB-SSA/issues/222)):
+  column A links to every sheet, in tab order, under four headings, with the
+  sheet you are on highlighted, and `◄ K-FRTB-SSA` at the top of each sheet
+  goes back to `Cover`. The links work with macros disabled. Columns A and B
+  are frozen, and the bar is not printed. Column A was empty, so no name,
+  formula, VBA range or test case moves. `Home` says how to move around.
+
 ### Changed
 
 - **A redesigned `Cover`**
